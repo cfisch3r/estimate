@@ -577,6 +577,67 @@ describe('createLiveSessionController', () => {
     expect(fakeSession.sendEstimate).toHaveBeenCalledTimes(2)
   })
 
+  it('stops retrying a sendEstimate once the session it started on is left', async () => {
+    vi.useFakeTimers()
+    setSessionState({ mode: 'live', role: 'participant', participantId: 'p-self' })
+    controller.api.connect('K7F9Q2')
+    setFacilitator(true)
+    await flushMicrotasks()
+    const timeoutError = Object.assign(new Error('timed out'), { kind: 'timeout' })
+    fakeSession.sendEstimate.mockRejectedValueOnce(timeoutError)
+
+    const sendPromise = controller.api.sendEstimate('i1', estimateOf('p-self'), 0)
+    const outcome = expect(sendPromise).rejects.toMatchObject({ kind: 'disconnected' })
+    controller.api.disconnect()
+    await vi.advanceTimersByTimeAsync(500)
+
+    await outcome
+    expect(fakeSession.sendEstimate).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops retrying a pull once the session it started on is left', async () => {
+    vi.useFakeTimers()
+    setSessionState({ mode: 'live', role: 'participant', participantId: 'p-self' })
+    controller.api.connect('K7F9Q2')
+    const timeoutError = Object.assign(new Error('timed out'), { kind: 'timeout' })
+    fakeSession.requestSnapshot.mockRejectedValueOnce(timeoutError)
+
+    setFacilitator(true)
+    await flushMicrotasks()
+    controller.api.disconnect()
+    await vi.advanceTimersByTimeAsync(500)
+
+    // The retry is never made, so nothing from the left session reaches the stores.
+    expect(fakeSession.requestSnapshot).toHaveBeenCalledTimes(1)
+    expect(useRoundStore.getState().liveRound).toBeNull()
+  })
+
+  it("doesn't apply a pulled snapshot that arrives after its session is left", async () => {
+    setSessionState({ mode: 'live', role: 'participant', participantId: 'p-self' })
+    controller.api.connect('K7F9Q2')
+    let answer: (snapshot: unknown) => void = () => {}
+    fakeSession.requestSnapshot.mockImplementationOnce(
+      () => new Promise((resolve) => (answer = resolve)),
+    )
+
+    setFacilitator(true)
+    await flushMicrotasks()
+    controller.api.disconnect()
+    answer({
+      currentItem: { id: 'i1', title: 'Stale', description: '' },
+      unit: 'days',
+      revealed: false,
+      round: 0,
+      roster: [],
+      submissions: [],
+      finalizedItemIds: [],
+      finalResult: null,
+    })
+    await flushMicrotasks()
+
+    expect(useRoundStore.getState().liveRound).toBeNull()
+  })
+
   it('does not retry a sendEstimate that fails as disconnected', async () => {
     setSessionState({
       mode: 'live',
