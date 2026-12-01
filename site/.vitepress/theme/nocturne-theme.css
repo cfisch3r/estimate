@@ -148,7 +148,24 @@
   outline: 2px solid #796cbf;
   outline-offset: 2px;
 }
+.mermaid-button[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+/* The stage fills the clipped dialog, so its ring goes inside */
+.mermaid-stage:focus-visible {
+  outline-offset: -4px;
+}
+.mermaid-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 .mermaid-open {
+  min-height: 28px;
   float: right;
   margin: -8px -8px 8px 8px;
 }
@@ -194,10 +211,13 @@ html:has(.mermaid-lightbox[open]) {
   top: 12px;
   right: 12px;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 6px;
+  max-width: calc(100% - 24px);
   padding: 6px;
-  border-radius: 999px;
+  border-radius: 21px;
   background: rgba(251, 251, 254, 0.92);
   border: 1px solid #cfd3e5;
 }

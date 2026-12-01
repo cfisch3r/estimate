@@ -52,6 +52,26 @@ const PADDING = 24
 // The lightbox draws its own copy, so its element ids must not repeat the card's.
 const lightboxSvg = computed(() => svg.value.replaceAll(id, `${id}-lightbox`))
 const zoomPercent = computed(() => Math.round(view.value.scale * 100))
+const atMinZoom = computed(() => view.value.scale <= fitScale.value + 1e-6)
+const atMaxZoom = computed(() => view.value.scale >= MAX_SCALE - 1e-6)
+// Read out only after a button or key, so wheel and pinch don't flood the screen reader.
+const announcement = ref('')
+const hintId = `${id}-hint`
+// The heading above the diagram names its button and lightbox.
+const title = ref('')
+
+function announceZoom() {
+  announcement.value = `Zoom ${zoomPercent.value}%`
+}
+
+/** The text of the nearest heading before the card, without the anchor mark. */
+function headingBefore(el: Element): string {
+  for (let node = el.previousElementSibling; node; node = node.previousElementSibling) {
+    if (/^H[1-6]$/.test(node.tagName))
+      return (node.textContent ?? '').replace(/[\u200b#]/g, '').trim()
+  }
+  return ''
+}
 
 async function openLightbox() {
   open.value = true
@@ -104,6 +124,11 @@ function fit() {
   }
 }
 
+function fitAndAnnounce() {
+  fit()
+  announceZoom()
+}
+
 /** Zooms by `factor`, keeping the stage point (cx, cy) where it is. */
 function zoomAt(factor: number, cx: number, cy: number) {
   const { scale, x, y } = view.value
@@ -115,6 +140,7 @@ function zoomAt(factor: number, cx: number, cy: number) {
 function zoomCentre(factor: number) {
   const el = stage.value
   if (el) zoomAt(factor, el.clientWidth / 2, el.clientHeight / 2)
+  announceZoom()
 }
 
 function panBy(dx: number, dy: number) {
@@ -182,11 +208,13 @@ function onPointerUp(event: PointerEvent) {
 
 const STEP = 60
 function onStageKey(event: KeyboardEvent) {
+  // Leave browser zoom (Ctrl/Cmd with + - 0) and history keys (Alt + arrows) alone.
+  if (event.ctrlKey || event.metaKey || event.altKey) return
   const actions: Record<string, () => void> = {
     '+': () => zoomCentre(1.25),
     '=': () => zoomCentre(1.25),
     '-': () => zoomCentre(0.8),
-    '0': fit,
+    '0': fitAndAnnounce,
     ArrowLeft: () => panBy(STEP, 0),
     ArrowRight: () => panBy(-STEP, 0),
     ArrowUp: () => panBy(0, STEP),
@@ -222,6 +250,7 @@ onMounted(async () => {
     failed.value = true
   }
   await nextTick()
+  if (card.value) title.value = headingBefore(card.value)
   measure()
   window.addEventListener('resize', measure)
 })
@@ -237,6 +266,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
       type="button"
       class="mermaid-button mermaid-open"
       aria-haspopup="dialog"
+      :aria-label="title ? `Enlarge diagram: ${title}` : 'Enlarge diagram'"
       @click="openLightbox"
     >
       Enlarge
@@ -248,7 +278,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
       v-if="svg"
       ref="dialog"
       class="mermaid-lightbox"
-      aria-label="Diagram, enlarged"
+      :aria-label="title ? `Diagram: ${title}` : 'Diagram'"
       @click="onDialogClick"
       @close="onClose"
     >
@@ -258,7 +288,8 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
           class="mermaid-stage"
           tabindex="0"
           role="group"
-          aria-label="Diagram. Drag or use the arrow keys to pan, scroll or plus and minus to zoom, 0 to fit."
+          aria-label="Diagram"
+          :aria-describedby="hintId"
           @wheel.prevent="onWheel"
           @pointerdown="onPointerDown"
           @pointermove="onPointerMove"
@@ -278,25 +309,66 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
             v-html="lightboxSvg"
           />
         </div>
+        <span :id="hintId" class="mermaid-sr-only">
+          Drag or use the arrow keys to pan; scroll, pinch or the plus and minus keys to
+          zoom; 0 to fit.
+        </span>
+        <span class="mermaid-sr-only" role="status">{{ announcement }}</span>
         <div class="mermaid-toolbar">
           <button
             type="button"
             class="mermaid-button"
+            aria-label="Pan left"
+            @click="panBy(STEP, 0)"
+          >
+            ←
+          </button>
+          <button
+            type="button"
+            class="mermaid-button"
+            aria-label="Pan up"
+            @click="panBy(0, STEP)"
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            class="mermaid-button"
+            aria-label="Pan down"
+            @click="panBy(0, -STEP)"
+          >
+            ↓
+          </button>
+          <button
+            type="button"
+            class="mermaid-button"
+            aria-label="Pan right"
+            @click="panBy(-STEP, 0)"
+          >
+            →
+          </button>
+          <button
+            type="button"
+            class="mermaid-button"
             aria-label="Zoom out"
+            :aria-disabled="atMinZoom"
             @click="zoomCentre(0.8)"
           >
             −
           </button>
-          <span class="mermaid-zoom-level">{{ zoomPercent }}%</span>
+          <span class="mermaid-zoom-level" aria-hidden="true">{{ zoomPercent }}%</span>
           <button
             type="button"
             class="mermaid-button"
             aria-label="Zoom in"
+            :aria-disabled="atMaxZoom"
             @click="zoomCentre(1.25)"
           >
             +
           </button>
-          <button type="button" class="mermaid-button" @click="fit">Fit</button>
+          <button type="button" class="mermaid-button" @click="fitAndAnnounce">
+            Fit
+          </button>
           <button type="button" class="mermaid-button" autofocus @click="closeLightbox">
             Close
           </button>
