@@ -89,10 +89,11 @@ flowchart TD
   MS -->|"open as facilitator,<br/>via useStartCollaborative"| Hook
   JS -->|"open as participant,<br/>via useJoinFlow"| Hook
   MS -.->|"reads code"| Code
-  NP -->|"creates the link and both roles"| Link
+  NP -->|"creates the link and both roles,<br/>via createLiveSessionApi"| Link
   NP -->|"provides api via context"| Hook
   NP -->|"createJoinSession"| JSN
-  Hook -->|"open, sendEstimate"| FRole & PRole
+  Hook -->|"open"| FRole
+  Hook -->|"open, sendEstimate"| PRole
   Hook -->|"reopen, leave"| Link
   FRole & PRole -->|"open through"| Link
   Link -->|"asFacilitator / asParticipant(code)"| Port
@@ -104,19 +105,22 @@ flowchart TD
   Act <-->|"P2P messages (encrypted)"| Trystero
   Act -.->|"validate inbound"| Calc
   PRole -->|"requestSnapshot / sendEstimate"| Port
+  FRole -->|"sendSnapshot"| Port
   FRole -->|"build snapshot, prune decisions"| Policies
   PRole -->|"resend decisions"| Policies
-  PRole -->|"deriveConnectionStatus,<br/>applyFacilitatorSnapshot"| StoreRules
+  FRole & PRole -->|"deriveConnectionStatus"| StoreRules
+  PRole -->|"adopt snapshot"| SessStore & RoundStore
   SessStore & ConnStore & RoundStore -->|"state transitions"| StoreRules
 
   %% --- asynchronous events / reads (dotted) ---
   Conn -.->|"onConnectionStateChange"| Link
   Act -.->|"onAnnounce"| Link
-  Act -.->|"onEstimate / onSnapshotRequest"| FRole
+  JSN -.->|"onEstimate / onSnapshotRequest<br/>(facilitator's session)"| FRole
   Act -.->|"onFacilitatorSnapshot"| PRole
   Link -.->|"status, peer count, names"| ConnStore
   FRole -.->|"applyRemoteEstimate"| RoundStore
   FRole -.->|"reads items"| SessStore
+  FRole -.->|"reads names, removes a departed one"| ConnStore
   Link -.->|"reads own name"| ConnStore
   SessStore & ConnStore & RoundStore -.->|"state (read)"| pageslane
   PEV -->|"connection down"| UCP
@@ -167,7 +171,7 @@ flowchart TD
 
 | Component | Responsibility |
 |---|---|
-| **LiveSessionProvider**<br>«React Context Provider» | Thin React shell: creates the live link with the network adapter and the diagnostics log, and both role components on it, provides it to the app, and disposes it on unmount. |
+| **LiveSessionProvider**<br>«React Context Provider» | Thin React shell: builds the live link with the network adapter and the diagnostics log, and both role components on it, through one application factory; provides them to the app as `LiveSessionApi`, and leaves the room on unmount. |
 
 #### Application layer · `src/application`
 
@@ -176,18 +180,18 @@ flowchart TD
 | **useSessionStore**<br>«Zustand Store» | Session data: name, unit, items, active item, plus the saved baseline, the loaded file name and whether a mode has `started`. |
 | **useConnectionStore**<br>«Zustand Store» | Live-connection state: mode, role, session code, own identity, status, peers and participant names. |
 | **useRoundStore**<br>«Zustand Store» | Round state: a participant's `liveRound`, and a facilitator's rounds written onto each `Item`. Holds state only: the state rules decide, and use cases validate and aggregate. |
-| **liveLink**<br>«Factory Function» | The one open session: opening leaves the previous one, whichever role opens it. For both roles it announces this client, stores announced names, writes the status the user sees, records the diagnosis, and leaves. It remembers how it opened, so **reopen** reconnects in the same role. It never asks which role it is: each role hands it how to join, how to derive the status, and its own handlers. Framework-free, with the transport passed in. |
+| **liveLink**<br>«Factory Function» | **The one open session**: opening leaves the previous one, whichever role opens it. For **both roles** it announces this client, stores announced names, writes the status the user sees, records the diagnosis, and leaves. It remembers the role it opened in, so **reopen** reconnects the session code in that role. It **never asks which role** it is: each role hands it how to join, how to derive the status, and its own handlers. Framework-free, with the transport passed in. |
 | **facilitatorRole**<br>«Factory Function» | Opens as facilitator. Takes estimates into the round store, answers snapshot requests, broadcasts a snapshot on every real store change, and forgets a departed participant's name. |
 | **participantRole**<br>«Factory Function» | Opens as participant. Adopts the facilitator's snapshots, pulls one when the facilitator is found, and sends and resends its estimate with the retry policy. |
 | **networkTransport**<br>«Port Interface» | The outbound port: opens a facilitator's or a participant's session, each carrying only its role's messages. |
-| **useLiveSession**<br>«React Hook» | Gives the use cases the live link (reopen, leave) and the two role components (open, and the participant's sendEstimate). |
+| **useLiveSession**<br>«React Hook» | Hands the use cases the live link and the two role components from the provider's context. |
 | **generateSessionCode**<br>«Function» | Returns a 6-character Crockford-base32 code (crypto RNG), used as both the shareable code and the Trystero room id. |
 
 #### Adapters layer · `src/adapters/network`
 
 | Component | Responsibility |
 |---|---|
-| **createJoinSession**<br>«Factory Function» | Implements the network transport port: opens the Trystero room, wires the connection tracker and typed actions, and tracks the facilitator's peer. |
+| **createJoinSession**<br>«Factory Function» | Implements the network transport port: opens the Trystero room, wires the connection tracker and typed actions, tracks the facilitator's peer, and installs each role's request rules (see [wire actions](peer-transport.md#wire-actions)). |
 | **typed actions**<br>«Module» | Defines the four [wire actions](peer-transport.md#wire-actions) and validates every inbound message before passing it on. |
 | **connection tracker**<br>«Module» | Peer join/leave and join errors → `connecting` / `connected` / `disconnected` plus the peer list. |
 
@@ -254,11 +258,13 @@ sequenceDiagram
   FL->>CS: connectionStatus = connected, peer count 1
   CS-->>WS: "1 participant connected"
   Note over FL,PL: on every peer join, each live link sends announce again
-  PL->>T: announce (participant id, name)
+  PL->>PA: announce (participant id, name)
+  PA->>T: announce
   T-->>FA: announce
   FA-->>FL: a participant announced
   FL->>CS: store the participant's name
-  FL->>T: announce (facilitator, name)
+  FL->>FA: announce (facilitator, name)
+  FA->>T: announce
   T-->>PA: announce: this peer is the facilitator
   PA-->>PR: the facilitator is reached
   PR->>PL: sync the status
@@ -395,7 +401,8 @@ sequenceDiagram
   T-->>PA: a peer joined
   PA->>T: announce (participant id, name)
   FA-->>FL: a peer joined
-  FL->>T: announce again (facilitator, name)
+  FL->>FA: announce again (facilitator, name)
+  FA->>T: announce
   T-->>PA: announce: this peer is the facilitator
   PA-->>PR: the facilitator is reached
   PR->>PA: request the snapshot from the facilitator's peer

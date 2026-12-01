@@ -23,6 +23,14 @@ module.exports = {
       to: { couldNotResolve: true },
     },
     {
+      // A `.testKit.ts` module holds test fakes and imports vitest: only tests
+      // and other test kits may import it, so no production path can.
+      name: 'test-kit-only-in-tests',
+      severity: 'error',
+      from: { pathNot: [TEST, '\\.testKit\\.ts$'] },
+      to: { path: '\\.testKit\\.ts$' },
+    },
+    {
       name: 'pure-domain-imports-nothing-outside-itself',
       severity: 'error',
       from: { path: '^src/domain/', pathNot: DOMAIN_TEST_SUPPORT },

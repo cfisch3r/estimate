@@ -17,7 +17,7 @@ export function useSubmitEstimate() {
   const participantId = useConnectionStore((s) => s.participantId)
   const { participant } = useLiveSession()
   // Tracks only the most recent local send attempt; the roster convergence
-  // check in LiveSessionProvider can also resend in the background, and that path
+  // check in the participant role's snapshot handler can also resend in the background, and that path
   // is reflected below purely through the roster, without touching this flag.
   const [deliveryFailed, setDeliveryFailed] = useState(false)
 

@@ -22,6 +22,7 @@ describe('useReconnect', () => {
     act(() => result.current.reconnect())
 
     expect(reopenMock).toHaveBeenCalledTimes(1)
+    expect(reopenMock).toHaveBeenCalledWith('K7F9Q2')
   })
 
   it('does nothing without a session to rejoin', () => {

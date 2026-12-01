@@ -11,11 +11,11 @@ import {
   setFacilitator,
   setSessionState,
   setUpLiveSession,
-} from './liveSessionTestKit'
-import type { LiveLink } from './liveLink'
+  type LiveSessionUnderTest,
+} from './liveSession.testKit'
 import type { FacilitatorRole } from './facilitatorRole'
 import type { ParticipantRole } from './participantRole'
-let link: LiveLink
+let link: LiveSessionUnderTest['link']
 let facilitator: FacilitatorRole
 let participant: ParticipantRole
 
@@ -131,7 +131,7 @@ describe('opening and reopening', () => {
     participant.open('K7F9Q2')
     joinSessionMock.asParticipant.mockClear()
 
-    link.reopen()
+    link.reopen('K7F9Q2')
 
     expect(joinSessionMock.asParticipant).toHaveBeenCalledTimes(1)
     expect(joinSessionMock.asParticipant).toHaveBeenCalledWith('K7F9Q2')
@@ -139,7 +139,7 @@ describe('opening and reopening', () => {
   })
 
   it('reopens nothing before an open, or after leaving', () => {
-    link.reopen()
+    link.reopen('K7F9Q2')
     expect(joinSessionMock.asFacilitator).not.toHaveBeenCalled()
     expect(joinSessionMock.asParticipant).not.toHaveBeenCalled()
 
@@ -148,7 +148,7 @@ describe('opening and reopening', () => {
     link.leave()
     joinSessionMock.asFacilitator.mockClear()
 
-    link.reopen()
+    link.reopen('K7F9Q2')
 
     expect(joinSessionMock.asFacilitator).not.toHaveBeenCalled()
   })

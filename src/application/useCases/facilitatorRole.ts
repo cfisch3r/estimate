@@ -1,4 +1,4 @@
-import { shouldBroadcastSnapshot } from '../../domain/connection'
+import { deriveConnectionStatus, shouldBroadcastSnapshot } from '../../domain/connection'
 import { shouldPruneDeparted } from '../../domain/roster'
 import { buildSessionSnapshot, snapshotChangeKey } from '../../domain/snapshot'
 import type { FacilitatorSession } from '../ports/outbound/networkTransport'
@@ -21,8 +21,7 @@ export function createFacilitatorRole(deps: { link: LiveLink }): FacilitatorRole
   const opening: RoleOpening<FacilitatorSession> = {
     role: 'facilitator',
     join: (joinSession, code) => joinSession.asFacilitator(code),
-    // A facilitator's link status already means "at least one peer is here".
-    statusOf: (state) => state.status,
+    statusOf: (state) => deriveConnectionStatus('facilitator', state.status, false),
     attach: (session) => {
       // Trystero's onPeerLeave gives a peerId (a connection), not a
       // participantId (a person): this map, built from inbound announces, is

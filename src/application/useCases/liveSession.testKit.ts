@@ -1,6 +1,7 @@
 // Test support for the live link and the two role components: one fake session
 // that serves both roles, a way to seed the three stores, and the wiring under
-// test. Imported by their test files only.
+// test. A `.testKit.ts` file may be imported by test files only
+// (dependency-cruiser `test-kit-only-in-tests`).
 import { vi } from 'vitest'
 import type { EstimationUnit } from '../../domain/estimate'
 import type {
@@ -16,9 +17,10 @@ import type { ConnectionState, JoinSession } from '../ports/outbound/networkTran
 import { useConnectionStore } from '../stores/connection'
 import { useRoundStore } from '../stores/round'
 import { useSessionStore } from '../stores/session'
-import { createFacilitatorRole, type FacilitatorRole } from './facilitatorRole'
-import { createLiveLink, type LiveLink } from './liveLink'
-import { createParticipantRole, type ParticipantRole } from './participantRole'
+import type { FacilitatorRole } from './facilitatorRole'
+import type { LiveLink } from './liveLink'
+import { createLiveSessionApi } from './liveSessionApi'
+import type { ParticipantRole } from './participantRole'
 
 type SessionPatch = Partial<{
   sessionName: string
@@ -167,7 +169,7 @@ const diagnostics: DiagnosticsLog = {
 }
 
 export interface LiveSessionUnderTest {
-  link: LiveLink
+  link: Pick<LiveLink, 'reopen' | 'leave' | 'dispose'>
   facilitator: FacilitatorRole
   participant: ParticipantRole
 }
@@ -176,7 +178,7 @@ export interface LiveSessionUnderTest {
  *  both roles on top of it. */
 export function setUpLiveSession(): LiveSessionUnderTest {
   recorded.length = 0
-  const link = createLiveLink({
+  const { api, dispose } = createLiveSessionApi({
     joinSession: joinSessionMock as unknown as JoinSession,
     diagnostics,
   })
@@ -202,8 +204,8 @@ export function setUpLiveSession(): LiveSessionUnderTest {
     participantNames: {},
   })
   return {
-    link,
-    facilitator: createFacilitatorRole({ link }),
-    participant: createParticipantRole({ link }),
+    link: { ...api.link, dispose },
+    facilitator: api.facilitator,
+    participant: api.participant,
   }
 }

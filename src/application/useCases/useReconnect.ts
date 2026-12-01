@@ -10,7 +10,7 @@ export function useReconnect(): { reconnect: () => void; canReconnect: boolean }
 
   return {
     reconnect: () => {
-      if (sessionId) link.reopen()
+      if (sessionId) link.reopen(sessionId)
     },
     canReconnect: Boolean(sessionId),
   }

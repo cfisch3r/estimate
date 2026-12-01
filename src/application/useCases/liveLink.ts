@@ -39,9 +39,9 @@ export interface RoleOpening<S extends LiveSession> {
 export interface LiveLink {
   /** Leave whatever was open and open `code` the way `opening` says. */
   open<S extends LiveSession>(code: string, opening: RoleOpening<S>): void
-  /** Open the last code again, the same way. Does nothing before an open or
-   *  after `leave`. */
-  reopen(): void
+  /** Open `code` again in the role the last session was opened in. Does
+   *  nothing before an open or after `leave`. */
+  reopen(code: string): void
   /** Leave the room and reset the connection status. */
   leave(): void
   /** Leave the room without touching the stores. */
@@ -59,7 +59,7 @@ export function createLiveLink(deps: {
   diagnostics: DiagnosticsLog
 }): LiveLink {
   let current: { session: LiveSession; unsubscribe: Unsubscribe } | null = null
-  let reopenLast: (() => void) | null = null
+  let reopenAs: ((code: string) => void) | null = null
 
   // The port promises never to throw.
   const record = (event: DiagnosticEvent) => deps.diagnostics.record(event)
@@ -94,7 +94,7 @@ export function createLiveLink(deps: {
     const session = opening.join(deps.joinSession, code)
     const entry = { session, unsubscribe: () => {} }
     current = entry
-    reopenLast = () => open(code, opening)
+    reopenAs = (again) => open(again, opening)
 
     const syncStatus = (state: ConnectionState) => {
       const status = opening.statusOf(state, session)
@@ -127,10 +127,10 @@ export function createLiveLink(deps: {
 
   return {
     open,
-    reopen: () => reopenLast?.(),
+    reopen: (code) => reopenAs?.(code),
     leave: () => {
       close()
-      reopenLast = null
+      reopenAs = null
       const { setConnectionStatus, setPeerCount } = useConnectionStore.getState()
       setConnectionStatus('idle')
       setPeerCount(0)

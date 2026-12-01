@@ -12,10 +12,10 @@ import {
   setFacilitator,
   setSessionState,
   setUpLiveSession,
-} from './liveSessionTestKit'
-import type { LiveLink } from './liveLink'
+  type LiveSessionUnderTest,
+} from './liveSession.testKit'
 import type { ParticipantRole } from './participantRole'
-let link: LiveLink
+let link: LiveSessionUnderTest['link']
 let participant: ParticipantRole
 
 beforeEach(() => {

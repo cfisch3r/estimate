@@ -8,10 +8,10 @@ import {
   joinSessionMock,
   setSessionState,
   setUpLiveSession,
-} from './liveSessionTestKit'
-import type { LiveLink } from './liveLink'
+  type LiveSessionUnderTest,
+} from './liveSession.testKit'
 import type { FacilitatorRole } from './facilitatorRole'
-let link: LiveLink
+let link: LiveSessionUnderTest['link']
 let facilitator: FacilitatorRole
 
 beforeEach(() => {
