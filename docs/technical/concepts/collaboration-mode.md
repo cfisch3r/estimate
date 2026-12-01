@@ -5,12 +5,12 @@ Implements the process and rules described in
 
 ## Overview
 
-EstiMate has two session modes. **Manual mode (Mode B)** is single-user, held in memory and saved to a file on request
-([session-persistence](../../domain/concepts/session-persistence.md)), and
-already built. **Live mode (Mode A)** lets named participants join a facilitator's session
-over a serverless peer-to-peer mesh (Trystero over WebRTC, Nostr relays for signaling only)
-and submit private three-point estimates that are revealed together. There is **no backend** —
-every peer runs the same code and computes aggregates locally.
+EstiMate has two session modes. **Manual mode** is single-user, held in memory and saved
+to a file on request ([session-persistence](../../domain/concepts/session-persistence.md)).
+**Live mode** lets named participants join a facilitator's session over a serverless
+peer-to-peer mesh (Trystero over WebRTC, Nostr relays for signaling only) and submit
+private three-point estimates that are revealed together. There is **no backend**: every
+peer runs the same code and computes aggregates locally.
 
 The facilitator's browser holds the one authoritative copy of the session
 ([ADR-003](../adr/003-session-reliability-model.md)); every participant's view is a
@@ -19,12 +19,11 @@ snapshot of it. This document covers how a live session is built:
 - its **components** and where they live
 - how a participant **joins**
 - how an **estimate round** runs from submission to reveal
-- how the facilitator **moves between items** and the participants follow
 - how a late or **reconnecting** participant catches up
+- how the facilitator **moves between items** and the participants follow
 
 How the browsers reach each other, and what they may send, is its own concept:
 [peer-transport](peer-transport.md).
-
 
 ## Component view
 
@@ -80,11 +79,11 @@ flowchart TD
     StoreRules["state rules<br/>[Pure Modules]"]
   end
 
-  Trystero["trystero / nostr<br/>[External Library — WebRTC mesh + Nostr signalling]"]
+  Trystero["trystero / nostr<br/>[External Library — WebRTC mesh + Nostr signaling]"]
 
   %% --- synchronous calls (solid) ---
-  MS -->|"startCollaborative"| ConnStore
-  JS -->|"joinLiveSession"| ConnStore
+  MS -->|"start, via the start use case"| ConnStore
+  JS -->|"join, via the join use case"| ConnStore
   MS -->|"connect() via useStartCollaborative"| Hook
   JS -->|"connect() via useJoinFlow"| Hook
   MS -.->|"reads code"| Code
@@ -95,7 +94,7 @@ flowchart TD
   Ctrl -->|"asFacilitator / asParticipant(code)"| Port
   JSN -.->|"implements"| Port
   PEV -->|"sendEstimate"| Hook
-  WS -->|"revealRound / retryRound / finalizeItem"| RoundStore
+  WS -->|"Reveal / Retry / Finalize,<br/>via the reveal use case"| RoundStore
   JSN -->|"creates"| Act
   JSN -->|"creates"| Conn
   Act <-->|"P2P messages (encrypted)"| Trystero
@@ -115,10 +114,8 @@ flowchart TD
   Ctrl -.->|"applyParticipantName"| ConnStore
   Ctrl -.->|"reads items"| SessStore
   Ctrl -.->|"reads own name"| ConnStore
-  SessStore -.->|"state (read)"| pageslane
-  ConnStore -.->|"state (read)"| pageslane
-  RoundStore -.->|"state (read)"| pageslane
-  PEV -->|"hasEverConnected && peerCount === 0"| UCP
+  SessStore & ConnStore & RoundStore -.->|"state (read)"| pageslane
+  PEV -->|"connection down"| UCP
 
   %% --- lane + node colours ---
   classDef ui     fill:#DDD6FE,stroke:#7C3AED,color:#2E1065
@@ -151,10 +148,10 @@ flowchart TD
 
 | Component | Responsibility |
 |---|---|
-| **ModeSelect**<br>«React Component» | Entry screen: start single-user, start collaborative, join, or load a saved session. A running session is sent back to its own screen. |
-| **JoinSession**<br>«React Component» | Collects the session code and a required name, joins, and moves on once the facilitator is reached. |
-| **ParticipantEstimateView**<br>«React Component» | The participant's round, driven by `liveRound`: lobby, estimate form, waiting, already estimated, revealed. Submits the participant's estimate. |
-| **Workspace**<br>«React Component» | The working screen for both modes. In Live mode it adds the session-code strip and connection status, and a facilitator gets the reveal panel (Reveal, Retry, Finalize) instead of estimate inputs. |
+| **ModeSelect**<br>«React Component» | Entry screen: start single-user, start collaborative, join, or load a saved session. A loaded session shows its card with Discard and is continued from the two start rows; Join and Load are hidden then. A running session is sent back to its own screen: a joined participant to the estimate screen, a started session to the Workspace. |
+| **JoinSession**<br>«React Component» | Collects the session code and a required name, normalises the code, joins, and moves on once the facilitator is reached. |
+| **ParticipantEstimateView**<br>«React Component» | The participant's round, driven by `liveRound`: lobby, estimate form, waiting, already estimated, revealed. Submits the participant's estimate, and lets them **revise** it while waiting, until the reveal. Its heading shows the session name with the code, or the code alone until a name arrives. |
+| **Workspace**<br>«React Component» | The working screen for both modes. In Live mode it adds the session-code strip and connection status, and a facilitator gets the reveal panel (Reveal, Retry, Finalize; Update or Reopen once finalized) instead of estimate inputs. Marks the session started when it opens, so a reload counts as a running session. |
 
 #### Shared FSD layer · `shared/lib`
 
@@ -166,7 +163,7 @@ flowchart TD
 
 | Component | Responsibility |
 |---|---|
-| **LiveSessionProvider**<br>«React Context Provider» | Thin React shell: creates the live-session controller with the network adapter's `JoinSession` and the diagnostics log, provides it to the app, and disposes it on unmount. |
+| **LiveSessionProvider**<br>«React Context Provider» | Thin React shell: creates the live-session controller with the network adapter and the diagnostics log, provides it to the app, and disposes it on unmount. |
 
 #### Application layer · `src/application`
 
@@ -176,7 +173,7 @@ flowchart TD
 | **useConnectionStore**<br>«Zustand Store» | Live-connection state: mode, role, session code, own identity, status, peers and participant names. |
 | **useRoundStore**<br>«Zustand Store» | Round state: a participant's `liveRound`, and a facilitator's rounds written onto each `Item`. Holds state only: the state rules decide, and use cases validate and aggregate. |
 | **liveSessionController**<br>«Factory Function» | Owns the one open session. Joins as the role in `useConnectionStore`, routes inbound messages into the stores, and broadcasts snapshots (facilitator) or pulls them (participant). Framework-free, with the transport passed in. |
-| **networkTransport**<br>«Port Interface» | The outbound port: `JoinSession` opens a facilitator's or a participant's session, each carrying only its role's messages. |
+| **networkTransport**<br>«Port Interface» | The outbound port: opens a facilitator's or a participant's session, each carrying only its role's messages. |
 | **useLiveSession**<br>«React Hook» | Gives the pages the controller's API: `connect`, `disconnect`, `sendEstimate`. |
 | **generateSessionCode**<br>«Function» | Returns a 6-character Crockford-base32 code (crypto RNG), used as both the shareable code and the Trystero room id. |
 
@@ -184,7 +181,7 @@ flowchart TD
 
 | Component | Responsibility |
 |---|---|
-| **createJoinSession**<br>«Factory Function» | Builds the `JoinSession` port: opens the Trystero room, wires the connection tracker and typed actions, and tracks the facilitator's peer. |
+| **createJoinSession**<br>«Factory Function» | Implements the network transport port: opens the Trystero room, wires the connection tracker and typed actions, and tracks the facilitator's peer. |
 | **typed actions**<br>«Module» | Defines the four [wire actions](peer-transport.md#wire-actions) and validates every inbound message before passing it on. |
 | **connection tracker**<br>«Module» | Peer join/leave and join errors → `connecting` / `connected` / `disconnected` plus the peer list. |
 
@@ -200,9 +197,17 @@ flowchart TD
 
 | Component | Responsibility |
 |---|---|
-| **trystero/nostr**<br>«External Library» | Third-party: the WebRTC peer mesh, with Nostr relays for signalling only. No session data is stored on any relay. |
+| **trystero/nostr**<br>«External Library» | Third-party: the WebRTC peer mesh, with Nostr relays for signaling only. No session data is stored on any relay. |
 
 ## Join sequence
+
+The flows below are drawn as sequence diagrams rather than numbered flowcharts, so that each
+step shows the component that takes it:
+
+- **Group**: one browser; `trystero / nostr` sits between them
+- **Box**: a component from the [component view](#component-view)
+- **Solid arrow**: a call or a send
+- **Dotted arrow**: an event, a reply or a read
 
 ```mermaid
 sequenceDiagram
@@ -236,28 +241,35 @@ sequenceDiagram
   T-->>FA: a peer joined
   T-->>PA: a peer joined
   FA-->>FC: connection state changed
-  FC->>CS: connectionStatus = connected
-  Note over FC,PC: on every peer join, each side sends announce again: Trystero replays no history
+  FC->>CS: connectionStatus = connected, peer count 1
+  CS-->>WS: "1 participant connected"
+  Note over FC,PC: on every peer join, each side sends announce again
   PA->>T: announce (participant id, name)
   T-->>FA: announce
   FA-->>FC: a participant announced
   FC->>CS: store the participant's name
-  CS-->>WS: "1 participant connected"
   FA->>T: announce (facilitator, name)
   T-->>PA: announce: this peer is the facilitator
   PA-->>PC: the facilitator is reached
   PC->>PS: connectionStatus = connected
   PS-->>JS: connected
-  JS->>PEV: open the estimate screen, in the lobby until the facilitator picks an item
+  JS->>PEV: open the estimate screen, in the lobby
 ```
+
+**Announce again on every peer join**<br>
+Trystero replays no history, so a newcomer learns everyone's name only from a fresh
+announce.
+
+**A blank join changes nothing**<br>
+Joining with a blank code or name is refused. Only a real join clears the round view a
+previous session left behind and opens the connection.
 
 ## Estimate round & facilitator reveal
 
 **Single owner**<br>
-The facilitator's `items[]` is the only source of truth
+The facilitator's item list is the only source of truth
 ([ADR-003](../adr/003-session-reliability-model.md)). A Reveal or Retry is just another
-`syncState` snapshot, not a wire event of its own, and a peer also pulls the snapshot when
-it connects.
+`syncState` snapshot, not a wire event of its own.
 
 **Targeted submission**<br>
 A participant's estimate goes to the facilitator's peer only, so no other participant sees
@@ -267,13 +279,18 @@ it before the reveal.
 The facilitator acks each submission. The sender retries only after a `timeout` and gives
 up on `disconnected` or `aborted`. The ack only tells the sender what failed. What actually
 recovers a lost submission, or a lost ack, is the roster: on every snapshot, a participant
-who isn't shown as submitted sends again.
+who isn't shown as submitted sends their estimate again, as it is, without validating it a
+second time.
 
 **What triggers a rebroadcast**<br>
 The facilitator's controller subscribes to `useSessionStore` and `useConnectionStore` and
 rebroadcasts `syncState` whenever the active item, the unit, the roster, the finalized set
 or the active item's final result changes. `useRoundStore` plays no part in that: a
-facilitator's `revealed`, `round` and `submissions` live on the `Item`, not in `liveRound`.
+facilitator's `revealed`, `round` and `submissions` live on the item, not in `liveRound`.
+
+**Pages change the stores through use cases**<br>
+Submitting goes through the submit use case, and Reveal, Retry and Finalize through the
+reveal use case, which also aggregates the submissions on Finalize.
 
 ```mermaid
 sequenceDiagram
@@ -292,10 +309,9 @@ sequenceDiagram
     participant PEV as ParticipantEstimateView<br/>[React Component]
   end
 
-  Note over WS,PEV: the facilitator has picked an item, and its syncState has reached the participant (see Moving between items)
-  PR-->>PEV: estimate form, in the facilitator's unit
+  Note over WS,PEV: the facilitator has picked an item, and the participant shows its estimate form
 
-  PEV->>PR: Submit: validated estimate, recorded as my own
+  PEV->>PR: Submit, via the submit use case: my own estimate
   PEV->>PC: send the estimate (item, round)
   PC->>PA: request to the facilitator's peer, 800 ms timeout
   PA->>T: estimate
@@ -304,7 +320,7 @@ sequenceDiagram
   FC->>FR: accept it if item and round match
   FR->>SS: write it to the active item's submissions
   FA-->>T: ack
-  T-->>PA: ack: the send only learns what failed
+  T-->>PA: ack
   SS-->>FC: store changed
   FC->>FA: syncState: roster shows the participant as submitted
   FA->>T: syncState
@@ -312,9 +328,9 @@ sequenceDiagram
   PA-->>PC: the facilitator's snapshot
   PC->>PR: adopt the snapshot
   PR-->>PEV: waiting, with the delivery state
-  Note over PC: if a later snapshot still shows this participant unsubmitted, it sends the estimate again: this, not the ack, is what recovers a lost submission
+  Note over PC: a later snapshot still showing me unsubmitted sends the estimate again
 
-  WS->>FR: Reveal (once one estimate is in)
+  WS->>FR: Reveal, via the reveal use case
   FR->>SS: revealed = true
   SS-->>FC: store changed
   FC->>FA: syncState: revealed, with the frozen submissions
@@ -325,22 +341,28 @@ sequenceDiagram
   PR-->>PEV: aggregated range and every participant's values
 
   alt Finalize (only once revealed)
-    WS->>FR: aggregate the submissions, store the final result
+    WS->>FR: Finalize: the reveal use case aggregates the submissions
     FR->>SS: finalResult set
   else Retry
-    WS->>FR: start a new round
+    WS->>FR: Retry, via the reveal use case
     FR->>SS: round bumped, submissions cleared
-    SS-->>FC: store changed
-    FC->>FA: syncState with the new round
-    FA->>T: syncState
-    T-->>PA: syncState
-    PA-->>PC: the facilitator's snapshot
-    PC->>PR: adopt: a new round drops my own estimate
-    PR-->>PEV: back to the empty estimate form
   end
+  SS-->>FC: store changed
+  FC->>FA: syncState: the final result, or the new round
+  FA->>T: syncState
+  T-->>PA: syncState
+  PA-->>PC: the facilitator's snapshot
+  PC->>PR: adopt the snapshot
+  PR-->>PEV: the final range, or the empty form for the new round
 ```
 
-### Snapshot pull on connect/reconnect
+**An item finalized before the load**<br>
+A session file keeps final results, not rounds. For such an item the reveal panel shows
+the saved range and the participants without Submitted or Waiting tags, since no round is
+open. It offers moving on and Reopen, but no Update, because there are no submissions to
+update the range from.
+
+## Snapshot pull on connect and reconnect
 
 ```mermaid
 sequenceDiagram
@@ -357,8 +379,9 @@ sequenceDiagram
     participant PEV as ParticipantEstimateView<br/>[React Component]
   end
 
-  PA->>T: announce (participant id, name)
   T-->>FA: a peer joined
+  T-->>PA: a peer joined
+  PA->>T: announce (participant id, name)
   FA-->>FC: a peer joined
   FC->>FA: announce again (facilitator, name)
   FA->>T: announce
@@ -368,18 +391,27 @@ sequenceDiagram
   PA->>T: snapshot request
   T-->>FA: snapshot request
   FA-->>FC: a snapshot is requested
-  FC->>SS: read the current session
-  FC-->>FA: the current syncState
-  FA-->>T: snapshot
+  FC-->>SS: read the current session
+  FC->>FA: the current syncState
+  FA->>T: snapshot
   T-->>PA: snapshot
   PA-->>PC: the snapshot request resolves
   PC->>PR: adopt the snapshot
-  PR-->>PEV: the correct view: lobby, estimating, waiting, already estimated or revealed
+  PR-->>PEV: the correct view
 ```
 
-A single fetch per (re)connect, not polling — re-announcing from the same peer (triggered
-by an unrelated peer joining) changes nothing, so it does not trigger a re-pull. A snapshot
-pushed before the facilitator's announce arrives is dropped; this pull replaces it.
+**One pull per connect**<br>
+A single fetch per connect or reconnect, not polling. A re-announce from the same peer,
+triggered by an unrelated peer joining, changes nothing, so it does not trigger another
+pull.
+
+**The pull replaces an early push**<br>
+A snapshot pushed before the facilitator's announce arrives is dropped; this pull replaces
+it.
+
+**Lands on the correct view**<br>
+Lobby, estimating, waiting, already estimated or revealed, whatever the participant missed
+while away.
 
 ## Moving between items
 
@@ -387,23 +419,30 @@ The rules for where a move goes are in the domain
 [live-collaboration](../../domain/concepts/live-collaboration.md#rules) concept
 (*Moving on and back follow the list*, *The active item follows the list*).
 
-**Only the facilitator moves**<br>
-The facilitator picks the active item: Next, Previous, Finalize & next, or a click in the
-sidebar. A participant has no item list and shows whichever item the latest snapshot names.
+**Facilitator-only moves**<br>
+The facilitator picks the active item: Previous, a click in the sidebar, or moving on with
+Next, Finalize & next or Update & next. On the last item these read "View summary",
+"Finalize & view summary" and "Update & view summary". A participant has no item list and
+shows whichever item the latest snapshot names.
 
-**The state rules decide, the Workspace only asks**<br>
+**State rules decide**<br>
 The Workspace's item navigation asks the state rules where a move goes: the adjacent item
 in list order, or the summary after the last one. Finalize & next moves on only if
 finalizing worked.
 
-**A move is just another snapshot**<br>
+**Moves are snapshots**<br>
 Changing the active item changes the session store, so the facilitator's controller
 rebroadcasts `syncState`, the same way it does for a Reveal or a Retry. A snapshot equal to
 the last one sent is skipped.
 
-**A new item starts a fresh round view**<br>
+**Fresh round per item**<br>
 A participant keeps their own estimate only while the item and the round stay the same. On
 a new item the form starts empty. With no active item, the participant waits in the lobby.
+
+**Summary clears when done**<br>
+Moving on from the last item opens the summary. If every other item is finalized, it also
+clears the active item, so the snapshot names none and the participants return to the
+lobby.
 
 ```mermaid
 sequenceDiagram
@@ -422,25 +461,18 @@ sequenceDiagram
     participant PEV as ParticipantEstimateView<br/>[React Component]
   end
 
-  WS->>SR: Next or Previous: where does it go?
+  WS->>SR: move on or back: where to?
   SR-->>WS: the adjacent item, or the summary
   WS->>SS: make that item the active one
   Note over WS,SS: a sidebar click sets the active item directly
-  SS-->>FC: store change
-  FC->>FC: build the snapshot, skip it if unchanged
+  SS-->>FC: store changed
   FC->>FA: syncState with the new currentItem
   FA->>T: syncState
   T-->>PA: syncState
   PA-->>PC: the facilitator's snapshot
   PC->>RS: adopt the snapshot
-  RS->>RS: new item: drop the own estimate
-  RS-->>PEV: the round view for the new item
-  PEV-->>PEV: empty estimate form for the new item
+  RS-->>PEV: the new item's empty estimate form
 ```
-
-After the last item, Next opens the summary. If every other item is finalized, it also
-clears the active item, so the snapshot names none and the participants return to the
-lobby.
 
 ## Screen flow
 
@@ -466,14 +498,16 @@ Each state is a route ([ADR-006](../adr/006-router-adoption.md)):
 | Join | `/join` |
 | Participant estimate | `/estimate` |
 | Summary | `/summary` |
+| Connection diagnosis, outside the screen flow ([connection-diagnosis](connection-diagnosis.md)) | `/diagnosis` |
 | anything else | redirects to `/` |
 
 - **Reveal** is not a screen of its own: it's a state of the Workspace.
 - **State ids** are written `mode_select` and so on, because Mermaid state ids can't contain `-` or `/`.
 - **Save and Load** are actions, not screens: Save sits in the Header on the Workspace and
-  the Summary and in the Summary's own actions, Load on mode selection.
+  the Summary and in the Summary's own actions, Load on mode selection. Their wiring is in
+  the [session-persistence](session-persistence.md) technical concept.
 
-## Store additions
+## Stores
 
 Split three ways ([ADR-005](../adr/005-session-store-decomposition.md)): the **session
 store** holds the session data, the **connection store** the live-connection state, and
@@ -492,12 +526,13 @@ navigation.
 
 ```yaml
 useSessionStore:            # application/stores/session.ts, only what Live mode adds or uses
+  started: boolean                       # a mode is running; mode selection sends a started session back to the Workspace
+  unit: EstimationUnit                   # a participant takes the facilitator's from every snapshot
   Item:
     submissions: Estimate[]              # facilitator only: this round's; cleared by Retry; empty in single-user mode
     revealed: boolean                    # facilitator only: Reveal sets it, Retry clears it
     round: number                        # facilitator only: Retry bumps it; travels in the snapshot
     finalResult: AggregateResult | null  # the agreed range, stored on Finalize
-  unit: EstimationUnit                   # a participant takes the facilitator's from every snapshot
 useConnectionStore:         # application/stores/connection.ts
   mode: manual | live                    # set on mode selection
   role: facilitator | participant        # Join makes it participant
@@ -505,11 +540,19 @@ useConnectionStore:         # application/stores/connection.ts
   myName: string                         # required, never anonymous
   participantId: string                  # stable per browser; the submission key, so a reconnect isn't counted twice
   connectionStatus: idle | connecting | connected | disconnected
+  hasEverConnected: boolean              # latches on the first connected; tells a mid-session drop from a join still under way
   peerCount: number                      # connected peers, for the facilitator's strip
   participantNames: Record<participantId, string>  # from announces; "Teammate N" until one arrives; reset on leave
 useRoundStore:              # application/stores/round.ts
-  liveRound: LiveRound | null            # participant only: the facilitator's current item, values-free roster, revealed,
-                                         # round, own submission, finalResult, frozen submissions once revealed
+  liveRound: LiveRound | null            # participant only, taken from the facilitator's snapshots
+  LiveRound:
+    item: { id, title, description }     # the facilitator's active item
+    roster: RosterEntry[]                # values-free: who is in and who has submitted
+    revealed: boolean
+    round: number                        # a new round on the same item drops mySubmission
+    mySubmission: Estimate | null        # this participant's own; kept only within its item and round
+    submissions: Estimate[]              # the frozen set, only once revealed
+    finalResult: AggregateResult | null
 ```
 
 **Which submissions count**<br>

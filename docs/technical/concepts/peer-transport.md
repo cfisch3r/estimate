@@ -6,18 +6,21 @@ How the browsers in a live session reach each other, and what they may send.
 
 ## Connection state machine
 
-Mirrored from the connection tracker in `adapters/network` into `useConnectionStore`'s
-`connectionStatus`:
+The network adapter's connection tracker reports the link; the live-session controller
+writes it to `useConnectionStore`'s `connectionStatus`:
 
 ```mermaid
 stateDiagram-v2
   [*] --> idle
-  idle --> connecting : connect(code)
-  connecting --> connected : facilitator link confirmed (participant) / first peer joins (facilitator)
-  connected --> connecting : facilitator link lost (participant) / last peer leaves (facilitator)
-  connecting --> disconnected : onJoinError (relay unreachable)
+  idle --> connecting : connect
+  connecting --> connected : participant: facilitator confirmed<br/>facilitator: first peer joins
+  connected --> connecting : participant: facilitator lost<br/>facilitator: last peer leaves
+  connecting --> disconnected : join error (relay unreachable)
   disconnected --> connecting : Retry
 ```
+
+**`idle` is the store's own**<br>
+The tracker starts at `connecting`; only the store has `idle`, for no live session at all.
 
 **Role-asymmetric**<br>
 A facilitator is `connected` with any peer; a participant only once the facilitator's own
@@ -35,6 +38,8 @@ than repairing one link. Both offer "Show diagnosis" (see
 **No peers is not a status**<br>
 A participant who closed the tab looks the same here as a broken link, so treating an
 empty room as a fault would label a facilitator's normal end of session "Disconnected".
+Telling the two apart needs the per-participant link state that
+[ADR-003](../adr/003-session-reliability-model.md) leaves for later.
 
 ### What the participant is told (`useConnectionPhase`)
 
@@ -45,9 +50,9 @@ rebuilds itself (see [Why connections drop](#why-connections-drop)):
 ```mermaid
 stateDiagram-v2
   [*] --> ok
-  ok --> reconnecting : reached the session, now holds no peers
+  ok --> reconnecting : reached the session,<br/>now holds no peers
   reconnecting --> ok : a peer returns (the usual outcome)
-  reconnecting --> lost : still none after RECONNECT_GRACE_MS (15s)
+  reconnecting --> lost : still none after 15 s
   lost --> ok : a peer returns
 ```
 
@@ -59,11 +64,11 @@ stateDiagram-v2
 
 | Used for | "Down" means | After the grace period |
 |---|---|---|
-| A drop mid-session | `hasEverConnected && peerCount === 0` | "Session connection lost" banner |
+| A drop mid-session | `hasEverConnected`, and no peers | "Session connection lost" banner |
 | The initial join | joined, but still `connecting` | "Couldn't reach the session" banner, with Retry and Show diagnosis |
 
 **Why `hasEverConnected`**<br>
-`connect()` builds a fresh tracker, so keying off its status would clear the alarm the
+Connecting again builds a fresh tracker, so keying off its status would clear the alarm the
 moment Reconnect is pressed, hiding a rejoin that never succeeds.
 
 ### Why connections drop
@@ -91,7 +96,7 @@ flowchart TD
     PB["Participant's browser<br/>[WebRTC peer]"]
   end
 
-  Sig["Nostr relay<br/>[Public signalling relay]"]
+  Sig["Nostr relay<br/>[Public signaling relay]"]
   Stun["STUN server<br/>[Public, free]"]
   Turn["TURN relay<br/>[Not configured — MVP gap]"]
 
@@ -106,7 +111,6 @@ flowchart TD
   Turn -.-> PB
 
   classDef net fill:#DDD6FE,stroke:#7C3AED,color:#2E1065
-  classDef shell  fill:#FEF08A,stroke:#CA8A04,color:#422006
   classDef ext fill:#FFEDD5,stroke:#EA580C,color:#3F1D0B,stroke-dasharray:5 4
   classDef gap fill:#FEE2E2,stroke:#DC2626,color:#450A0A,stroke-dasharray:5 4
 
@@ -120,7 +124,7 @@ flowchart TD
 
 | Box | Role |
 |---|---|
-| **Nostr relay** | Carries each side's candidate addresses to the other so they can find each other. Signalling only — no session data ever passes through it. |
+| **Nostr relay** | Carries each side's candidate addresses to the other so they can find each other. Signaling only — no session data ever passes through it. |
 | **STUN server** | Answers "what does my address look like from outside this router?" Discovery only; it does not carry traffic. |
 | **TURN relay** | Would carry the traffic itself when no direct path can be found. Not configured — this is the MVP gap. |
 
@@ -130,43 +134,57 @@ practice:
 
 | Cause | What happens | Remedy |
 |---|---|---|
-| **No TURN relay** | Peers behind a strict ("symmetric") NAT can't reach each other at all. That's common on corporate networks, mobile carriers and some public Wi-Fi | Manual mode today; a TURN relay is the real fix (see [Known MVP gaps](#known-mvp-gaps-accepted)) |
-| **A path breaks**: a laptop lid closed, a Wi-Fi ↔ cellular handoff, a router hiccup | The browser waits 5 s, then closes the connection. There is no ICE restart | Trystero rebuilds it. Every peer re-announces itself about every 5.3 s (`announceIntervalMs = 5333` in `@trystero-p2p/core`), so the link comes back by itself within 5–10 s, as long as the relays are reachable and a direct path still works |
+| **No TURN relay** | Peers behind a strict ("symmetric") NAT can't reach each other at all | See [Known MVP gaps](#known-mvp-gaps-accepted) |
+| **A path breaks**: a laptop lid closed, a Wi-Fi ↔ cellular handoff, a router hiccup | The browser waits 5 s, then closes the connection. There is no ICE restart | Trystero rebuilds it. Every peer re-announces itself to the relays about every 5.3 s, so the link comes back by itself within 5–10 s, as long as the relays are reachable and a direct path still works |
 | **Both peers reconnect at once** ("glare") | Their two connection offers collide | Trystero resolves it with the standard perfect-negotiation pattern, and destroys the loser if both connections complete. App code does nothing |
 
-**A session that stays broken after a blip**<br>
-is a state problem, not a connection one, since the transport heals itself. A pulled
-`syncState` snapshot and acknowledged submissions
+**State, not link**<br>
+A session that stays broken after a blip is a state problem, not a connection one, since
+the transport heals itself. A pulled `syncState` snapshot and acknowledged submissions
 ([ADR-003](../adr/003-session-reliability-model.md)) bring the state back.
 
 ## Wire actions
 
-Defined in `adapters/network/actions.ts`. A **request** is sent to one peer and answered;
-a **message** is broadcast to the room.
+Defined in the network adapter. A **request** is sent to one peer and answered; a
+**message** is broadcast to the room.
 
 | Action | Kind | From → to | Payload | Reply |
 |---|---|---|---|---|
-| `syncState` | message | facilitator → all | `SessionSnapshot`: `currentItem`, `finalizedItemIds`, `sessionName`, `unit`, `revealed`, `round`, a values-free `roster` (`{ participantId, submitted, connected }[]`), the active item's `finalResult`, and the frozen `submissions` once revealed | — |
-| `announce` | message | every client → all | `{ participantId, name }`, kept off the `Estimate` type | — |
-| `submitEstimate` | request | participant → facilitator's peer | `{ itemId, round, estimate }` | `EstimateAck` (`{ ok: true }`), or a rejection on a malformed estimate or a peer that takes none |
-| `requestSnapshot` | request | participant → facilitator's peer | none | the current `SessionSnapshot`, or a rejection from a peer without a responder |
+| `syncState` | message | facilitator → all | the session snapshot, below | — |
+| `announce` | message | every client → all | participant id and name, kept apart from the estimate | — |
+| `submitEstimate` | request | participant → facilitator's peer | item id, round and estimate | an acknowledgement, or a rejection on a malformed estimate or a peer that takes none |
+| `requestSnapshot` | request | participant → facilitator's peer | none | the current session snapshot, or a rejection from a peer without a responder |
 
-Both requests time out after 800 ms. A failed request rejects with a typed `error.kind` —
-`timeout`, `disconnected` or `aborted` — that the shared retry policy keys on (see the estimate round in
+```yaml
+SessionSnapshot:                # what syncState and the requestSnapshot reply carry
+  currentItem: { id, title, description } | null   # the active item; null sends participants to the lobby
+  finalizedItemIds: string[]
+  sessionName: string
+  unit: EstimationUnit
+  revealed: boolean
+  round: number
+  roster: { participantId, submitted, connected }[]  # values-free
+  finalResult: AggregateResult | null  # the active item's; may travel before a reveal, it holds no one's own values
+  submissions: Estimate[]              # the frozen set, only once revealed
+```
+
+**Timeouts and failures**<br>
+Both requests time out after 800 ms. A failed request rejects with a typed error kind,
+`timeout`, `disconnected` or `aborted`, or with no kind for any other failure. The shared
+retry policy keys on the kind (see the estimate round in
 [collaboration-mode](collaboration-mode.md)).
-`finalResult` may travel before a reveal, since it holds no one's own values.
 
 ## Trust boundary
 
 Every inbound peer message is untrusted. Estimates, units and final results go through
-`adapters/network/wireParse.ts`, the one anti-corruption boundary between peer input and
-the domain, so the UI only ever sees validated `Estimate` values.
+one parsing module in the network adapter, the only anti-corruption boundary between peer
+input and the domain, so the UI only ever sees validated estimates.
 
 | Action | Rejected unless | Repaired when missing or malformed |
 |---|---|---|
-| `submitEstimate` | It's an `{ itemId, estimate }` envelope whose estimate passes `createEstimate`. A failure rejects the request; our own clients never send one, so it means a bug | An empty `itemId` is read as an estimate under an empty item id. A missing `round` stays `undefined`, so an older build's submission skips the round check instead of counting as round 0 |
+| `submitEstimate` | The estimate passes the estimate's own validation. A failure rejects the request; our own clients never send one, so it means a bug | A message without a non-empty item id is read as a bare estimate under an empty item id, which the facilitator records against the active round, as older builds sent it. A missing round is left out, so an older build's submission skips the round check instead of counting as round 0 |
 | `syncState` | `currentItem` and `finalizedItemIds` have the right shape | `unit` → `days`, `revealed` → `false`, `round` → `0`, `finalResult` → `null` (a rule-breaking one is logged), `sessionName` → `''`. A malformed roster entry or submission is dropped on its own, not the whole snapshot |
-| `announce` | It has a non-empty `participantId` and a name that's non-empty after trimming | The name is trimmed |
+| `announce` | It has a non-empty participant id and a name that's non-empty after trimming | The name is trimmed and cut to 80 characters |
 
 **Right sender**<br>
 Each role's session takes only its role's messages. A participant's session tracks the
@@ -180,17 +198,12 @@ tab, so it's ignored while the facilitator is connected.
 Nothing proves the announce: a peer that claims the id first, or while the facilitator is
 gone, becomes the facilitator's peer (see [Known MVP gaps](#known-mvp-gaps-accepted)).
 
-## Connection diagnosis
-
-What a browser records about its live-session connections, and the report a tester sends
-from it, has its own concept: [connection-diagnosis](connection-diagnosis.md).
-
 ## Known MVP gaps (accepted)
 
 | Gap | Effect | Workaround |
 |---|---|---|
-| **No TURN relay** | Peers behind a strict ("symmetric") NAT can't connect at all. TURN is also the only lever left on how often links drop | Manual mode. An automatic retry in our own code isn't needed: Trystero already rebuilds dropped links (see [Why connections drop](#why-connections-drop)) |
-| **No peer-identity binding** | `submitEstimate` and `announce` are keyed on the `participantId` in the message, not on the sending peer. A hostile participant could submit or rename under someone else's id, or claim the facilitator's id first, or while the facilitator is gone. Trystero's encryption keeps outsiders out, but not a malicious participant | Names are shape-checked and length-capped (`MAX_ANNOUNCE_NAME_LENGTH`), not authenticated |
+| **No TURN relay** | Peers behind a strict ("symmetric") NAT can't connect at all. That's common on corporate networks, mobile carriers and some public Wi-Fi. TURN is also the only lever left on how often links drop | Manual mode. An automatic retry in our own code isn't needed: Trystero already rebuilds dropped links (see [Why connections drop](#why-connections-drop)) |
+| **No peer-identity binding** | `submitEstimate` and `announce` are keyed on the participant id in the message, not on the sending peer. A hostile participant could submit or rename under someone else's id, or claim the facilitator's id first, or while the facilitator is gone. Trystero's encryption keeps outsiders out, but not a malicious participant | Names are shape-checked and length-capped, not authenticated |
 
 ## Specs
 

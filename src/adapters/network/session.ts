@@ -116,7 +116,7 @@ function noFacilitator(): Error {
  *  stays the facilitator while it is connected; a later claimant takes over
  *  only once every earlier one has left, as a facilitator that reloads does.
  *  The announce is still the only evidence, so a claimant that comes first
- *  wins, as the trust boundary in the collaboration-mode concept says. */
+ *  wins, as the trust boundary in the peer-transport concept says. */
 export function joinAsParticipant(
   sessionId: string,
   options: JoinSessionOptions = {},

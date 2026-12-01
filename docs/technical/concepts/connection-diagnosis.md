@@ -6,29 +6,41 @@ Part of Live mode: the network layer it observes is described in
 ## Overview
 
 Every browser records what happens to its live-session connections, so a tester can
-hand the organiser (the Developer) the exact facts after something went wrong. The
-**diagnostics log** lives in browser storage, survives a reload, and is shown at
-`/diagnosis`, a technical page outside the screen flow. The tester downloads the report
-there and sends the file to the organiser directly, never through the public feedback form.
-Recording is always on and never changes connection behaviour: the log catches every
-storage access, and a log whose storage fails stops recording and says so.
+hand the organiser (the Developer) the exact facts after something went wrong.
+
+**Kept in the browser**<br>
+The **diagnostics log** lives in browser storage and survives a reload.
+
+**Shown at `/diagnosis`**<br>
+A technical page outside the screen flow, where the tester downloads the report.
+
+**Sent privately**<br>
+The tester sends the file to the organiser directly, never through the public feedback
+form.
+
+**Always on, side-effect free**<br>
+Recording never changes connection behaviour: the log catches every storage access, and a
+log whose storage fails stops recording and says so.
 
 ## Ways in
 
 | Way in | Shown where | What it covers |
 |---|---|---|
-| "Show diagnosis" link (`DiagnosisLink` in `features/open-diagnosis`) | The join screen's "Couldn't reach the session" problem notice, the participant's "Session connection lost" problem notice, and the facilitator's strip while it shows "Disconnected" | The failures the app notices itself |
-| The feedback form's note (`.github/ISSUE_TEMPLATE/feedback.yml`) | The top of the public feedback form | Failures no problem notice shows, such as both sides reading connected while nothing syncs |
+| A "Show diagnosis" link | The join screen's "Couldn't reach the session" problem notice, the participant's "Session connection lost" problem notice, and the facilitator's strip while it shows "Disconnected" | The failures the app notices itself |
+| A note on the public feedback form | The top of the form | Failures no problem notice shows, such as both sides reading connected while nothing syncs |
 | The URL | Typed in | Anything, as the fallback |
 
-Every way in opens `/diagnosis` in a new tab: the link through `NewTabLink` (`shared/ui`),
-the form's note by telling the tester to. The screen with the problem, and a running
-session, stay where they are, and the new tab reads the same browser storage.
+**Always a new tab**<br>
+Every way in opens `/diagnosis` in a new tab: the link itself, the form's note by telling
+the tester to. The screen with the problem, and a running session, stay where they are,
+and the new tab reads the same browser storage.
 
 ## Component view
 
-Lines: **solid** = synchronous call, **dotted** = asynchronous callback / event / read.
-As in the [collaboration-mode](collaboration-mode.md) component view, a dotted `implements` line joins an adapter to its port.
+- **Box**: a component, with its `[type]`; its responsibility is in the table below
+- **Lane**: the layer the component lives in, named with its source folder
+- **Solid line**: a synchronous call
+- **Dotted line**: an asynchronous callback, event or read; a dotted `implements` line joins an adapter to its port
 
 ```mermaid
 flowchart TD
@@ -38,7 +50,7 @@ flowchart TD
 
   subgraph applane["APPLICATION LANE · src/application"]
     direction LR
-    Report["useDiagnosisReport<br/>[Use Case Hook]"]
+    Report["useDiagnosisReport<br/>[React Hook]"]
     Ctrl["liveSessionController<br/>[Factory Function]"]
     LogPort["DiagnosticsLog<br/>[Port Interface]"]
     Clip["ClipboardApi<br/>[Port Interface]"]
@@ -47,22 +59,22 @@ flowchart TD
 
   subgraph adapterlane["ADAPTERS LANE · src/adapters"]
     direction LR
-    Session["createJoinSession<br/>[Network Adapter]"]
-    Recorder["RecordingPeerConnection<br/>[RTCPeerConnection Subclass]"]
-    Store["createDiagnosticsLog<br/>[Storage Adapter]"]
-    ClipAd["writeClipboardText<br/>[Clipboard Adapter]"]
+    Session["createJoinSession<br/>[Factory Function]"]
+    Recorder["RecordingPeerConnection<br/>[Class]"]
+    Store["createDiagnosticsLog<br/>[Factory Function]"]
+    ClipAd["writeClipboardText<br/>[Function]"]
   end
 
-  Trystero["Trystero<br/>[P2P Library]"]
+  Trystero["trystero / nostr<br/>[External Library]"]
   Storage["localStorage<br/>[Browser Storage]"]
 
   Page -->|"report, download,<br/>copy, clear"| Report
   Report -->|"read, clear"| LogPort
-  Report -->|"writeText"| Clip
+  Report -->|"copy"| Clip
   Report -->|"download"| FilePort
   Ctrl -->|"record"| LogPort
   Session -->|"record"| LogPort
-  Session -->|"rtcPolyfill"| Trystero
+  Session -->|"hands over the<br/>recording class"| Trystero
   Trystero -->|"constructs"| Recorder
   Recorder -->|"record"| LogPort
   Store -.->|"implements"| LogPort
@@ -84,21 +96,38 @@ flowchart TD
   style adapterlane fill:#F0FDFA,stroke:#0D9488,stroke-width:2px,color:#14171f
 ```
 
+### Component responsibilities
+
+#### Pages FSD layer · `pages/diagnosis`
+
 | Component | Responsibility |
 |---|---|
-| `liveSessionController` | Records the session start (code and role) and the connection **status the user saw**: the derived one, so a participant reads `connecting` until the facilitator announces itself. Records a status only when it changes, and `idle` when a live session ends |
-| `createJoinSession` | Builds the `JoinSession` port so that it records peers joining (once each) and leaving and Trystero's join errors, and hands Trystero the recording class as its `rtcPolyfill`. Every join shares one class, so a tab numbers its attempts across reconnects |
-| `RecordingPeerConnection` | Records each WebRTC connection Trystero builds as a numbered **attempt**, through the lifecycle below |
-| `createDiagnosticsLog` | Implements `DiagnosticsLog` in `localStorage`. A tab writes only its own key, at most 500 entries, so tabs never overwrite each other. A read merges every tab in time order and keeps the newest 500; a new tab removes the keys of tabs none of whose entries a read would keep |
-| `useDiagnosisReport` | Formats the report (`formatDiagnosisReport` in `domain/diagnosis`), downloads it as `estimate-diagnosis-<date>-<time>.txt` through `FileDownloadApi`, copies it through `ClipboardApi`, and clears the log |
-| `writeClipboardText` | Implements `ClipboardApi` with the browser's clipboard |
+| **Diagnosis**<br>«React Component» | The `/diagnosis` page: shows the report, and offers download, copy and clear. |
+
+#### Application layer · `src/application`
+
+| Component | Responsibility |
+|---|---|
+| **useDiagnosisReport**<br>«React Hook» | Formats the report with the domain's report formatter, downloads it as `estimate-diagnosis-<date>-<time>.txt`, copies it, and clears the log. |
+| **liveSessionController**<br>«Factory Function» | Records the session start (code and role) and the connection **status the user saw**: the derived one, so a participant reads `connecting` until the facilitator announces itself. Records a status only when it changes, and `idle` when a live session ends. |
+| **DiagnosticsLog**<br>«Port Interface» | Where entries are recorded, read and cleared. |
+| **ClipboardApi**, **FileDownloadApi**<br>«Port Interface» | Copying the report, and downloading it as a file. |
+
+#### Adapters layer · `src/adapters`
+
+| Component | Responsibility |
+|---|---|
+| **createJoinSession**<br>«Factory Function» | Opens the room so that it records peers joining (once each) and leaving and Trystero's join errors, and hands Trystero the recording class to build its connections with. Every join shares one class, so a tab numbers its attempts across reconnects. |
+| **RecordingPeerConnection**<br>«Class» | Records each WebRTC connection Trystero builds as a numbered **attempt**, through the lifecycle below. |
+| **createDiagnosticsLog**<br>«Factory Function» | Implements the diagnostics log in `localStorage`. A tab writes only its own key, at most 500 entries, so tabs never overwrite each other. A read merges every tab in time order and keeps the newest 500; a new tab removes the keys of tabs none of whose entries a read would keep. |
+| **writeClipboardText**<br>«Function» | Implements the clipboard port with the browser's clipboard. |
 
 ## Attempt lifecycle
 
 One attempt's lifecycle. Trystero keeps spare offer connections that may never be used, so
 a connection is numbered only once it has a remote description. Trystero closes an attempt
-that never left the `new` state, and `close()` fires no event, so the recorder records a
-closed attempt from inside `close()`:
+that never left the `new` state, and closing fires no event, so the recorder records a
+closed attempt from inside its own close:
 
 ```mermaid
 stateDiagram-v2
@@ -107,21 +136,21 @@ stateDiagram-v2
   Unnumbered --> [*]: closed unused, nothing recorded
   Numbered --> Numbered: state change, rtc-state
   Numbered --> Settled: connected or failed
-  Settled --> Closed: close(), rtc-state closed
-  Numbered --> Closed: close(), rtc-candidates and rtc-state closed
+  Settled --> Closed: close, rtc-state closed
+  Numbered --> Closed: close, rtc-candidates and rtc-state closed
   Closed --> [*]
 ```
 
 On reaching `Settled`, the attempt records both sides' candidate kinds (`rtc-candidates`)
 from their session descriptions and, if it connected, the selected pair (`rtc-selected`)
-from `getStats()`: the pair the transport names, or in Firefox, which names none, the pair
-marked selected.
+from the connection's statistics: the pair the transport names, or in Firefox, which names
+none, the pair marked selected.
 
 ## What is recorded
 
-What each entry kind holds (`DiagnosticEvent` in `src/domain/diagnosis/types.ts`); every
-entry also carries its time (`at`) and its tab's short random id (`tab`). The report labels
-each line with its tab and the role of that tab's latest `session-start`:
+What each entry kind holds. Every entry also carries its time (`at`) and its tab's short
+random id (`tab`). The report labels each line with its tab and the role of that tab's
+latest `session-start`:
 
 | `kind` | Recorded by | Holds |
 |---|---|---|
@@ -135,15 +164,15 @@ each line with its tab and the role of that tab's latest `session-start`:
 
 **Never recorded**<br>
 Names, estimate values, item titles, notes and addresses. A candidate is parsed for its
-`typ` and protocol tokens only (`parseCandidate`), so no IP address, port or mDNS host name
-reaches storage, and a tester can forward the file without reading it.
+type and protocol only, so no IP address, port or mDNS host name reaches storage, and a
+tester can forward the file without reading it.
 
 **Not tied to a peer**<br>
 Trystero creates a connection without telling it which peer it's for, so an attempt is
 only numbered. The reader matches attempts to the neighbouring peer and join-error lines
 by time.
 
-**What a failed connection looks like**<br>
+**A typical failure**<br>
 Between peers that can't reach each other directly (see
 [Why connections drop](peer-transport.md#why-connections-drop)), the attempt typically ends `closed`
 with ICE still `new`, next to Trystero's join error "could not connect to peer … after
