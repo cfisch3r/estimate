@@ -1,23 +1,24 @@
 <script setup lang="ts">
 // Draws one Mermaid diagram in the browser. The diagrams in docs/ set their own
 // light fill colours for GitHub, so each sits on a light card in both themes.
-import { nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 
 const props = defineProps<{ code: string }>()
 const card = ref<HTMLElement | null>(null)
 const svg = ref('')
 const failed = ref(false)
-// A diagram wider than its card fits it by default; "Full size" draws it at its
-// natural width, scrolling sideways inside the card.
-const naturalWidth = ref(0)
+// A diagram wider than its card is shrunk to fit it; its button opens it in a
+// lightbox filling the viewport, where the reader zooms and pans to read labels.
+const natural = ref({ width: 0, height: 0 })
 const fitsCard = ref(true)
-const fullSize = ref(false)
 const id = `mermaid-${useId()}`
 
 function withNaturalWidth(markup: string): string {
   const width = /max-width:\s*([\d.]+)px/.exec(markup)?.[1]
   if (!width) return markup
-  naturalWidth.value = Number(width)
+  const box = /viewBox="[\d.-]+ [\d.-]+ ([\d.]+) ([\d.]+)"/.exec(markup)
+  const ratio = box ? Number(box[2]) / Number(box[1]) : 1
+  natural.value = { width: Number(width), height: Number(width) * ratio }
   return markup.replace('width="100%"', `width="${width}"`)
 }
 
@@ -28,8 +29,139 @@ function measure() {
   const style = getComputedStyle(el)
   const content =
     el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-  fitsCard.value = naturalWidth.value <= content
-  if (fitsCard.value) fullSize.value = false
+  fitsCard.value = natural.value.width <= content
+  if (open.value) fit()
+}
+
+// --- Lightbox -------------------------------------------------------------
+const dialog = ref<HTMLDialogElement | null>(null)
+const opener = ref<HTMLButtonElement | null>(null)
+const stage = ref<HTMLElement | null>(null)
+const open = ref(false)
+const view = ref({ scale: 1, x: 0, y: 0 })
+const fitScale = ref(1)
+const MAX_SCALE = 3
+const PADDING = 24
+// The lightbox draws its own copy, so its element ids must not repeat the card's.
+const lightboxSvg = computed(() => svg.value.replaceAll(id, `${id}-lightbox`))
+const zoomPercent = computed(() => Math.round(view.value.scale * 100))
+
+async function openLightbox() {
+  open.value = true
+  await nextTick()
+  dialog.value?.showModal()
+  fit()
+}
+
+function closeLightbox() {
+  dialog.value?.close()
+}
+
+function onClose() {
+  open.value = false
+  opener.value?.focus()
+}
+
+/** A click on the dialog itself, not its content, is a click on the backdrop. */
+function onDialogClick(event: MouseEvent) {
+  if (event.target === dialog.value) closeLightbox()
+}
+
+/** Shows the whole diagram, centred, as large as the viewport allows. */
+function fit() {
+  const el = stage.value
+  if (!el || el.clientWidth <= 2 * PADDING || el.clientHeight <= 2 * PADDING) return
+  const { width, height } = natural.value
+  const scale = Math.min(
+    (el.clientWidth - 2 * PADDING) / width,
+    (el.clientHeight - 2 * PADDING) / height,
+    1,
+  )
+  fitScale.value = scale
+  view.value = {
+    scale,
+    x: (el.clientWidth - width * scale) / 2,
+    y: (el.clientHeight - height * scale) / 2,
+  }
+}
+
+/** Zooms by `factor`, keeping the stage point (cx, cy) where it is. */
+function zoomAt(factor: number, cx: number, cy: number) {
+  const { scale, x, y } = view.value
+  const next = Math.min(MAX_SCALE, Math.max(fitScale.value, scale * factor))
+  const ratio = next / scale
+  view.value = { scale: next, x: cx - (cx - x) * ratio, y: cy - (cy - y) * ratio }
+}
+
+function zoomCentre(factor: number) {
+  const el = stage.value
+  if (el) zoomAt(factor, el.clientWidth / 2, el.clientHeight / 2)
+}
+
+function panBy(dx: number, dy: number) {
+  const { scale, x, y } = view.value
+  view.value = { scale, x: x + dx, y: y + dy }
+}
+
+function stagePoint(event: { clientX: number; clientY: number }) {
+  const rect = stage.value!.getBoundingClientRect()
+  return { x: event.clientX - rect.left, y: event.clientY - rect.top }
+}
+
+function onWheel(event: WheelEvent) {
+  // A trackpad pinch arrives as a wheel event with ctrlKey and small deltas.
+  const speed = event.ctrlKey ? 0.01 : 0.002
+  const p = stagePoint(event)
+  zoomAt(Math.exp(-event.deltaY * speed), p.x, p.y)
+}
+
+// One pointer pans; two pointers pinch-zoom around their midpoint.
+const pointers = new Map<number, { x: number; y: number }>()
+
+function onPointerDown(event: PointerEvent) {
+  stage.value?.setPointerCapture(event.pointerId)
+  pointers.set(event.pointerId, stagePoint(event))
+}
+
+function onPointerMove(event: PointerEvent) {
+  const previous = pointers.get(event.pointerId)
+  if (!previous) return
+  const current = stagePoint(event)
+  if (pointers.size === 1) {
+    panBy(current.x - previous.x, current.y - previous.y)
+  } else {
+    const other = [...pointers].find(([key]) => key !== event.pointerId)?.[1]
+    if (other) {
+      const before = Math.hypot(previous.x - other.x, previous.y - other.y)
+      const after = Math.hypot(current.x - other.x, current.y - other.y)
+      const mid = { x: (current.x + other.x) / 2, y: (current.y + other.y) / 2 }
+      panBy((current.x - previous.x) / 2, (current.y - previous.y) / 2)
+      if (before > 0) zoomAt(after / before, mid.x, mid.y)
+    }
+  }
+  pointers.set(event.pointerId, current)
+}
+
+function onPointerUp(event: PointerEvent) {
+  pointers.delete(event.pointerId)
+}
+
+const STEP = 60
+function onStageKey(event: KeyboardEvent) {
+  const actions: Record<string, () => void> = {
+    '+': () => zoomCentre(1.25),
+    '=': () => zoomCentre(1.25),
+    '-': () => zoomCentre(0.8),
+    '0': fit,
+    ArrowLeft: () => panBy(STEP, 0),
+    ArrowRight: () => panBy(-STEP, 0),
+    ArrowUp: () => panBy(0, STEP),
+    ArrowDown: () => panBy(0, -STEP),
+  }
+  const action = actions[event.key]
+  if (!action) return
+  event.preventDefault()
+  action()
 }
 
 onMounted(async () => {
@@ -64,18 +196,75 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
 </script>
 
 <template>
-  <div ref="card" class="mermaid-card" :class="{ 'mermaid-full': fullSize }">
+  <div ref="card" class="mermaid-card">
     <button
       v-if="svg && !fitsCard"
+      ref="opener"
       type="button"
-      class="mermaid-toggle"
-      :aria-pressed="fullSize"
-      @click="fullSize = !fullSize"
+      class="mermaid-button mermaid-open"
+      aria-haspopup="dialog"
+      @click="openLightbox"
     >
-      {{ fullSize ? 'Fit to page' : 'Full size' }}
+      Enlarge
     </button>
     <div v-if="svg" class="mermaid-diagram" v-html="svg" />
     <pre v-else-if="failed" class="mermaid-failed">{{ decodeURIComponent(code) }}</pre>
     <div v-else class="mermaid-loading">Drawing the diagram…</div>
+    <dialog
+      v-if="svg"
+      ref="dialog"
+      class="mermaid-lightbox"
+      aria-label="Diagram, enlarged"
+      @click="onDialogClick"
+      @close="onClose"
+    >
+      <template v-if="open">
+        <div
+          ref="stage"
+          class="mermaid-stage"
+          tabindex="0"
+          aria-label="Diagram. Drag or use the arrow keys to pan, scroll or plus and minus to zoom, 0 to fit."
+          @wheel.prevent="onWheel"
+          @pointerdown="onPointerDown"
+          @pointermove="onPointerMove"
+          @pointerup="onPointerUp"
+          @pointercancel="onPointerUp"
+          @keydown="onStageKey"
+        >
+          <div
+            class="mermaid-diagram mermaid-zoom"
+            :style="{
+              width: `${natural.width}px`,
+              height: `${natural.height}px`,
+              transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
+            }"
+            v-html="lightboxSvg"
+          />
+        </div>
+        <div class="mermaid-toolbar">
+          <button
+            type="button"
+            class="mermaid-button"
+            aria-label="Zoom out"
+            @click="zoomCentre(0.8)"
+          >
+            −
+          </button>
+          <span class="mermaid-zoom-level">{{ zoomPercent }}%</span>
+          <button
+            type="button"
+            class="mermaid-button"
+            aria-label="Zoom in"
+            @click="zoomCentre(1.25)"
+          >
+            +
+          </button>
+          <button type="button" class="mermaid-button" @click="fit">Fit</button>
+          <button type="button" class="mermaid-button" autofocus @click="closeLightbox">
+            Close
+          </button>
+        </div>
+      </template>
+    </dialog>
   </div>
 </template>

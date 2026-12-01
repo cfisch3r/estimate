@@ -118,15 +118,12 @@
 
 /* Mermaid: the diagrams set light fills for GitHub, so they sit on a light card in both themes */
 .mermaid-card {
+  position: relative;
   margin: 20px 0;
   padding: 20px;
   border-radius: 14px;
   background: #fbfbfe;
   border: 1px solid var(--card-border);
-  overflow-x: auto;
-}
-.mermaid-card {
-  position: relative;
 }
 .mermaid-diagram svg {
   display: block;
@@ -134,14 +131,7 @@
   max-width: 100% !important;
   height: auto;
 }
-.mermaid-full .mermaid-diagram svg {
-  max-width: none !important;
-}
-.mermaid-toggle {
-  position: sticky;
-  left: 0;
-  float: right;
-  margin: -8px -8px 8px 8px;
+.mermaid-button {
   padding: 3px 10px;
   border-radius: 999px;
   border: 1px solid #cfd3e5;
@@ -150,8 +140,75 @@
   font-size: 12px;
   font-weight: 500;
 }
-.mermaid-toggle:hover {
+.mermaid-button:hover {
   border-color: #796cbf;
+}
+.mermaid-button:focus-visible,
+.mermaid-stage:focus-visible {
+  outline: 2px solid #796cbf;
+  outline-offset: 2px;
+}
+.mermaid-open {
+  float: right;
+  margin: -8px -8px 8px 8px;
+}
+/* Lightbox: the whole viewport less a thin backdrop margin that closes it on click */
+.mermaid-lightbox {
+  width: calc(100vw - 32px);
+  height: calc(100dvh - 32px);
+  max-width: none;
+  max-height: none;
+  margin: 16px;
+  padding: 0;
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  background: #fbfbfe;
+  overflow: hidden;
+}
+.mermaid-lightbox::backdrop {
+  background: rgba(10, 11, 20, 0.7);
+}
+.mermaid-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+.mermaid-stage:active {
+  cursor: grabbing;
+}
+.mermaid-zoom {
+  transform-origin: 0 0;
+}
+.mermaid-zoom svg {
+  width: 100%;
+  height: 100%;
+  max-width: none !important;
+}
+.mermaid-toolbar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 999px;
+  background: rgba(251, 251, 254, 0.92);
+  border: 1px solid #cfd3e5;
+}
+.mermaid-toolbar .mermaid-button {
+  min-width: 32px;
+  min-height: 28px;
+  font-size: 14px;
+}
+.mermaid-zoom-level {
+  min-width: 44px;
+  text-align: center;
+  color: #595d6c;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 /* Mermaid sizes each label for its own line height; the doc's paragraph line height would
    make a two-line label taller than its box. */
