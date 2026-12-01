@@ -1,0 +1,96 @@
+import { shouldBroadcastSnapshot } from '../../domain/connection'
+import { shouldPruneDeparted } from '../../domain/roster'
+import { buildSessionSnapshot, snapshotChangeKey } from '../../domain/snapshot'
+import type { FacilitatorSession } from '../ports/outbound/networkTransport'
+import { useConnectionStore } from '../stores/connection'
+import { useRoundStore } from '../stores/round'
+import { useSessionStore } from '../stores/session'
+import type { LiveLink, RoleOpening } from './liveLink'
+
+/** The facilitator's side of a live session. */
+export interface FacilitatorRole {
+  /** Open `code` as the facilitator, leaving whatever was open. */
+  open(code: string): void
+}
+
+/** The facilitator owns the session's state: it takes the estimates, answers a
+ *  newcomer's snapshot request and broadcasts every real change. What a
+ *  snapshot contains and when a departed participant is forgotten are pure
+ *  policies in `src/domain`. */
+export function createFacilitatorRole(deps: { link: LiveLink }): FacilitatorRole {
+  const opening: RoleOpening<FacilitatorSession> = {
+    role: 'facilitator',
+    join: (joinSession, code) => joinSession.asFacilitator(code),
+    // A facilitator's link status already means "at least one peer is here".
+    statusOf: (state) => state.status,
+    attach: (session) => {
+      // Trystero's onPeerLeave gives a peerId (a connection), not a
+      // participantId (a person): this map, built from inbound announces, is
+      // what lets a departure be resolved back to the participant who left,
+      // and lets the roster report who's currently connected.
+      const peerParticipants = new Map<string, string>()
+
+      // Computed fresh on demand: both as the payload of a change broadcast and
+      // as the answer to a participant's `requestSnapshot` pull.
+      const computeSnapshot = () => {
+        const { sessionName, unit, items, activeItemId } = useSessionStore.getState()
+        return buildSessionSnapshot({
+          sessionName,
+          unit,
+          items,
+          activeItemId,
+          participantNames: useConnectionStore.getState().participantNames,
+          connectedParticipantIds: new Set(peerParticipants.values()),
+        })
+      }
+
+      // Broadcast on real changes, not on every unrelated store update (notes
+      // typing, name edits, …).
+      let lastSnapshotKey = ''
+      const broadcast = () => {
+        const connection = useConnectionStore.getState()
+        if (
+          !shouldBroadcastSnapshot(connection.mode, connection.role, connection.sessionId)
+        )
+          return
+        const snapshot = computeSnapshot()
+        const key = snapshotChangeKey(snapshot)
+        if (key === lastSnapshotKey) return
+        lastSnapshotKey = key
+        session.sendSnapshot(snapshot)
+      }
+
+      const unsubscribers = [
+        session.onEstimate((itemId, estimate, _peerId, round) =>
+          useRoundStore.getState().applyRemoteEstimate(itemId, estimate, round),
+        ),
+        session.onSnapshotRequest(() => computeSnapshot()),
+        session.onAnnounce((announce, peerId) =>
+          peerParticipants.set(peerId, announce.participantId),
+        ),
+        session.onPeerLeave((peerId) => {
+          const participantId = peerParticipants.get(peerId)
+          if (participantId === undefined) return
+          peerParticipants.delete(peerId)
+          const state = useSessionStore.getState()
+          const activeItem = state.items.find((item) => item.id === state.activeItemId)
+          if (
+            shouldPruneDeparted(
+              participantId,
+              peerParticipants.values(),
+              activeItem?.submissions.map((s) => s.participantId) ?? [],
+            )
+          ) {
+            useConnectionStore.getState().removeParticipant(participantId)
+          }
+        }),
+        useSessionStore.subscribe(broadcast),
+        useConnectionStore.subscribe(broadcast),
+      ]
+      broadcast()
+      return unsubscribers
+    },
+  }
+
+  return { open: (code) => deps.link.open(code, opening) }
+}

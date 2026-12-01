@@ -6,8 +6,7 @@ How the browsers in a live session reach each other, and what they may send.
 
 ## Connection state machine
 
-The network adapter's connection tracker reports the link; the live-session controller
-writes it to `useConnectionStore`'s `connectionStatus`:
+The network adapter's connection tracker reports the link; the live link writes it to `useConnectionStore`'s `connectionStatus`:
 
 ```mermaid
 stateDiagram-v2
@@ -185,6 +184,12 @@ input and the domain, so the UI only ever sees validated estimates.
 | `submitEstimate` | The estimate passes the estimate's own validation. A failure rejects the request; our own clients never send one, so it means a bug | A message without a non-empty item id is read as a bare estimate under an empty item id, which the facilitator records against the active round, as older builds sent it. A missing round is left out, so an older build's submission skips the round check instead of counting as round 0 |
 | `syncState` | `currentItem` and `finalizedItemIds` have the right shape | `unit` → `days`, `revealed` → `false`, `round` → `0`, `finalResult` → `null` (a rule-breaking one is logged), `sessionName` → `''`. A malformed roster entry or submission is dropped on its own, not the whole snapshot |
 | `announce` | It has a non-empty participant id and a name that's non-empty after trimming | The name is trimmed and cut to 80 characters |
+
+**Each role installs its own request rules**<br>
+The facilitator's session takes every valid estimate and acknowledges it, even while
+nothing subscribes, as between a teardown and leaving the room; it answers snapshot
+requests once it has a snapshot to give and refuses them before. A participant's session
+refuses both: it holds no round. The shared wire actions install no rule of their own.
 
 **Right sender**<br>
 Each role's session takes only its role's messages. A participant's session tracks the

@@ -21,7 +21,11 @@ const { connectMock, disconnectMock } = vi.hoisted(() => ({
 }))
 
 vi.mock('../../../application/useCases/useLiveSession', () => ({
-  useLiveSession: () => ({ connect: connectMock, disconnect: disconnectMock }),
+  useLiveSession: () => ({
+    link: { reopen: vi.fn(), leave: disconnectMock },
+    facilitator: { open: connectMock },
+    participant: { open: connectMock, sendEstimate: vi.fn() },
+  }),
 }))
 
 function renderWithPath<T>(hook: () => T, initialPath: string = ROUTES.modeSelect) {

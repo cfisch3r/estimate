@@ -22,7 +22,7 @@ const saveMock = vi.fn((session: { sessionName: string }) =>
 const sessionFiles = { save: saveMock, open: vi.fn() }
 
 vi.mock('../application/useCases/useLiveSession', () => ({
-  useLiveSession: () => ({ connect: vi.fn(), disconnect: disconnectMock }),
+  useLiveSession: () => ({ link: { leave: disconnectMock } }),
 }))
 
 vi.mock('react-router', async (importOriginal) => {

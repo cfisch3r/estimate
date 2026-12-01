@@ -14,7 +14,11 @@ const { connectMock, disconnectMock, navigateMock } = vi.hoisted(() => ({
 }))
 
 vi.mock('../../../application/useCases/useLiveSession', () => ({
-  useLiveSession: () => ({ connect: connectMock, disconnect: disconnectMock }),
+  useLiveSession: () => ({
+    link: { reopen: vi.fn(), leave: disconnectMock },
+    facilitator: { open: connectMock },
+    participant: { open: connectMock, sendEstimate: vi.fn() },
+  }),
 }))
 
 vi.mock('react-router', async (importOriginal) => {

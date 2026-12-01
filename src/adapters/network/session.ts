@@ -11,6 +11,7 @@ import type {
 import { shortPeerId, shortenPeerIdsIn } from '../../domain/diagnosis/peerIds'
 import type { DiagnosticEvent } from '../../domain/diagnosis/types'
 import { FACILITATOR_PARTICIPANT_ID } from '../../domain/participantId'
+import type { SessionSnapshot } from '../../domain/types'
 
 /** Resolved once, at module init, via top-level await — not inside each join.
  *  A dynamic `import()` behind a build-time-constant condition is the pattern the
@@ -84,18 +85,42 @@ function openRoom(sessionId: string, options: JoinSessionOptions) {
   return { actions, connection, shared }
 }
 
-/** The facilitator's session. It installs no `syncState` listener, so a
- *  snapshot another peer sends it goes nowhere. */
+/** A snapshot request that reaches a facilitator before it has a snapshot to
+ *  give, refused so its sender fails at once instead of waiting out the timeout. */
+function noSnapshotYet(): never {
+  throw new Error('This peer has no snapshot to give yet')
+}
+
+/** The facilitator's session. It takes every valid estimate and acknowledges
+ *  it, even while nothing subscribes (as between a teardown and leaving the
+ *  room), and answers snapshot requests once a responder is set. It installs no
+ *  `syncState` listener, so a snapshot another peer sends it goes nowhere. */
 export function joinAsFacilitator(
   sessionId: string,
   options: JoinSessionOptions = {},
 ): FacilitatorSession {
   const { actions, shared } = openRoom(sessionId, options)
+  const estimateListeners = new Set<Parameters<FacilitatorSession['onEstimate']>[0]>()
+  let responder: (() => SessionSnapshot) | null = null
+
+  actions.takeEstimates(({ itemId, estimate, peerId, round }) => {
+    for (const listener of estimateListeners) listener(itemId, estimate, peerId, round)
+  })
+  actions.answerSnapshotRequests(() => (responder ?? noSnapshotYet)())
+
   return {
     ...shared,
     sendSnapshot: actions.sendSyncState,
-    onEstimate: actions.onEstimate,
-    onSnapshotRequest: actions.onRequestSnapshot,
+    onEstimate: (cb) => {
+      estimateListeners.add(cb)
+      return () => estimateListeners.delete(cb)
+    },
+    onSnapshotRequest: (cb) => {
+      responder = cb
+      return () => {
+        if (responder === cb) responder = null
+      }
+    },
   }
 }
 
@@ -122,6 +147,9 @@ export function joinAsParticipant(
   options: JoinSessionOptions = {},
 ): ParticipantSession {
   const { actions, connection, shared } = openRoom(sessionId, options)
+  // A participant holds no round: it takes no estimates and has no snapshot to give.
+  actions.refuseEstimates()
+  actions.refuseSnapshotRequests()
   let facilitatorPeerId: string | null = null
   // Every connected peer that announced the facilitator's id, first one first.
   const claimants: string[] = []

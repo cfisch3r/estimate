@@ -7,12 +7,12 @@ import { generateSessionCode } from './sessionCode'
 export function useStartCollaborativeSession(): () => void {
   const startCollaborative = useConnectionStore((s) => s.startCollaborative)
   const startSession = useSessionStore((s) => s.startSession)
-  const { connect } = useLiveSession()
+  const { facilitator } = useLiveSession()
 
   return () => {
     const sessionCode = generateSessionCode()
     startSession()
     startCollaborative(sessionCode)
-    connect(sessionCode)
+    facilitator.open(sessionCode)
   }
 }

@@ -15,7 +15,7 @@ export function useSubmitEstimate() {
   const liveRound = useRoundStore((s) => s.liveRound)
   const submitEstimate = useRoundStore((s) => s.submitEstimate)
   const participantId = useConnectionStore((s) => s.participantId)
-  const { sendEstimate } = useLiveSession()
+  const { participant } = useLiveSession()
   // Tracks only the most recent local send attempt; the roster convergence
   // check in LiveSessionProvider can also resend in the background, and that path
   // is reflected below purely through the roster, without touching this flag.
@@ -42,7 +42,7 @@ export function useSubmitEstimate() {
     if (!result.ok) return { ok: false, error: estimateErrorText(result.error) }
     submitEstimate(result.value)
     setDeliveryFailed(false)
-    sendEstimate(round.item.id, result.value, round.round).catch(() => {
+    participant.sendEstimate(round.item.id, result.value, round.round).catch(() => {
       setDeliveryFailed(true)
     })
     return { ok: true }

@@ -92,7 +92,7 @@ flowchart LR
 | Facilitator owns the live state | Versioned rounds, a values-free submission roster, acknowledged submissions (ADR-003) |
 | One estimation engine for both modes | `aggregateEstimates` is called with N submissions or one (section 8) |
 | Three small stores | Session, connection and round state are separate Zustand stores (ADR-005) |
-| Wiring at composition time | `src/app` picks which adapter fills which port and hands the use-case hooks their controller and the identity, download, session-file, diagnostics log and clipboard ports through React contexts (section 8) |
+| Wiring at composition time | `src/app` picks which adapter fills which port and hands the use-case hooks the live link and its two role components and the identity, download, session-file, diagnostics log and clipboard ports through React contexts (section 8) |
 | Boundaries enforced by tools | [Steiger](https://github.com/feature-sliced/steiger) for the UI, [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) for the layer imports, type tests for the store views (section 5) |
 
 ## 5. Building block view
@@ -162,7 +162,7 @@ flowchart LR
   end
   subgraph APP["APPLICATION"]
     direction TB
-    UseCases["Use cases<br/>[Hooks and controller]"]
+    UseCases["Use cases<br/>[Hooks, live link and roles]"]
     Stores["State stores<br/>[Zustand stores]"]
   end
   subgraph AD["ADAPTERS"]
@@ -177,7 +177,7 @@ flowchart LR
     Core["Estimate and session rules<br/>[Pure functions and value types]"]
   end
   Ext["Peers, relays, browser<br/>storage, downloads, clipboard<br/>[External systems]"]
-  Root -->|creates the controller<br/>with the adapter| UseCases
+  Root -->|creates the live link<br/>with the adapter| UseCases
   Root -->|creates the JoinSession port<br/>with createJoinSession| Net
   Pages -->|composes| Features
   Features -->|calls| UseCases
@@ -214,13 +214,13 @@ flowchart LR
 | Box | Layer | Responsibility |
 |---|---|---|
 | **Estimate and session rules** | Domain | Everything pure: `Estimate` and its factory, aggregation, guards, uncertainty guidance, item and round types, roster, snapshot, resend and connection rules, label rules, the finalize rule. No React, no I/O. Keeps the 100% coverage threshold. |
-| **Use cases** | Application | Submit, reveal, retry, finalize, join and leave, as straight-line code: read state, call a domain decision, write state, trigger an effect. The use-case hooks and the live-session controller (a factory function) belong here. The controller (`createLiveSessionController`) owns one connection: connect, disconnect, send with retry, resend, snapshot pull, roster prune, announce, and the facilitator's snapshot broadcast when the stores change. It owns the ports the adapters implement, such as the peer transport (`ports/outbound/networkTransport.ts`). |
+| **Use cases** | Application | Submit, reveal, retry, finalize, join and leave, as straight-line code: read state, call a domain decision, write state, trigger an effect. The use-case hooks, the live link and the two role components (factory functions) belong here. The live link (`createLiveLink`) owns the one connection and what both roles share: open, reopen, leave, announce, the status the user sees and the diagnosis records. The facilitator role takes estimates, answers snapshot requests, prunes the roster and broadcasts snapshots when the stores change; the participant role pulls and adopts snapshots and sends and resends its estimate with retry. It owns the ports the adapters implement, such as the peer transport (`ports/outbound/networkTransport.ts`). |
 | **State stores** | Application | The Zustand stores holding session, round and connection state. The UI reads them with selectors and may call a few trivial field setters (session name, unit, item selection and text fields). Every other write goes through a use case. |
-| **Network and wire parsing** | Adapters | The Trystero/WebRTC transport, signaling, and validation of untrusted peer messages into domain values. It implements the transport port, delivers validated messages to the handlers the controller registered, and never touches the stores. It records peers, join errors and each WebRTC attempt into the diagnostics log ([connection diagnosis](concepts/connection-diagnosis.md)). |
+| **Network and wire parsing** | Adapters | The Trystero/WebRTC transport, signaling, and validation of untrusted peer messages into domain values. It implements the transport port, delivers validated messages to the handlers the live link and the role components registered, and never touches the stores. It records peers, join errors and each WebRTC attempt into the diagnostics log ([connection diagnosis](concepts/connection-diagnosis.md)). |
 | **Storage** | Adapters | The stable per-browser participant id, and the diagnostics log, one key per tab. It implements the identity and diagnostics log ports. |
 | **Files** | Adapters | Saves a session as a version-1 file the browser downloads, and opens a file the user picked, checking its format before the domain checks its rules. It implements the session-file port ([session-persistence](concepts/session-persistence.md)). Also hands the diagnosis report to the browser as a download, implementing the download port. |
 | **Clipboard** | Adapters | Puts the diagnosis report on the clipboard. It implements the clipboard port. |
-| **Composition root** | UI (`src/app`, FSD's app layer) | `App.tsx` provides the identity, download, session-file, diagnostics log and clipboard ports, and the live-session provider creates the controller with the network adapter, both recording into that one diagnostics log, and provides it to the UI. The one place in the UI that may import an adapter and the application's composition entry (`ui-no-adapters`, `composition-root`). |
+| **Composition root** | UI (`src/app`, FSD's app layer) | `App.tsx` provides the identity, download, session-file, diagnostics log and clipboard ports, and the live-session provider creates the live link and both role components with the network adapter, both recording into that one diagnostics log, and provides it to the UI. The one place in the UI that may import an adapter and the application's composition entry (`ui-no-adapters`, `composition-root`). |
 | **Features** | UI | UI-only features and their components. They call use cases and add navigation. |
 | **Pages and widgets** | UI | Screens and widgets composed from features and shared UI, plus routing (ADR-006) and the design system. |
 | **Peers, relays, browser storage, downloads** | External | Not part of the codebase. |
@@ -230,9 +230,9 @@ flowchart LR
 | Part | Location |
 |---|---|
 | Domain | `src/domain` (rules and types), `src/domain/estimate` (the estimation engine, formerly `/calc`), `src/domain/diagnosis` (the connection diagnosis: candidate parsing, peer-id shortening, the log cap, the report text) |
-| Application | `src/application`: `stores/` (session, connection, round, plus the narrowed `publicStores`), `useCases/` (the use cases, the live-session controller and its `LiveSessionApi` context and hook), `ports/outbound/` (the peer transport and the identity, download, session-file, diagnostics log and clipboard ports) and `ports/` (the React contexts that hand those five ports to the use cases), `composition.ts` and `testing.ts` (entries for `src/app` and tests only), `index.ts` (the barrel the UI imports) |
+| Application | `src/application`: `stores/` (session, connection, round, plus the narrowed `publicStores`), `useCases/` (the use cases, the live link, the two role components and their `LiveSessionApi` context and hook), `ports/outbound/` (the peer transport and the identity, download, session-file, diagnostics log and clipboard ports) and `ports/` (the React contexts that hand those five ports to the use cases), `composition.ts` and `testing.ts` (entries for `src/app` and tests only), `index.ts` (the barrel the UI imports) |
 | Adapters | `src/adapters/network` (Trystero transport, wire actions and parsing, signaling), `src/adapters/storage` (participant id, diagnostics log), `src/adapters/file` (session files: format, file name, saving and opening; the download), `src/adapters/clipboard` (diagnosis report copy) |
-| Composition | `src/app`: `App.tsx` provides the identity, download, session-file, diagnostics log and clipboard ports, `LiveSessionProvider.tsx` is the thin React shell that wires the network adapter into the live-session controller and provides its `LiveSessionApi` |
+| Composition | `src/app`: `App.tsx` provides the identity, download, session-file, diagnostics log and clipboard ports, `LiveSessionProvider.tsx` is the thin React shell that wires the network adapter into the live link, creates both role components on it and provides them as `LiveSessionApi` |
 | UI | `src/pages`, `src/widgets`, `src/features`, `src/entities` (`item`, `estimate`), `src/shared`. The slice mapping is in ADR-004 and the placement helper is the `react-webapp-architecture` plugin's code-placement skill |
 | Styling | `src/design` holds the verbatim Nocturne port and generic composed patterns, component CSS sits beside its component |
 
@@ -251,7 +251,7 @@ the scanner or review that enforces each, are in [architecture-rules.md](archite
 | Facilitator moves between items, participants follow | [collaboration-mode](concepts/collaboration-mode.md): moving between items |
 | Connection states and what a participant is told | [peer-transport](concepts/peer-transport.md): connection state machine |
 | End-to-end flows under test | [e2e-testing](concepts/e2e-testing.md) |
-| Single-user estimate and finalize | The same use cases without the live-session controller: `finalizeEstimate` aggregates one estimate with the shared engine |
+| Single-user estimate and finalize | The same use cases without the live link: `finalizeEstimate` aggregates one estimate with the shared engine |
 
 ## 7. Deployment view
 
@@ -303,7 +303,7 @@ releases are in the [runbook](runbook.md).
 | Live sync | Room id is the 6-character session code (Crockford base32, no deep link) under the fixed `appId` `estimate-app-v1`. Trystero's [Nostr](https://nostr.com) strategy is the default (the library's own robustness ranking is Nostr, MQTT, BitTorrent, IPFS, and the Supabase and Firebase strategies need your own project). A self-hosted WebSocket relay is the escape hatch. An optional room password AES-GCM-encrypts the signaling handshake, without it the room id is visible as metadata on the relay. The facilitator's items are the single source of truth: participants send estimates only to the facilitator, and everyone else receives `syncState` snapshots. A peer that connects or reconnects pulls the snapshot itself (`requestSnapshot`) | ADR-001, ADR-003, [collaboration-mode](concepts/collaboration-mode.md) |
 | Reliability | Versioned rounds, a values-free roster, acknowledged submissions with a kind-driven retry policy, a stable per-browser participant id, role-asymmetric link state | ADR-003 |
 | Trust boundary | Every inbound peer message is validated into domain values at the adapter edge, so the UI only sees valid `Estimate`s | [peer-transport](concepts/peer-transport.md): trust boundary |
-| Wiring at composition time | Ports are the real boundaries: the application owns them and adapters implement them (peer transport, participant identity, file download, session-file, diagnostics log and clipboard, all in `ports/outbound`). The use-case hooks reach the live-session controller, and the identity, download, session-file, diagnostics log and clipboard ports, through React contexts, because a hook cannot import an object created at runtime ([below](#how-the-use-cases-reach-the-ports)). The controller's face for the hooks, `LiveSessionApi`, is a handle, not a port: the application implements it itself. `src/app` is the only place that creates the controller with the adapter and fills the contexts (`ui-no-adapters`, `composition-root`) | [glossary](../glossary.md): port and handle, ADR-009 |
+| Wiring at composition time | Ports are the real boundaries: the application owns them and adapters implement them (peer transport, participant identity, file download, session-file, diagnostics log and clipboard, all in `ports/outbound`). The use-case hooks reach the live link and its role components, and the identity, download, session-file, diagnostics log and clipboard ports, through React contexts, because a hook cannot import an object created at runtime ([below](#how-the-use-cases-reach-the-ports)). Their face for the hooks, `LiveSessionApi`, is a handle, not a port: the application implements it itself. `src/app` is the only place that creates the live link with the adapter and fills the contexts (`ui-no-adapters`, `composition-root`) | [glossary](../glossary.md): port and handle, ADR-009 |
 | State and UI access | Three stores in the application layer, read-only narrowed views for the UI, use cases for rule-bearing writes (`ui-reads-views`, `store-vs-usecase`) | ADR-005, ADR-009 |
 | Navigation | `react-router`. Use cases contain no navigation, `features/session-lifecycle` wraps them with it | ADR-006 |
 | Persistence | Local-first and **file-based**, with no accounts and no cross-device sync in the MVP. The saved session and its rules are domain code (`domain/savedSession.ts`); the file format, the file name and the browser I/O are the session-file adapter, and **save and load both go through its port**. A picked file is untrusted input and becomes a saved session only through the domain's factory. The UI wiring of the Save button, the Load row and the unsaved-changes cues is in the [session-persistence](concepts/session-persistence.md) technical concept; the loaded-session card and the entry-screen guard are in the [collaboration-mode](concepts/collaboration-mode.md) component responsibilities. The rules are in the domain concept | [session-persistence](../domain/concepts/session-persistence.md) (domain), [session-persistence](concepts/session-persistence.md) (technical) |
@@ -352,7 +352,7 @@ flowchart LR
 ```
 
 The identity, download, diagnostics log and clipboard ports work the same way; so does the
-live-session controller's `LiveSessionApi`, though it is a handle, not a port.
+`LiveSessionApi` of the live link and its role components, though it is a handle, not a port.
 
 ## 9. Architecture decisions
 

@@ -2,15 +2,19 @@ import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { createJoinSession } from '../adapters/network/session'
 import {
-  createLiveSessionController,
+  createFacilitatorRole,
+  createLiveLink,
+  createParticipantRole,
   LiveSessionContext,
   type DiagnosticsLog,
-  type LiveSessionController,
+  type LiveLink,
+  type LiveSessionApi,
 } from '../application/composition'
 
 /** Composition point for the live session: wires the Trystero adapter, recording
- *  into `diagnostics`, into the application's live-session controller, provides
- *  its `LiveSessionApi` to the tree, and leaves the room when the app unmounts. */
+ *  into `diagnostics`, into the application's live link, creates each role's
+ *  side on top of it, provides them to the tree, and leaves the room when the
+ *  app unmounts. */
 export function LiveSessionProvider({
   diagnostics,
   children,
@@ -18,20 +22,24 @@ export function LiveSessionProvider({
   diagnostics: DiagnosticsLog
   children: ReactNode
 }) {
-  const controllerRef = useRef<LiveSessionController | null>(null)
-  if (controllerRef.current === null) {
-    controllerRef.current = createLiveSessionController({
+  const wiringRef = useRef<{ link: LiveLink; api: LiveSessionApi } | null>(null)
+  if (wiringRef.current === null) {
+    const link = createLiveLink({
       joinSession: createJoinSession({ diagnostics }),
       diagnostics,
     })
+    wiringRef.current = {
+      link,
+      api: {
+        link,
+        facilitator: createFacilitatorRole({ link }),
+        participant: createParticipantRole({ link }),
+      },
+    }
   }
-  const controller = controllerRef.current
+  const { link, api } = wiringRef.current
 
-  useEffect(() => controller.dispose, [controller])
+  useEffect(() => link.dispose, [link])
 
-  return (
-    <LiveSessionContext.Provider value={controller.api}>
-      {children}
-    </LiveSessionContext.Provider>
-  )
+  return <LiveSessionContext.Provider value={api}>{children}</LiveSessionContext.Provider>
 }

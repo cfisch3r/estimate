@@ -8,7 +8,7 @@ const { sendEstimateMock } = vi.hoisted(() => ({
 }))
 
 vi.mock('./useLiveSession', () => ({
-  useLiveSession: () => ({ sendEstimate: sendEstimateMock }),
+  useLiveSession: () => ({ participant: { sendEstimate: sendEstimateMock } }),
 }))
 
 function setRound(submitted: boolean) {
