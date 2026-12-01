@@ -24,7 +24,7 @@ the facilitator's own `announce` is confirmed, not on any peer, and the facilita
 scope: an explicit per-row `Disconnected` roster state (current silent-removal behaviour already
 gets the facilitator to the correct reveal-without-them outcome).
 **Date:** 2026-09-15 (drafted 2026-09-12)
-**Related:** [001-live-collaboration-architecture.md](001-live-collaboration-architecture.md), [../concepts/collaboration-mode.md](../concepts/collaboration-mode.md) §"Why connections drop"
+**Related:** [001-live-collaboration-architecture.md](001-live-collaboration-architecture.md), [../concepts/peer-transport.md](../concepts/peer-transport.md) §"Why connections drop"
 
 > Where the policies live: the pure decision rules — round membership and the wire roster,
 > the departed-participant name prune, the snapshot builder and the "does this submission
