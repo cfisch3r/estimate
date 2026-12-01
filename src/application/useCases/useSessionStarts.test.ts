@@ -4,14 +4,14 @@ import { useStartCollaborativeSession } from './useStartCollaborativeSession'
 import { useStartSingleUserSession } from './useStartSingleUserSession'
 import { useConnectionStore, useSessionStore } from '../stores'
 
-const { connectMock } = vi.hoisted(() => ({ connectMock: vi.fn() }))
+const { openMock } = vi.hoisted(() => ({ openMock: vi.fn() }))
 
 vi.mock('./useLiveSession', () => ({
-  useLiveSession: () => ({ connect: connectMock }),
+  useLiveSession: () => ({ facilitator: { open: openMock } }),
 }))
 
 beforeEach(() => {
-  connectMock.mockClear()
+  openMock.mockClear()
   useSessionStore.setState({
     sessionName: '',
     unit: 'days',
@@ -48,7 +48,7 @@ describe('useStartCollaborativeSession', () => {
     expect(useSessionStore.getState().activeItemId).toBe(
       useSessionStore.getState().items[0]?.id,
     )
-    expect(connectMock).toHaveBeenCalledTimes(1)
-    expect(connectMock).toHaveBeenCalledWith(sessionId)
+    expect(openMock).toHaveBeenCalledTimes(1)
+    expect(openMock).toHaveBeenCalledWith(sessionId)
   })
 })

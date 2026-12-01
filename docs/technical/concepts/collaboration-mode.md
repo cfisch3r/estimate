@@ -59,7 +59,9 @@ flowchart TD
     SessStore["useSessionStore<br/>[Zustand Store]"]
     ConnStore["useConnectionStore<br/>[Zustand Store]"]
     RoundStore["useRoundStore<br/>[Zustand Store]"]
-    Ctrl["liveSessionController<br/>[Factory Function]"]
+    Link["liveLink<br/>[Factory Function]"]
+    FRole["facilitatorRole<br/>[Factory Function]"]
+    PRole["participantRole<br/>[Factory Function]"]
     Port["networkTransport<br/>[Port Interface]"]
     Hook["useLiveSession<br/>[React Hook]"]
     Code["generateSessionCode<br/>[Function]"]
@@ -84,14 +86,17 @@ flowchart TD
   %% --- synchronous calls (solid) ---
   MS -->|"start, via the start use case"| ConnStore
   JS -->|"join, via the join use case"| ConnStore
-  MS -->|"connect() via useStartCollaborative"| Hook
-  JS -->|"connect() via useJoinFlow"| Hook
+  MS -->|"open as facilitator,<br/>via useStartCollaborative"| Hook
+  JS -->|"open as participant,<br/>via useJoinFlow"| Hook
   MS -.->|"reads code"| Code
-  NP -->|"createLiveSessionController"| Ctrl
+  NP -->|"creates the link and both roles,<br/>via createLiveSessionApi"| Link
   NP -->|"provides api via context"| Hook
   NP -->|"createJoinSession"| JSN
-  Hook -->|"api via context"| Ctrl
-  Ctrl -->|"asFacilitator / asParticipant(code)"| Port
+  Hook -->|"open"| FRole
+  Hook -->|"open, sendEstimate"| PRole
+  Hook -->|"reopen, leave"| Link
+  FRole & PRole -->|"open through"| Link
+  Link -->|"asFacilitator / asParticipant(code)"| Port
   JSN -.->|"implements"| Port
   PEV -->|"sendEstimate"| Hook
   WS -->|"Reveal / Retry / Finalize,<br/>via the reveal use case"| RoundStore
@@ -99,21 +104,24 @@ flowchart TD
   JSN -->|"creates"| Conn
   Act <-->|"P2P messages (encrypted)"| Trystero
   Act -.->|"validate inbound"| Calc
-  Ctrl -->|"requestSnapshot"| Port
-  Ctrl -->|"build snapshot, prune / resend decisions"| Policies
-  Ctrl -->|"deriveConnectionStatus"| StoreRules
+  PRole -->|"requestSnapshot / sendEstimate"| Port
+  FRole -->|"sendSnapshot"| Port
+  FRole -->|"build snapshot, prune decisions"| Policies
+  PRole -->|"resend decisions"| Policies
+  FRole & PRole -->|"deriveConnectionStatus"| StoreRules
+  PRole -->|"adopt snapshot"| SessStore & RoundStore
   SessStore & ConnStore & RoundStore -->|"state transitions"| StoreRules
-  Ctrl -->|"applyFacilitatorSnapshot"| StoreRules
 
   %% --- asynchronous events / reads (dotted) ---
-  Conn -.->|"onConnectionStateChange"| Ctrl
-  Act -.->|"onEstimate / onFacilitatorSnapshot<br/>/ onAnnounce"| Ctrl
-  Act -.->|"onSnapshotRequest<br/>(facilitator answers)"| Ctrl
-  Ctrl -.->|"setConnectionStatus / setPeerCount"| ConnStore
-  Ctrl -.->|"applyRemoteEstimate"| RoundStore
-  Ctrl -.->|"applyParticipantName"| ConnStore
-  Ctrl -.->|"reads items"| SessStore
-  Ctrl -.->|"reads own name"| ConnStore
+  Conn -.->|"onConnectionStateChange"| Link
+  Act -.->|"onAnnounce"| Link
+  JSN -.->|"onEstimate / onSnapshotRequest<br/>(facilitator's session)"| FRole
+  Act -.->|"onFacilitatorSnapshot"| PRole
+  Link -.->|"status, peer count, names"| ConnStore
+  FRole -.->|"applyRemoteEstimate"| RoundStore
+  FRole -.->|"reads items"| SessStore
+  FRole -.->|"reads names, removes a departed one"| ConnStore
+  Link -.->|"reads own name"| ConnStore
   SessStore & ConnStore & RoundStore -.->|"state (read)"| pageslane
   PEV -->|"connection down"| UCP
 
@@ -128,7 +136,7 @@ flowchart TD
 
   class MS,JS,PEV,WS ui
   class UCP shared
-  class SessStore,ConnStore,RoundStore,Ctrl,Port,Hook,Code app
+  class SessStore,ConnStore,RoundStore,Link,FRole,PRole,Port,Hook,Code app
   class NP shell
   class JSN,Act,Conn pcore
   class Calc,Policies,StoreRules pure
@@ -163,7 +171,7 @@ flowchart TD
 
 | Component | Responsibility |
 |---|---|
-| **LiveSessionProvider**<br>«React Context Provider» | Thin React shell: creates the live-session controller with the network adapter and the diagnostics log, provides it to the app, and disposes it on unmount. |
+| **LiveSessionProvider**<br>«React Context Provider» | Thin React shell: builds the live link with the network adapter and the diagnostics log, and both role components on it, through one application factory; provides them to the app as `LiveSessionApi`, and leaves the room on unmount. |
 
 #### Application layer · `src/application`
 
@@ -172,16 +180,18 @@ flowchart TD
 | **useSessionStore**<br>«Zustand Store» | Session data: name, unit, items, active item, plus the saved baseline, the loaded file name and whether a mode has `started`. |
 | **useConnectionStore**<br>«Zustand Store» | Live-connection state: mode, role, session code, own identity, status, peers and participant names. |
 | **useRoundStore**<br>«Zustand Store» | Round state: a participant's `liveRound`, and a facilitator's rounds written onto each `Item`. Holds state only: the state rules decide, and use cases validate and aggregate. |
-| **liveSessionController**<br>«Factory Function» | Owns the one open session. Joins as the role in `useConnectionStore`, routes inbound messages into the stores, and broadcasts snapshots (facilitator) or pulls them (participant). Framework-free, with the transport passed in. |
+| **liveLink**<br>«Factory Function» | **The one open session**: opening leaves the previous one, whichever role opens it. For **both roles** it announces this client, stores announced names, writes the status the user sees, records the diagnosis, and leaves. It remembers the role it opened in, so **reopen** reconnects the session code in that role. It **never asks which role** it is: each role hands it how to join, how to derive the status, and its own handlers. Framework-free, with the transport passed in. |
+| **facilitatorRole**<br>«Factory Function» | Opens as facilitator. Takes estimates into the round store, answers snapshot requests, broadcasts a snapshot on every real store change, and forgets a departed participant's name. |
+| **participantRole**<br>«Factory Function» | Opens as participant. Adopts the facilitator's snapshots, pulls one when the facilitator is found, and sends and resends its estimate with the retry policy. |
 | **networkTransport**<br>«Port Interface» | The outbound port: opens a facilitator's or a participant's session, each carrying only its role's messages. |
-| **useLiveSession**<br>«React Hook» | Gives the pages the controller's API: `connect`, `disconnect`, `sendEstimate`. |
+| **useLiveSession**<br>«React Hook» | Hands the use cases the live link and the two role components from the provider's context. |
 | **generateSessionCode**<br>«Function» | Returns a 6-character Crockford-base32 code (crypto RNG), used as both the shareable code and the Trystero room id. |
 
 #### Adapters layer · `src/adapters/network`
 
 | Component | Responsibility |
 |---|---|
-| **createJoinSession**<br>«Factory Function» | Implements the network transport port: opens the Trystero room, wires the connection tracker and typed actions, and tracks the facilitator's peer. |
+| **createJoinSession**<br>«Factory Function» | Implements the network transport port: opens the Trystero room, wires the connection tracker and typed actions, tracks the facilitator's peer, and installs each role's request rules (see [wire actions](peer-transport.md#wire-actions)). |
 | **typed actions**<br>«Module» | Defines the four [wire actions](peer-transport.md#wire-actions) and validates every inbound message before passing it on. |
 | **connection tracker**<br>«Module» | Peer join/leave and join errors → `connecting` / `connected` / `disconnected` plus the peer list. |
 
@@ -190,7 +200,7 @@ flowchart TD
 | Component | Responsibility |
 |---|---|
 | **estimation engine**<br>«Pure Module» | The framework-free estimate math: validating an estimate and aggregating a group's estimates. |
-| **roster / snapshot / resend**<br>«Pure Modules» | The session policies the controller applies: who is in the round, what a snapshot holds and when to rebroadcast it, when to resend an estimate. |
+| **roster / snapshot / resend**<br>«Pure Modules» | The session policies the role components apply: who is in the round, what a snapshot holds and when to rebroadcast it, when to resend an estimate. |
 | **state rules**<br>«Pure Modules» | The rules the stores call and hold only the result of: connection, item, round, delivery and navigation. |
 
 #### External library
@@ -215,43 +225,50 @@ sequenceDiagram
     participant MS as ModeSelect<br/>[React Component]
     participant WS as Workspace<br/>[React Component]
     participant CS as useConnectionStore<br/>[Zustand Store]
-    participant FC as liveSessionController<br/>[Factory Function]
+    participant FR as facilitatorRole<br/>[Factory Function]
+    participant FL as liveLink<br/>[Factory Function]
     participant FA as createJoinSession<br/>[Factory Function]
   end
   participant T as trystero / nostr<br/>[External Library]
   box Participant browser
     participant PA as createJoinSession<br/>[Factory Function]
-    participant PC as liveSessionController<br/>[Factory Function]
+    participant PL as liveLink<br/>[Factory Function]
+    participant PR as participantRole<br/>[Factory Function]
     participant PS as useConnectionStore<br/>[Zustand Store]
     participant JS as JoinSession<br/>[React Component]
     participant PEV as ParticipantEstimateView<br/>[React Component]
   end
 
   MS->>CS: Start collaborative: new session code, role facilitator
-  MS->>FC: connect with the code
-  FC->>FA: open the session as facilitator
+  MS->>FR: open with the code
+  FR->>FL: open as facilitator
+  FL->>FA: open the session as facilitator
   FA->>T: join the room
-  FC->>CS: connectionStatus = connecting
+  FL->>CS: connectionStatus = connecting
   MS->>WS: open the Workspace, showing the code
 
   JS->>PS: Join: code, name, participant id
-  JS->>PC: connect with the code
-  PC->>PA: open the session as participant
+  JS->>PR: open with the code
+  PR->>PL: open as participant
+  PL->>PA: open the session as participant
   PA->>T: join the room
   T-->>FA: a peer joined
   T-->>PA: a peer joined
-  FA-->>FC: connection state changed
-  FC->>CS: connectionStatus = connected, peer count 1
+  FA-->>FL: connection state changed
+  FL->>CS: connectionStatus = connected, peer count 1
   CS-->>WS: "1 participant connected"
-  Note over FC,PC: on every peer join, each side sends announce again
-  PA->>T: announce (participant id, name)
+  Note over FL,PL: on every peer join, each live link sends announce again
+  PL->>PA: announce (participant id, name)
+  PA->>T: announce
   T-->>FA: announce
-  FA-->>FC: a participant announced
-  FC->>CS: store the participant's name
-  FA->>T: announce (facilitator, name)
+  FA-->>FL: a participant announced
+  FL->>CS: store the participant's name
+  FL->>FA: announce (facilitator, name)
+  FA->>T: announce
   T-->>PA: announce: this peer is the facilitator
-  PA-->>PC: the facilitator is reached
-  PC->>PS: connectionStatus = connected
+  PA-->>PR: the facilitator is reached
+  PR->>PL: sync the status
+  PL->>PS: connectionStatus = connected
   PS-->>JS: connected
   JS->>PEV: open the estimate screen, in the lobby
 ```
@@ -283,7 +300,7 @@ who isn't shown as submitted sends their estimate again, as it is, without valid
 second time.
 
 **What triggers a rebroadcast**<br>
-The facilitator's controller subscribes to `useSessionStore` and `useConnectionStore` and
+The facilitator role subscribes to `useSessionStore` and `useConnectionStore` and
 rebroadcasts `syncState` whenever the active item, the unit, the roster, the finalized set
 or the active item's final result changes. `useRoundStore` plays no part in that: a
 facilitator's `revealed`, `round` and `submissions` live on the item, not in `liveRound`.
@@ -298,13 +315,13 @@ sequenceDiagram
     participant WS as Workspace<br/>[React Component]
     participant SS as useSessionStore<br/>[Zustand Store]
     participant FR as useRoundStore<br/>[Zustand Store]
-    participant FC as liveSessionController<br/>[Factory Function]
+    participant FC as facilitatorRole<br/>[Factory Function]
     participant FA as createJoinSession<br/>[Factory Function]
   end
   participant T as trystero / nostr<br/>[External Library]
   box Participant browser
     participant PA as createJoinSession<br/>[Factory Function]
-    participant PC as liveSessionController<br/>[Factory Function]
+    participant PC as participantRole<br/>[Factory Function]
     participant PR as useRoundStore<br/>[Zustand Store]
     participant PEV as ParticipantEstimateView<br/>[React Component]
   end
@@ -368,36 +385,37 @@ update the range from.
 sequenceDiagram
   box Facilitator browser
     participant SS as useSessionStore<br/>[Zustand Store]
-    participant FC as liveSessionController<br/>[Factory Function]
+    participant FR as facilitatorRole<br/>[Factory Function]
+    participant FL as liveLink<br/>[Factory Function]
     participant FA as createJoinSession<br/>[Factory Function]
   end
   participant T as trystero / nostr<br/>[External Library]
   box Participant browser, joining or reconnecting
     participant PA as createJoinSession<br/>[Factory Function]
-    participant PC as liveSessionController<br/>[Factory Function]
-    participant PR as useRoundStore<br/>[Zustand Store]
+    participant PR as participantRole<br/>[Factory Function]
+    participant PRS as useRoundStore<br/>[Zustand Store]
     participant PEV as ParticipantEstimateView<br/>[React Component]
   end
 
   T-->>FA: a peer joined
   T-->>PA: a peer joined
   PA->>T: announce (participant id, name)
-  FA-->>FC: a peer joined
-  FC->>FA: announce again (facilitator, name)
+  FA-->>FL: a peer joined
+  FL->>FA: announce again (facilitator, name)
   FA->>T: announce
   T-->>PA: announce: this peer is the facilitator
-  PA-->>PC: the facilitator is reached
-  PC->>PA: request the snapshot from the facilitator's peer
+  PA-->>PR: the facilitator is reached
+  PR->>PA: request the snapshot from the facilitator's peer
   PA->>T: snapshot request
   T-->>FA: snapshot request
-  FA-->>FC: a snapshot is requested
-  FC-->>SS: read the current session
-  FC->>FA: the current syncState
+  FA-->>FR: a snapshot is requested
+  FR-->>SS: read the current session
+  FR->>FA: the current syncState
   FA->>T: snapshot
   T-->>PA: snapshot
-  PA-->>PC: the snapshot request resolves
-  PC->>PR: adopt the snapshot
-  PR-->>PEV: the correct view
+  PA-->>PR: the snapshot request resolves
+  PR->>PRS: adopt the snapshot
+  PRS-->>PEV: the correct view
 ```
 
 **One pull per connect**<br>
@@ -431,7 +449,7 @@ in list order, or the summary after the last one. Finalize & next moves on only 
 finalizing worked.
 
 **Moves are snapshots**<br>
-Changing the active item changes the session store, so the facilitator's controller
+Changing the active item changes the session store, so the facilitator role
 rebroadcasts `syncState`, the same way it does for a Reveal or a Retry. A snapshot equal to
 the last one sent is skipped.
 
@@ -450,13 +468,13 @@ sequenceDiagram
     participant WS as Workspace<br/>[React Component]
     participant SR as state rules<br/>[Pure Modules]
     participant SS as useSessionStore<br/>[Zustand Store]
-    participant FC as liveSessionController<br/>[Factory Function]
+    participant FC as facilitatorRole<br/>[Factory Function]
     participant FA as createJoinSession<br/>[Factory Function]
   end
   participant T as trystero / nostr<br/>[External Library]
   box Participant browser
     participant PA as createJoinSession<br/>[Factory Function]
-    participant PC as liveSessionController<br/>[Factory Function]
+    participant PC as participantRole<br/>[Factory Function]
     participant RS as useRoundStore<br/>[Zustand Store]
     participant PEV as ParticipantEstimateView<br/>[React Component]
   end
@@ -515,8 +533,8 @@ the **round store** the round mechanics. The round store writes the round fields
 item through a narrow function the session store offers to it alone.
 
 **Public view**<br>
-The connection and round stores are exported read-only: only the live-session controller
-and the use cases change them. The session store exposes only simple setters; adding,
+The connection and round stores are exported read-only: only the live link, the role
+components and the use cases change them. The session store exposes only simple setters; adding,
 removing and reordering items go through a use case.
 
 **Actions that span stores**<br>

@@ -7,7 +7,7 @@ import { useConnectionStore, useSessionStore } from '../stores'
 const { disconnectMock } = vi.hoisted(() => ({ disconnectMock: vi.fn() }))
 
 vi.mock('./useLiveSession', () => ({
-  useLiveSession: () => ({ disconnect: disconnectMock }),
+  useLiveSession: () => ({ link: { leave: disconnectMock } }),
 }))
 
 beforeEach(() => {

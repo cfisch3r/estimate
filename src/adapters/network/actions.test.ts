@@ -63,11 +63,19 @@ describe('createTypedActions', () => {
     ).rejects.toBe(error)
   })
 
-  it('forwards a valid incoming estimate, with its item id and round, to subscribers and acks it', () => {
+  it('installs no request handler of its own: each role session installs its rules', () => {
+    const { room, requestActionsByName } = makeFakeRoom()
+    createTypedActions(room)
+
+    expect(requestActionsByName.submitEstimate!.onRequest).toBeNull()
+    expect(requestActionsByName.requestSnapshot!.onRequest).toBeNull()
+  })
+
+  it('takes a valid incoming estimate, with its item id and round, and acks it', () => {
     const { room, requestActionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
     const cb = vi.fn()
-    actions.onEstimate(cb)
+    actions.takeEstimates(cb)
 
     const ack = requestActionsByName.submitEstimate!.onRequest?.(
       {
@@ -78,12 +86,13 @@ describe('createTypedActions', () => {
       { peerId: 'peer-1' },
     )
 
-    expect(cb).toHaveBeenCalledWith(
-      'item-1',
-      { participantId: 'b', best: 1, likely: 2, worst: 3 },
-      'peer-1',
-      2,
-    )
+    expect(cb).toHaveBeenCalledTimes(1)
+    expect(cb).toHaveBeenCalledWith({
+      itemId: 'item-1',
+      estimate: { participantId: 'b', best: 1, likely: 2, worst: 3 },
+      peerId: 'peer-1',
+      round: 2,
+    })
     expect(ack).toEqual({ ok: true })
   })
 
@@ -91,7 +100,7 @@ describe('createTypedActions', () => {
     const { room, requestActionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
     const cb = vi.fn()
-    actions.onEstimate(cb)
+    actions.takeEstimates(cb)
 
     requestActionsByName.submitEstimate!.onRequest?.(
       {
@@ -101,38 +110,40 @@ describe('createTypedActions', () => {
       { peerId: 'peer-1' },
     )
 
-    expect(cb).toHaveBeenCalledWith(
-      'item-1',
-      { participantId: 'b', best: 1, likely: 2, worst: 3 },
-      'peer-1',
-      undefined,
-    )
+    expect(cb).toHaveBeenCalledTimes(1)
+    expect(cb).toHaveBeenCalledWith({
+      itemId: 'item-1',
+      estimate: { participantId: 'b', best: 1, likely: 2, worst: 3 },
+      peerId: 'peer-1',
+      round: undefined,
+    })
   })
 
   it('accepts a bare estimate with no envelope (pre-#8 build) under an empty item id', () => {
     const { room, requestActionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
     const cb = vi.fn()
-    actions.onEstimate(cb)
+    actions.takeEstimates(cb)
 
     requestActionsByName.submitEstimate!.onRequest?.(
       { participantId: 'b', best: 1, likely: 2, worst: 3 },
       { peerId: 'peer-1' },
     )
 
-    expect(cb).toHaveBeenCalledWith(
-      '',
-      { participantId: 'b', best: 1, likely: 2, worst: 3 },
-      'peer-1',
-      undefined,
-    )
+    expect(cb).toHaveBeenCalledTimes(1)
+    expect(cb).toHaveBeenCalledWith({
+      itemId: '',
+      estimate: { participantId: 'b', best: 1, likely: 2, worst: 3 },
+      peerId: 'peer-1',
+      round: undefined,
+    })
   })
 
   it('throws (surfacing a failure to the sender) on a malformed incoming estimate instead of forwarding it', () => {
     const { room, requestActionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
     const cb = vi.fn()
-    actions.onEstimate(cb)
+    actions.takeEstimates(cb)
 
     expect(() =>
       requestActionsByName.submitEstimate!.onRequest?.(
@@ -150,7 +161,7 @@ describe('createTypedActions', () => {
     const { room, requestActionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
     const cb = vi.fn()
-    actions.onEstimate(cb)
+    actions.takeEstimates(cb)
 
     expect(() =>
       requestActionsByName.submitEstimate!.onRequest?.({}, { peerId: 'peer-1' }),
@@ -168,7 +179,7 @@ describe('createTypedActions', () => {
     const { room, requestActionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
     const cb = vi.fn()
-    actions.onEstimate(cb)
+    actions.takeEstimates(cb)
 
     expect(() =>
       requestActionsByName.submitEstimate!.onRequest?.(null, { peerId: 'peer-1' }),
@@ -557,7 +568,7 @@ describe('createTypedActions', () => {
     await expect(actions.requestSnapshot('facilitator-peer')).rejects.toThrow()
   })
 
-  it('answers a requestSnapshot pull through the registered responder', () => {
+  it('answers a requestSnapshot pull through the installed answer', () => {
     const { room, requestActionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
     const snapshot = {
@@ -573,32 +584,29 @@ describe('createTypedActions', () => {
     }
     const respond = vi.fn(() => snapshot)
 
-    const unsubscribe = actions.onRequestSnapshot(respond)
+    actions.answerSnapshotRequests(respond)
     const result = requestActionsByName.requestSnapshot!.onRequest?.(null, {
       peerId: 'peer-1',
     })
 
-    expect(respond).toHaveBeenCalled()
+    expect(respond).toHaveBeenCalledTimes(1)
     expect(result).toBe(snapshot)
-
-    unsubscribe()
-    expect(() =>
-      requestActionsByName.requestSnapshot!.onRequest?.(null, { peerId: 'peer-1' }),
-    ).toThrow()
   })
 
-  it('refuses a requestSnapshot pull while no responder is registered', () => {
+  it('refuses every requestSnapshot pull once told to', () => {
     const { room, requestActionsByName } = makeFakeRoom()
-    createTypedActions(room)
+    const actions = createTypedActions(room)
+    actions.refuseSnapshotRequests()
 
     expect(() =>
       requestActionsByName.requestSnapshot!.onRequest?.(null, { peerId: 'peer-1' }),
-    ).toThrow()
+    ).toThrow('no snapshot to give')
   })
 
-  it('refuses an incoming estimate while nobody listens for estimates', () => {
+  it('refuses every incoming estimate once told to', () => {
     const { room, requestActionsByName } = makeFakeRoom()
-    createTypedActions(room)
+    const actions = createTypedActions(room)
+    actions.refuseEstimates()
 
     expect(() =>
       requestActionsByName.submitEstimate!.onRequest?.(
@@ -687,27 +695,6 @@ describe('createTypedActions', () => {
     expect(() => {
       actionsByName.announce!.onMessage?.(null, { peerId: 'peer-1' })
     }).not.toThrow()
-    expect(cb).not.toHaveBeenCalled()
-  })
-
-  it('stops notifying an estimate subscriber after unsubscribe', () => {
-    const { room, requestActionsByName } = makeFakeRoom()
-    const actions = createTypedActions(room)
-    const cb = vi.fn()
-    const unsubscribe = actions.onEstimate(cb)
-    unsubscribe()
-
-    // With nobody listening any more, the estimate is refused.
-    expect(() =>
-      requestActionsByName.submitEstimate!.onRequest?.(
-        {
-          itemId: 'item-1',
-          estimate: { participantId: 'b', best: 1, likely: 2, worst: 3 },
-        },
-        { peerId: 'peer-1' },
-      ),
-    ).toThrow('takes no estimates')
-
     expect(cb).not.toHaveBeenCalled()
   })
 })

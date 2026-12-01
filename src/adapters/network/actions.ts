@@ -67,19 +67,28 @@ export interface TypedActions {
    *  itself, rather than waiting on the facilitator's peer-join handler to
    *  push one (ADR-003, "Snapshot delivery: pull on arrival"). */
   requestSnapshot(targetPeerId: string): Promise<SessionSnapshot>
-  onEstimate(
-    cb: (
-      itemId: string,
-      estimate: Estimate,
-      peerId: string,
-      round: number | undefined,
-    ) => void,
-  ): Unsubscribe
   onSyncState(cb: (snapshot: SessionSnapshot, peerId: string) => void): Unsubscribe
   onAnnounce(cb: (announce: ParticipantAnnounce, peerId: string) => void): Unsubscribe
-  /** Answers a peer's `requestSnapshot` pull. Without a responder, a pull is
-   *  refused. */
-  onRequestSnapshot(cb: () => SessionSnapshot): Unsubscribe
+  /** Take incoming estimates: parse each one, hand a valid one to `take` and
+   *  acknowledge it; a malformed one rejects the sender's request. The role's
+   *  session installs this or `refuseEstimates`; the actions install neither. */
+  takeEstimates(take: (estimate: IncomingEstimate) => void): void
+  /** Refuse every incoming estimate, so its sender fails at once. */
+  refuseEstimates(): void
+  /** Answer each incoming `requestSnapshot` pull with what `answer` returns. */
+  answerSnapshotRequests(answer: () => SessionSnapshot): void
+  /** Refuse every incoming `requestSnapshot` pull, so its sender fails at once
+   *  instead of waiting out the timeout. */
+  refuseSnapshotRequests(): void
+}
+
+/** A valid incoming estimate, with the item and round it was sent for and the
+ *  peer it came from. */
+export interface IncomingEstimate {
+  itemId: string
+  estimate: Estimate
+  peerId: string
+  round: number | undefined
 }
 
 function createSubscribable<T extends unknown[]>() {
@@ -92,7 +101,6 @@ function createSubscribable<T extends unknown[]>() {
     notify(...args: T) {
       for (const listener of listeners) listener(...args)
     },
-    hasListeners: () => listeners.size > 0,
   }
 }
 
@@ -239,38 +247,8 @@ export function createTypedActions(room: ActionRoom): TypedActions {
     { kind: 'request' },
   )
 
-  // Only a facilitator's session answers a snapshot request; until one
-  // registers a responder, a request is refused, so its sender fails at once
-  // instead of waiting out the timeout.
-  const refuseSnapshotRequest = (): never => {
-    throw new Error('This peer has no snapshot to give')
-  }
-  requestSnapshotAction.onRequest = refuseSnapshotRequest
-
-  const estimateSubscribable =
-    createSubscribable<[string, Estimate, string, number | undefined]>()
   const syncStateSubscribable = createSubscribable<[SessionSnapshot, string]>()
   const announceSubscribable = createSubscribable<[ParticipantAnnounce, string]>()
-
-  submitEstimateAction.onRequest = (data, { peerId }) => {
-    // Only a facilitator's session listens for estimates; any other refuses,
-    // so a stray estimate fails at its sender instead of being acked unread.
-    if (!estimateSubscribable.hasListeners()) {
-      throw new Error('This peer takes no estimates')
-    }
-    const { itemId, payload, round } = unwrapEstimateMessage(data)
-    const result = parseWireEstimate(payload)
-    if (!result.ok) {
-      // Thrown from onRequest, this becomes the sender's rejection (a generic/
-      // "rejected" kind) rather than a silently dropped message — our own
-      // outbound requests are always well-formed same-version traffic, so this
-      // only ever fires on a real bug, and surfacing it beats a submission that
-      // vanishes with no failure the sender can see.
-      throw new Error(`Malformed incoming estimate: ${result.error}`)
-    }
-    estimateSubscribable.notify(itemId, result.value, peerId, round)
-    return { ok: true }
-  }
 
   syncStateAction.onMessage = (data, { peerId }) => {
     const snapshot = parseSnapshot(data)
@@ -316,13 +294,35 @@ export function createTypedActions(room: ActionRoom): TypedActions {
             throw new Error('Malformed snapshot received from requestSnapshot')
           return snapshot
         }),
-    onEstimate: estimateSubscribable.subscribe,
     onSyncState: syncStateSubscribable.subscribe,
     onAnnounce: announceSubscribable.subscribe,
-    onRequestSnapshot: (cb) => {
-      requestSnapshotAction.onRequest = () => cb()
-      return () => {
-        requestSnapshotAction.onRequest = refuseSnapshotRequest
+    takeEstimates: (take) => {
+      submitEstimateAction.onRequest = (data, { peerId }) => {
+        const { itemId, payload, round } = unwrapEstimateMessage(data)
+        const result = parseWireEstimate(payload)
+        if (!result.ok) {
+          // Thrown from onRequest, this becomes the sender's rejection (a generic/
+          // "rejected" kind) rather than a silently dropped message — our own
+          // outbound requests are always well-formed same-version traffic, so this
+          // only ever fires on a real bug, and surfacing it beats a submission that
+          // vanishes with no failure the sender can see.
+          throw new Error(`Malformed incoming estimate: ${result.error}`)
+        }
+        take({ itemId, estimate: result.value, peerId, round })
+        return { ok: true }
+      }
+    },
+    refuseEstimates: () => {
+      submitEstimateAction.onRequest = () => {
+        throw new Error('This peer takes no estimates')
+      }
+    },
+    answerSnapshotRequests: (answer) => {
+      requestSnapshotAction.onRequest = () => answer()
+    },
+    refuseSnapshotRequests: () => {
+      requestSnapshotAction.onRequest = () => {
+        throw new Error('This peer has no snapshot to give')
       }
     },
   }

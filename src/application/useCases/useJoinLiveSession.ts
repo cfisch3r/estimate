@@ -11,14 +11,14 @@ import { useParticipantIdentity } from '../ports/participantIdentityContext'
 export function useJoinLiveSession(): (sessionCode: string, name: string) => void {
   const joinLiveSession = useConnectionStore((s) => s.joinLiveSession)
   const clearRound = useRoundStore((s) => s.clearRound)
-  const { connect } = useLiveSession()
+  const { participant } = useLiveSession()
   const { getOrCreateParticipantId } = useParticipantIdentity()
 
   return (sessionCode, name) => {
     const code = normalizeSessionCode(sessionCode)
     if (joinLiveSession(code, name, getOrCreateParticipantId())) {
       clearRound()
-      connect(code)
+      participant.open(code)
     }
   }
 }

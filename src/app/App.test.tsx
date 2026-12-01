@@ -12,7 +12,11 @@ vi.mock('./LiveSessionProvider', () => ({
   LiveSessionProvider: ({ children }: { children: ReactNode }) => children,
 }))
 vi.mock('../application/useCases/useLiveSession', () => ({
-  useLiveSession: () => ({ connect: vi.fn(), disconnect: vi.fn() }),
+  useLiveSession: () => ({
+    link: { reopen: vi.fn(), leave: vi.fn() },
+    facilitator: { open: vi.fn() },
+    participant: { open: vi.fn(), sendEstimate: vi.fn() },
+  }),
 }))
 
 function resetStore() {

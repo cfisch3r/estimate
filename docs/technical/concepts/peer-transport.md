@@ -6,8 +6,7 @@ How the browsers in a live session reach each other, and what they may send.
 
 ## Connection state machine
 
-The network adapter's connection tracker reports the link; the live-session controller
-writes it to `useConnectionStore`'s `connectionStatus`:
+The network adapter's connection tracker reports the link; the live link writes it to `useConnectionStore`'s `connectionStatus`:
 
 ```mermaid
 stateDiagram-v2
@@ -146,14 +145,15 @@ the transport heals itself. A pulled `syncState` snapshot and acknowledged submi
 ## Wire actions
 
 Defined in the network adapter. A **request** is sent to one peer and answered; a
-**message** is broadcast to the room.
+**message** is broadcast to the room. The shared wire actions install no request rule of their own: each role's session
+installs its replies below.
 
 | Action | Kind | From → to | Payload | Reply |
 |---|---|---|---|---|
 | `syncState` | message | facilitator → all | the session snapshot, below | — |
 | `announce` | message | every client → all | participant id and name, kept apart from the estimate | — |
-| `submitEstimate` | request | participant → facilitator's peer | item id, round and estimate | an acknowledgement, or a rejection on a malformed estimate or a peer that takes none |
-| `requestSnapshot` | request | participant → facilitator's peer | none | the current session snapshot, or a rejection from a peer without a responder |
+| `submitEstimate` | request | participant → facilitator's peer | item id, round and estimate | facilitator's session: an acknowledgement for a valid estimate, even while nothing subscribes (as between a teardown and leaving the room), a rejection for a malformed one. Participant's session: always a rejection |
+| `requestSnapshot` | request | participant → facilitator's peer | none | facilitator's session: the current session snapshot once it has one to give, a rejection before. Participant's session: always a rejection |
 
 ```yaml
 SessionSnapshot:                # what syncState and the requestSnapshot reply carry

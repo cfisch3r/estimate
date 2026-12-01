@@ -3,26 +3,26 @@ import { act, renderHook } from '@testing-library/react'
 import { useReconnect } from './useReconnect'
 import { useConnectionStore } from '../stores'
 
-const { connectMock } = vi.hoisted(() => ({ connectMock: vi.fn() }))
+const { reopenMock } = vi.hoisted(() => ({ reopenMock: vi.fn() }))
 
 vi.mock('./useLiveSession', () => ({
-  useLiveSession: () => ({ connect: connectMock }),
+  useLiveSession: () => ({ link: { reopen: reopenMock } }),
 }))
 
 beforeEach(() => {
-  connectMock.mockClear()
+  reopenMock.mockClear()
 })
 
 describe('useReconnect', () => {
-  it('reconnects to the current session code', () => {
+  it('reopens the current session, in the role it was opened in', () => {
     useConnectionStore.setState({ sessionId: 'K7F9Q2' })
     const { result } = renderHook(() => useReconnect())
 
     expect(result.current.canReconnect).toBe(true)
     act(() => result.current.reconnect())
 
-    expect(connectMock).toHaveBeenCalledTimes(1)
-    expect(connectMock).toHaveBeenCalledWith('K7F9Q2')
+    expect(reopenMock).toHaveBeenCalledTimes(1)
+    expect(reopenMock).toHaveBeenCalledWith('K7F9Q2')
   })
 
   it('does nothing without a session to rejoin', () => {
@@ -32,6 +32,6 @@ describe('useReconnect', () => {
     expect(result.current.canReconnect).toBe(false)
     act(() => result.current.reconnect())
 
-    expect(connectMock).not.toHaveBeenCalled()
+    expect(reopenMock).not.toHaveBeenCalled()
   })
 })

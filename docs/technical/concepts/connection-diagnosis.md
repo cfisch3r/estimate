@@ -51,7 +51,7 @@ flowchart TD
   subgraph applane["APPLICATION LANE · src/application"]
     direction LR
     Report["useDiagnosisReport<br/>[React Hook]"]
-    Ctrl["liveSessionController<br/>[Factory Function]"]
+    Ctrl["liveLink<br/>[Factory Function]"]
     LogPort["DiagnosticsLog<br/>[Port Interface]"]
     Clip["ClipboardApi<br/>[Port Interface]"]
     FilePort["FileDownloadApi<br/>[Port Interface]"]
@@ -109,7 +109,7 @@ flowchart TD
 | Component | Responsibility |
 |---|---|
 | **useDiagnosisReport**<br>«React Hook» | Formats the report with the domain's report formatter, downloads it as `estimate-diagnosis-<date>-<time>.txt`, copies it, and clears the log. |
-| **liveSessionController**<br>«Factory Function» | Records the session start (code and role) and the connection **status the user saw**: the derived one, so a participant reads `connecting` until the facilitator announces itself. Records a status only when it changes, and `idle` when a live session ends. |
+| **liveLink**<br>«Factory Function» | Records the session start (code and role) and the connection **status the user saw**: the derived one, so a participant reads `connecting` until the facilitator announces itself. Records a status only when it changes, and `idle` when a live session ends. |
 | **DiagnosticsLog**<br>«Port Interface» | Where entries are recorded, read and cleared. |
 | **ClipboardApi**, **FileDownloadApi**<br>«Port Interface» | Copying the report, and downloading it as a file. |
 
@@ -154,8 +154,8 @@ latest `session-start`:
 
 | `kind` | Recorded by | Holds |
 |---|---|---|
-| `session-start` | `liveSessionController` | `sessionCode`, `role` |
-| `status` | `liveSessionController` | `status`: `connecting`, `connected`, `disconnected` or `idle` |
+| `session-start` | `liveLink` | `sessionCode`, `role` |
+| `status` | `liveLink` | `status`: `connecting`, `connected`, `disconnected` or `idle` |
 | `peer-join`, `peer-leave` | `createJoinSession` | `peer`: the first 6 characters of the Trystero peer id |
 | `join-error` | `createJoinSession` | `error`: Trystero's text, peer ids in it shortened; `peer` when Trystero names one |
 | `rtc-candidates` | `RecordingPeerConnection` | `attempt`, `side` (`local` or `remote`), `candidates`: type (`host`, `srflx`, `prflx`, `relay`) and protocol (`udp`, `tcp`) only |

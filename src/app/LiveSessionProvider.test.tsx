@@ -20,7 +20,7 @@ const { joinSessionMock, fakeSession } = vi.hoisted(() => {
     sendAnnounce: vi.fn(),
     leave: vi.fn(),
   }
-  // The store's role is the facilitator's by default, so only that join is used.
+  // The consumer opens as the facilitator, so only that join is used.
   const joinSessionMock = { asFacilitator: vi.fn(() => fakeSession) }
   return { joinSessionMock, fakeSession }
 })
@@ -36,8 +36,8 @@ const diagnostics = {
 }
 
 function Consumer() {
-  const { connect } = useLiveSession()
-  return <button onClick={() => connect('K7F9Q2')}>connect</button>
+  const { facilitator } = useLiveSession()
+  return <button onClick={() => facilitator.open('K7F9Q2')}>connect</button>
 }
 
 beforeEach(() => {
@@ -51,7 +51,7 @@ describe('LiveSessionProvider', () => {
     expect(() => render(<Consumer />)).toThrow(/LiveSessionProvider/)
   })
 
-  it('joins the room and primes connection state on connect', async () => {
+  it('joins the room and primes connection state on open', async () => {
     const user = userEvent.setup()
     render(
       <LiveSessionProvider diagnostics={diagnostics}>

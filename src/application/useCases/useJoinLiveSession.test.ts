@@ -5,10 +5,10 @@ import { ParticipantIdentityContext } from '../ports/participantIdentityContext'
 import { useConnectionStore, useRoundStore } from '../stores'
 import { useJoinLiveSession } from './useJoinLiveSession'
 
-const { connectMock } = vi.hoisted(() => ({ connectMock: vi.fn() }))
+const { openMock } = vi.hoisted(() => ({ openMock: vi.fn() }))
 
 vi.mock('./useLiveSession', () => ({
-  useLiveSession: () => ({ connect: connectMock }),
+  useLiveSession: () => ({ participant: { open: openMock } }),
 }))
 
 const getIdMock = vi.fn(() => 'p-1')
@@ -37,7 +37,7 @@ function resetStore() {
 }
 
 beforeEach(() => {
-  connectMock.mockClear()
+  openMock.mockClear()
   getIdMock.mockClear()
   resetStore()
 })
@@ -50,8 +50,8 @@ describe('useJoinLiveSession', () => {
 
     expect(useConnectionStore.getState().sessionId).toBe('K7F9Q2')
     expect(useRoundStore.getState().liveRound).toBeNull()
-    expect(connectMock).toHaveBeenCalledTimes(1)
-    expect(connectMock).toHaveBeenCalledWith('K7F9Q2')
+    expect(openMock).toHaveBeenCalledTimes(1)
+    expect(openMock).toHaveBeenCalledWith('K7F9Q2')
   })
 
   it('records the id the identity port returns', () => {
@@ -69,7 +69,7 @@ describe('useJoinLiveSession', () => {
     result.current('  k7f9q2 ', 'Sam')
 
     expect(useConnectionStore.getState().sessionId).toBe('K7F9Q2')
-    expect(connectMock).toHaveBeenCalledWith('K7F9Q2')
+    expect(openMock).toHaveBeenCalledWith('K7F9Q2')
   })
 
   it('does not clear the round view when the join is a no-op (blank code or name)', () => {
@@ -79,6 +79,6 @@ describe('useJoinLiveSession', () => {
 
     expect(useConnectionStore.getState().mode).toBe('manual')
     expect(useRoundStore.getState().liveRound).not.toBeNull()
-    expect(connectMock).not.toHaveBeenCalled()
+    expect(openMock).not.toHaveBeenCalled()
   })
 })

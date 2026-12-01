@@ -11,10 +11,10 @@ export function useEndSession(): () => void {
   const leaveLiveSession = useConnectionStore((s) => s.leaveLiveSession)
   const clearRound = useRoundStore((s) => s.clearRound)
   const resetSession = useSessionStore((s) => s.resetSession)
-  const { disconnect } = useLiveSession()
+  const { link } = useLiveSession()
 
   return () => {
-    disconnect()
+    link.leave()
     leaveLiveSession()
     clearRound()
     resetSession()

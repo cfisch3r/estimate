@@ -2,15 +2,14 @@ import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { createJoinSession } from '../adapters/network/session'
 import {
-  createLiveSessionController,
+  createLiveSessionApi,
   LiveSessionContext,
   type DiagnosticsLog,
-  type LiveSessionController,
 } from '../application/composition'
 
 /** Composition point for the live session: wires the Trystero adapter, recording
- *  into `diagnostics`, into the application's live-session controller, provides
- *  its `LiveSessionApi` to the tree, and leaves the room when the app unmounts. */
+ *  into `diagnostics`, into the application's live session, provides its
+ *  `LiveSessionApi` to the tree, and leaves the room when the app unmounts. */
 export function LiveSessionProvider({
   diagnostics,
   children,
@@ -18,20 +17,16 @@ export function LiveSessionProvider({
   diagnostics: DiagnosticsLog
   children: ReactNode
 }) {
-  const controllerRef = useRef<LiveSessionController | null>(null)
-  if (controllerRef.current === null) {
-    controllerRef.current = createLiveSessionController({
+  const liveSessionRef = useRef<ReturnType<typeof createLiveSessionApi> | null>(null)
+  if (liveSessionRef.current === null) {
+    liveSessionRef.current = createLiveSessionApi({
       joinSession: createJoinSession({ diagnostics }),
       diagnostics,
     })
   }
-  const controller = controllerRef.current
+  const { api, dispose } = liveSessionRef.current
 
-  useEffect(() => controller.dispose, [controller])
+  useEffect(() => dispose, [dispose])
 
-  return (
-    <LiveSessionContext.Provider value={controller.api}>
-      {children}
-    </LiveSessionContext.Provider>
-  )
+  return <LiveSessionContext.Provider value={api}>{children}</LiveSessionContext.Provider>
 }

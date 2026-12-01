@@ -18,7 +18,11 @@ vi.mock('../../../application/useCases/sessionCode', () => ({
   generateSessionCode: () => 'LIVECODE',
 }))
 vi.mock('../../../application/useCases/useLiveSession', () => ({
-  useLiveSession: () => ({ connect: connectMock, disconnect: vi.fn() }),
+  useLiveSession: () => ({
+    link: { reopen: vi.fn(), leave: vi.fn() },
+    facilitator: { open: connectMock },
+    participant: { open: connectMock, sendEstimate: vi.fn() },
+  }),
 }))
 vi.mock('react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-router')>()

@@ -29,7 +29,7 @@ export function useParticipantRound() {
   const participantNames = useConnectionStore((s) => s.participantNames)
   const liveRound = useRoundStore((s) => s.liveRound)
   // Down = we reached the session at some point and now hold no peers. Derived
-  // from the store rather than the tracker's status because `connect()` builds a
+  // from the store rather than the tracker's status because every (re)open builds a
   // fresh tracker: keying off status alone would clear the alarm the instant
   // Reconnect is pressed, hiding a rejoin that never succeeds.
   const connectionPhase: ConnectionPhase = useConnectionPhase(
