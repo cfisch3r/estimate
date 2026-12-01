@@ -20,8 +20,8 @@ import type { SessionSnapshot } from '../../domain/types'
  *  `import.meta.env.MODE` as a literal, an unreached `import()` call is ordinary
  *  dead code, so Rollup never emits that chunk — confirmed by bundle inspection,
  *  see ADR-007. Resolving it once here (rather than per join) keeps
- *  joining synchronous, so `LiveSessionApi.connect()` and its callers don't need
- *  to change at all. */
+ *  joining synchronous, so opening a live session through the live link stays
+ *  synchronous too. */
 const { joinSignalingRoom } =
   import.meta.env.MODE === 'e2e'
     ? await import('./signaling.wsRelay')
@@ -165,8 +165,8 @@ export function joinAsParticipant(
     if (!claimants.includes(peerId)) claimants.push(peerId)
     setFacilitator(claimants[0] ?? null)
   })
-  // Registered before anyone else can subscribe, so by the time the
-  // controller's own peer-leave handler runs, the facilitator is already gone.
+  // Registered before anyone else can subscribe, so by the time any later
+  // peer-leave subscriber runs, the facilitator is already gone.
   connection.onPeerLeave((peerId) => {
     const index = claimants.indexOf(peerId)
     if (index === -1) return

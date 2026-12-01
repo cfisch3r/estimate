@@ -6,7 +6,7 @@ import {
   submitEstimate,
 } from '../helpers'
 
-// Exercises requestSnapshot/onRequestSnapshot (ADR-003, "Snapshot delivery:
+// Exercises requestSnapshot and the facilitator's snapshot responder (ADR-003, "Snapshot delivery:
 // pull on arrival"): a peer joining mid-round should land on the current
 // state instead of a blank lobby, and see the round already in progress.
 test('a peer joining mid-round pulls the current snapshot instead of starting blank', async ({
