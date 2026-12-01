@@ -191,6 +191,10 @@ export function createLiveSessionController(deps: {
   // facilitator pushes. Its session hands on no one else's.
   const participantHandlers = (session: ParticipantSession) => [
     session.onFacilitatorChange((present) => {
+      // Needed even though the link's own state change also re-derives the
+      // status: when the facilitator's peer leaves, the tracker reports the
+      // state change before the session forgets the facilitator, so that first
+      // derivation still sees one. Only this call corrects it to connecting.
       syncConnectionStatus(session.getConnectionState())
       if (!present) return
       withKindDrivenRetry(() => {
