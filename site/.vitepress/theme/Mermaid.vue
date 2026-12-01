@@ -16,8 +16,12 @@ const id = `mermaid-${useId()}`
 function withNaturalWidth(markup: string): string {
   const width = /max-width:\s*([\d.]+)px/.exec(markup)?.[1]
   if (!width) return markup
-  const box = /viewBox="[\d.-]+ [\d.-]+ ([\d.]+) ([\d.]+)"/.exec(markup)
-  const ratio = box ? Number(box[2]) / Number(box[1]) : 1
+  const box = /viewBox="([^"]+)"/
+    .exec(markup)?.[1]
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number)
+  const ratio = box?.[2] && box[3] ? box[3] / box[2] : 1
   natural.value = { width: Number(width), height: Number(width) * ratio }
   return markup.replace('width="100%"', `width="${width}"`)
 }
@@ -30,7 +34,10 @@ function measure() {
   const content =
     el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
   fitsCard.value = natural.value.width <= content
-  if (open.value) fit()
+  if (!open.value) return
+  // The opener is gone once the diagram fits its card, so the lightbox goes too.
+  if (fitsCard.value) closeLightbox()
+  else if (stageSizeChanged()) fit()
 }
 
 // --- Lightbox -------------------------------------------------------------
@@ -59,12 +66,23 @@ function closeLightbox() {
 
 function onClose() {
   open.value = false
-  opener.value?.focus()
+  pointers.clear()
+  ;(opener.value ?? card.value)?.focus()
 }
 
 /** A click on the dialog itself, not its content, is a click on the backdrop. */
 function onDialogClick(event: MouseEvent) {
   if (event.target === dialog.value) closeLightbox()
+}
+
+// Mobile browsers fire resize when their toolbars slide; only a new stage size refits.
+let stageSize = ''
+function stageSizeChanged(): boolean {
+  const el = stage.value
+  const size = el ? `${el.clientWidth}x${el.clientHeight}` : ''
+  const changed = size !== stageSize
+  stageSize = size
+  return changed
 }
 
 /** Shows the whole diagram, centred, as large as the viewport allows. */
@@ -77,6 +95,7 @@ function fit() {
     (el.clientHeight - 2 * PADDING) / height,
     1,
   )
+  stageSizeChanged()
   fitScale.value = scale
   view.value = {
     scale,
@@ -115,10 +134,25 @@ function onWheel(event: WheelEvent) {
   zoomAt(Math.exp(-event.deltaY * speed), p.x, p.y)
 }
 
+// Safari sends a trackpad pinch as gesture events with a cumulative scale.
+let gestureScale = 1
+function onGestureStart() {
+  gestureScale = 1
+}
+function onGestureChange(
+  event: Event & { scale?: number; clientX?: number; clientY?: number },
+) {
+  const scale = event.scale ?? 1
+  const p = stagePoint({ clientX: event.clientX ?? 0, clientY: event.clientY ?? 0 })
+  zoomAt(scale / gestureScale, p.x, p.y)
+  gestureScale = scale
+}
+
 // One pointer pans; two pointers pinch-zoom around their midpoint.
 const pointers = new Map<number, { x: number; y: number }>()
 
 function onPointerDown(event: PointerEvent) {
+  if (event.pointerType === 'mouse' && event.button !== 0) return
   stage.value?.setPointerCapture(event.pointerId)
   pointers.set(event.pointerId, stagePoint(event))
 }
@@ -196,7 +230,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
 </script>
 
 <template>
-  <div ref="card" class="mermaid-card">
+  <div ref="card" class="mermaid-card" tabindex="-1">
     <button
       v-if="svg && !fitsCard"
       ref="opener"
@@ -223,6 +257,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
           ref="stage"
           class="mermaid-stage"
           tabindex="0"
+          role="group"
           aria-label="Diagram. Drag or use the arrow keys to pan, scroll or plus and minus to zoom, 0 to fit."
           @wheel.prevent="onWheel"
           @pointerdown="onPointerDown"
@@ -230,6 +265,8 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
           @pointerup="onPointerUp"
           @pointercancel="onPointerUp"
           @keydown="onStageKey"
+          @gesturestart.prevent="onGestureStart"
+          @gesturechange.prevent="onGestureChange"
         >
           <div
             class="mermaid-diagram mermaid-zoom"

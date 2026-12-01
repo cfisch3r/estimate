@@ -165,6 +165,9 @@
   background: #fbfbfe;
   overflow: hidden;
 }
+html:has(.mermaid-lightbox[open]) {
+  overflow: hidden;
+}
 .mermaid-lightbox::backdrop {
   background: rgba(10, 11, 20, 0.7);
 }
