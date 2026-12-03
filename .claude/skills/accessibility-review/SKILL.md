@@ -34,12 +34,18 @@ Spawn the accessibility reviewer (subagent_type: `accessibility-review:reviewer`
 Present the agent's findings in three groups, each most-severe first, with the severity
 count:
 
-1. **In scope** — introduced by this change. These are the ones to fix on this branch, next,
-   unless the user says otherwise.
+1. **In scope** — introduced by this change. These are the ones to fix on this branch, once
+   the user confirms.
 2. **Pre-existing** — already there before the change. Not blocking.
 3. **Ideas** — a finding that proposes an improvement rather than naming something wrong.
 
-Leave a group out when it is empty. When group 2 or 3 has entries, end by asking where to
-track them: a GitHub issue (one per finding, or one cleanup issue for the group), or, for a
-finding about a plugin under `.claude/skills/`, that plugin's `BACKLOG.md`. Do not apply
-fixes and do not create the issue; act on the user's answer as a normal follow-up.
+Leave a group out when it is empty. Beyond sorting each finding into a group, pass the
+agent's findings on unchanged: no rewording, re-ranking or dropping.
+
+Apply nothing yet. End with the questions the groups call for, and act on the answers as a
+normal follow-up:
+
+- With in-scope findings: whether to fix them all now, as one question ("Fix all in-scope?").
+- With entries in group 2 or 3: where to track them: a GitHub issue (one per finding, or one
+  cleanup issue for the group), or, for a finding about a plugin under `.claude/skills/`, that
+  plugin's `BACKLOG.md`. Create no issue before the user answers.

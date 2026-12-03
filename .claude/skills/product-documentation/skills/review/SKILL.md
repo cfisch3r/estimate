@@ -71,14 +71,21 @@ severity count:
 
 1. **In scope** — introduced by this change: an agent marked it **introduced**, it comes
    from the Completeness angle, or a code change in the diff made the doc stale. These are
-   the ones to fix on this branch, next, unless the user says otherwise.
+   the ones to fix on this branch, once the user confirms.
 2. **Pre-existing** — marked **pre-existing**: already there before the change, in a doc
    the change only touched. Legacy, not blocking. Where several share a cause (issue
    numbers across a file, say), propose one cleanup issue for them.
 3. **Ideas** — a finding that proposes an improvement rather than naming something wrong.
 
 With `all` or a path, everything is pre-existing: relay groups 2 and 3 only. Leave a group
-out when it is empty. When group 2 or 3 has entries, end by asking where to track them: a
-GitHub issue, or, for a finding about a plugin under `.claude/skills/`, that plugin's
-`BACKLOG.md`. Do not apply fixes and do not create the issue; act on the user's answer as a
-normal follow-up.
+out when it is empty. Beyond the merge above and sorting each finding into a group (deciding
+whether a finding is an idea, and whether a code change made a doc stale), pass the agents'
+findings on unchanged: no rewording, re-ranking or dropping.
+
+Apply nothing yet. End with the questions the groups call for, and act on the answers as a
+normal follow-up:
+
+- With in-scope findings: whether to fix them all now, as one question ("Fix all in-scope?").
+- With entries in group 2 or 3: where to track them: a GitHub issue, or, for a finding about a
+  plugin under `.claude/skills/`, that plugin's `BACKLOG.md`. Create no issue before the user
+  answers.

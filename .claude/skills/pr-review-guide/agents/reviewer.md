@@ -83,7 +83,7 @@ Each one needs:
   - `risk-accepted`: it is right, and the risk is a known trade-off the change makes.
 - `scenario` — one plain sentence of how it fails, as a user or a peer would see it: the input
   or state, then the wrong result ("A peer on the previous build sends an estimate without
-  `unit`, and the facilitator's round never completes"). For `risk-accepted`, how it would fail
+  `unit`, and the facilitator never sees it"). For `risk-accepted`, how it would fail
   if the trade-off went wrong.
 - `coveredBy` — the tests that already exercise the spot, as `file › test name`. Name only tests
   you read; an empty list says no test does.

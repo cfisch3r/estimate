@@ -169,7 +169,8 @@ merge (apart from scripts run through `pnpm`).
     `/product-documentation:review all` and a path run consistency + quality only (no
     old-vs-new baseline exists outside a diff). This file's own "Concept docs" section
     below is read only for where a doc belongs (the domain/technical split), never as a
-    source of what makes a doc good. Reports severity-ranked findings and applies
+    source of what makes a doc good. Reports severity-ranked findings grouped as in
+    scope, pre-existing and ideas, asks where to track the latter two, and applies
     nothing.
   - **`product-documentation:authoring`** — not user-invocable; auto-loads before
     creating or substantially restructuring a file under `docs/`, `README.md`, or
@@ -191,7 +192,8 @@ merge (apart from scripts run through `pnpm`).
   the `jest-axe`/`@axe-core/playwright` scans can't make: ARIA pattern appropriateness,
   focus-order sanity, live-region needs, contrast judgment calls outside the e2e scan's
   scope (see ADR-008). Defaults to the current diff; `/accessibility-review all` for a
-  full audit, or pass a path.
+  full audit, or pass a path. Groups its findings as in scope, pre-existing and ideas, and
+  asks where to track the latter two.
 - **Hooks** (`.claude/settings.json` + `.claude/hooks/`):
   - **Attribution block**<br>
     A `PreToolUse` Bash block on Claude/Anthropic attribution trailers in commit messages
@@ -279,7 +281,8 @@ Repo is solo-maintained (Christian + Claude Code, no other human collaborators).
   - **Docs**<br>
     When the PR touches `docs/`, `README.md`, `AGENTS.md`, or changes module structure / `package.json` scripts: `/product-documentation:review` (defaults to the diff).
 
-  Apply confirmed fixes, code and doc alike, as follow-up commits on the same branch.
+  Apply confirmed in-scope fixes, code and doc alike, as follow-up commits on the same
+  branch; track pre-existing findings and follow-ups where the review's relay asks.
 - **Code review skill**: medium by default and higher for anything touching `src/domain`, `adapters`, `src/application` (the former `/network` and `/state`); never low, which makes one pass over source hunks and skips tests and docs. Always pass the target: without it the skill picks its own diff command, and on a pushed branch `git diff @{upstream}...HEAD` is empty ([anthropics/claude-code#63048](https://github.com/anthropics/claude-code/issues/63048)). If it answers `(none)` or finds nothing within seconds, check in its transcript that it read a non-empty diff, and rerun with the target if not. The skill is built into Claude Code and is not versioned here.
 - **Automated feedback**: before asking about the merge, read what GitHub itself says about the PR, wait until the checks have finished (CodeQL and the other bots comment only after a push), and treat each item as a review finding: fix it as a follow-up commit, or answer it with the reason. A green `ci-passed` does not mean there is nothing to read.
   ```sh
