@@ -25,7 +25,7 @@ export function useJoinFlow() {
   // A participant's connectionStatus now only reaches 'connected' once the
   // facilitator's own link is confirmed (#62) — so 'connecting' held past the
   // same self-healing grace used for a mid-session drop means the facilitator
-  // was never reached, not just "still setting up". A hard onJoinError
+  // was never reached, not just "still setting up". A join failure
   // ('disconnected') escalates immediately; it isn't the kind of blip the
   // grace period exists to absorb.
   //

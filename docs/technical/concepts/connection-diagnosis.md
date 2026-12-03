@@ -65,7 +65,7 @@ flowchart TD
     ClipAd["writeClipboardText<br/>[Function]"]
   end
 
-  Trystero["trystero / nostr<br/>[External Library]"]
+  Trystero["trystero<br/>[External Library]"]
   Storage["localStorage<br/>[Browser Storage]"]
 
   Page -->|"report, download,<br/>copy, clear"| Report
@@ -157,7 +157,8 @@ latest `session-start`:
 | `session-start` | `liveLink` | `sessionCode`, `role` |
 | `status` | `liveLink` | `status`: `connecting`, `connected`, `disconnected` or `idle` |
 | `peer-join`, `peer-leave` | `createJoinSession` | `peer`: the first 6 characters of the Trystero peer id |
-| `join-error` | `createJoinSession` | `error`: the text of a Trystero room error, peer ids in it shortened; `peer` when Trystero names one |
+| `join-error` | `createJoinSession` | A [join failure](peer-transport.md#connection-state-machine). `error`: Trystero's text for it, peer ids in it shortened; `peer` when Trystero names one |
+| `room-error` | `createJoinSession` | Any other Trystero room error. `code` only, such as `relay-failed`: Trystero may build the text from an underlying error that names a relay's address; `peer` when Trystero names one |
 | `rtc-candidates` | `RecordingPeerConnection` | `attempt`, `side` (`local` or `remote`), `candidates`: type (`host`, `srflx`, `prflx`, `relay`) and protocol (`udp`, `tcp`) only |
 | `rtc-state` | `RecordingPeerConnection` | `attempt`, `connectionState`, `iceConnectionState` |
 | `rtc-selected` | `RecordingPeerConnection` | `attempt`, the `local` and `remote` candidate kinds of the pair in use |
@@ -176,7 +177,7 @@ by time.
 Between peers that can't reach each other directly (see
 [Why connections drop](peer-transport.md#why-connections-drop)), the attempt typically ends `closed`
 with ICE still `new`, next to Trystero's `peer-connect-failed` room error "could not connect to peer … after
-exchanging SDP; configure TURN servers …".
+exchanging SDP; configure TURN …".
 
 ## Specs
 
