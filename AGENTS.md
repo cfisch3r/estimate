@@ -130,6 +130,7 @@ pnpm deadcode             # knip — unused exports/files/dependencies
 pnpm docs:dev             # the docs site (site/, ADR-012) with live reload, under /estimate/
 pnpm docs:build           # build the docs site; fails on a spec no doc links to, or a broken link
 pnpm docs:preview         # serve the built docs site locally
+pnpm docs:mermaid         # parse every Mermaid block in the changed Markdown files with GitHub's Mermaid major version, and flag the GitHub gotchas (product-documentation plugin); `pnpm docs:mermaid <file>...` for given files
 pnpm metrics              # advisory complexity/size hotspots in the diff (`pnpm metrics all` for src/); never gates
 pnpm review:floor         # minimum review risk of the branch plus working tree from docs/technical/pr-review-catalogue.md (`pnpm review:floor <commit>` for changes since a commit); prints JSON
 pnpm review:guide         # render the Review guide page from the floor, signals and `pr-review-guide:reviewer` answer files (`--floor`, `--signals`, `--agent`; optional `--covers`, `--title`), plus the branch diff, the import edges it adds and removes and the exports it changes, which it reads itself for the changeset map; prints HTML
@@ -156,7 +157,8 @@ come from the main checkout, so a change to one on the branch takes effect only 
 merge (apart from scripts run through `pnpm`).
 
 - **`product-documentation` plugin** — two skills sharing one Definition of Good
-  (`references/definition-of-good.md`, owned entirely by this plugin, never in this file):
+  (`references/definition-of-good.md`, owned entirely by this plugin, never in this file),
+  plus the script behind `pnpm docs:mermaid` (`scripts/mermaidCheck.ts`):
   - **`/product-documentation:review`** — read-only documentation audit fanned out
     across three parallel agents — `product-documentation:consistency-reviewer`
     (accuracy against shipped code, plugin docs against plugin files, cross-reference
@@ -171,7 +173,8 @@ merge (apart from scripts run through `pnpm`).
     `/product-documentation:review all` and a path run consistency + quality only (no
     old-vs-new baseline exists outside a diff). This file's own "Concept docs" section
     below is read only for where a doc belongs (the domain/technical split), never as a
-    source of what makes a doc good. Reports severity-ranked findings and applies
+    source of what makes a doc good. Reports severity-ranked findings grouped as in
+    scope, pre-existing and ideas, asks where to track the latter two, and applies
     nothing.
   - **`product-documentation:authoring`** — not user-invocable; auto-loads before any
     edit, however small, that adds or changes prose, tables or diagrams in `docs/`,
@@ -193,7 +196,8 @@ merge (apart from scripts run through `pnpm`).
   the `jest-axe`/`@axe-core/playwright` scans can't make: ARIA pattern appropriateness,
   focus-order sanity, live-region needs, contrast judgment calls outside the e2e scan's
   scope (see ADR-008). Defaults to the current diff; `/accessibility-review all` for a
-  full audit, or pass a path.
+  full audit, or pass a path. Groups its findings as in scope, pre-existing and ideas, and
+  asks where to track the latter two.
 - **Hooks** (`.claude/settings.json` + `.claude/hooks/`):
   - **Attribution block**<br>
     A `PreToolUse` Bash block on Claude/Anthropic attribution trailers in commit messages
@@ -270,7 +274,7 @@ Repo is solo-maintained (Christian + Claude Code, no other human collaborators).
 - **All changes** — from a one-line typo fix to a full issue — go through a branch + PR. `main`'s branch protection requires the `ci-passed` and PR-title-lint status checks with `enforce_admins` on, so direct pushes are rejected outright. A trivial/no-issue change can use any descriptive branch name and skip `Closes #n`.
 - **Issue-sized work**: one branch per issue (`issue-<n>-<slug>`), PR opened with `Closes #n` in the description, squash-merge into `main`.
 - **PR titles must follow [Conventional Commits](https://www.conventionalcommits.org/)** (`feat: ...`, `fix: ...`, `chore: ...`, `docs: ...`, etc.) — squash-merging makes the PR title the commit message on `main`, and [release-please](docs/technical/runbook.md#versioning--releases) parses that history to cut releases. Enforced as a required status check ([PR title lint](docs/technical/runbook.md#how-releases-are-cut)); `pnpm install` also wires up a local `commit-msg` hook that warns (non-blocking) on individual commits.
-- **Opening a PR**: fill in `.github/pull_request_template.md` (a one-sentence why, special things to note, a change outline) and pass it to `gh pr create --body-file`; the title is a Conventional Commit. Push first, never commit to `main`, and open the PR only when none of yours is open (release-please's excepted). The pr-review-guide plugin's hook then shows the review floor of the PR (`pnpm review:floor`: minimum risk and categories); name it in your answer, first. Where the plugin isn't loaded and no floor appears, run `pnpm review:floor` yourself. The PR body carries no review guide. When the user asks for one while reviewing, run `/pr-review-guide`: it builds the **Review guide** as a private artifact for the pushed branch as it is now; run it again for a newer commit.
+- **Opening a PR**: fill in `.github/pull_request_template.md` (a one-sentence why, special things to note, a change outline) and pass it to `gh pr create --body-file`; the title is a Conventional Commit. Push first, never commit to `main`, and open the PR only when none of yours is open (release-please's excepted). The pr-review-guide plugin's hook then shows the review floor of the PR (`pnpm review:floor`: minimum risk, categories and the files that matched each); name it in your answer, first. Where the plugin isn't loaded and no floor appears, run `pnpm review:floor` yourself. The PR body carries no review guide. When the user asks for one while reviewing, run `/pr-review-guide`: it builds the **Review guide** as a private artifact for the pushed branch as it is now; run it again for a newer commit.
 - **Review**: after opening the PR, run the `code-review` skill with the arguments `medium origin/main...HEAD` (effort level, then explicit target; see *Code review skill*) as an independent pass over the diff. Then run each read-only review whose trigger the PR matches:
   - **Architecture**<br>
     When the PR touches `src/`: `/react-webapp-architecture:review`, covering layer and FSD slice placement and design judgment calls.
@@ -281,7 +285,8 @@ Repo is solo-maintained (Christian + Claude Code, no other human collaborators).
   - **Docs**<br>
     When the PR touches `docs/`, `README.md`, `AGENTS.md` or files under `.claude/skills/`, or changes module structure / `package.json` scripts: `/product-documentation:review` (defaults to the diff).
 
-  Apply confirmed fixes, code and doc alike, as follow-up commits on the same branch.
+  Apply confirmed in-scope fixes, code and doc alike, as follow-up commits on the same
+  branch; track pre-existing findings and follow-ups where the review's relay asks.
 - **Code review skill**: medium by default and higher for anything touching `src/domain`, `adapters`, `src/application` (the former `/network` and `/state`); never low, which makes one pass over source hunks and skips tests and docs. Always pass the target: without it the skill picks its own diff command, and on a pushed branch `git diff @{upstream}...HEAD` is empty ([anthropics/claude-code#63048](https://github.com/anthropics/claude-code/issues/63048)). If it answers `(none)` or finds nothing within seconds, check in its transcript that it read a non-empty diff, and rerun with the target if not. The skill is built into Claude Code and is not versioned here.
 - **Automated feedback**: before asking about the merge, read what GitHub itself says about the PR, wait until the checks have finished (CodeQL and the other bots comment only after a push), and treat each item as a review finding: fix it as a follow-up commit, or answer it with the reason. A green `ci-passed` does not mean there is nothing to read.
   ```sh
