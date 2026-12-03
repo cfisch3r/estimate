@@ -4,8 +4,13 @@ import { join } from 'node:path'
 
 // The Mermaid check: parses every Mermaid block in the changed Markdown files with the
 // Mermaid major version GitHub renders with, and flags the GitHub gotchas of the Definition
-// of Good's §6 that a parser alone doesn't name. Label clipping is not checked: only a look
-// at the rendered page shows it.
+// of Good's §6 that a parser alone doesn't name. Clipped labels, dark-mode colors and edges
+// between adjacent lanes are not checked: only a look at the rendered page shows them.
+//
+// GitHub names no Mermaid version. In December 2026 its renderer bundle
+// (viewscreen.githubusercontent.com) held diagram types only Mermaid 12 has (venn, wardley,
+// cynefin, treeView), so the `mermaid` devDependency is pinned to 12; move the pin when
+// GitHub moves to a new major version.
 //
 //   pnpm docs:mermaid              the Markdown files the branch changes against main,
 //                                  plus uncommitted and untracked ones
@@ -242,7 +247,7 @@ async function main(paths: string[]): Promise<number> {
   console.log(
     blocks === 0
       ? `No Mermaid blocks in ${files.length} Markdown file(s).`
-      : `${blocks} Mermaid block(s) in ${checkedFiles} file(s): ${problems.length} problem(s). Label clipping is not checked; look at the rendered page.`,
+      : `${blocks} Mermaid block(s) in ${checkedFiles} file(s): ${problems.length} problem(s). Clipped labels, dark-mode colors and adjacent-lane edges are not checked; look at the rendered page on GitHub.`,
   )
   return problems.length > 0 ? 1 : 0
 }

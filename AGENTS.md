@@ -157,7 +157,8 @@ come from the main checkout, so a change to one on the branch takes effect only 
 merge (apart from scripts run through `pnpm`).
 
 - **`product-documentation` plugin** — two skills sharing one Definition of Good
-  (`references/definition-of-good.md`, owned entirely by this plugin, never in this file):
+  (`references/definition-of-good.md`, owned entirely by this plugin, never in this file),
+  plus the script behind `pnpm docs:mermaid` (`scripts/mermaidCheck.ts`):
   - **`/product-documentation:review`** — read-only documentation audit fanned out
     across three parallel agents — `product-documentation:consistency-reviewer`
     (accuracy against shipped code, cross-reference integrity, internal consistency —

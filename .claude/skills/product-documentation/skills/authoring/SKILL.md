@@ -29,9 +29,9 @@ user-invocable: false
    propose-then-wait workflow steps), applied here to doc edits rather than specs.
 
 4. **After adding or changing a Mermaid diagram**, run `pnpm docs:mermaid` and fix every
-   problem it prints before calling the doc done. It parses the diagrams and catches the
-   rubric's §6 gotchas a parser can see. Then tell the user what it can't see: clipped
-   labels and dark-mode colors need a look at the rendered page on GitHub.
+   problem it prints before calling the doc done. Then tell the user which checks still
+   need the rendered page on GitHub, as the rubric's §6 "Local checks are not proof"
+   bullet lists them.
 
 5. **Where does this content belong?** Read the repo's own `AGENTS.md` and
    `docs/README.md` for that — which file/folder a given piece of content goes in (e.g.
