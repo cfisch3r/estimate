@@ -128,6 +128,12 @@ angle.
   too close; use a separate lane-relationship diagram instead.
 - **Never a semicolon in a Mermaid sequence-diagram message/note** — the parser ends the
   statement there; use a comma.
+- **Break a line only with `<br/>`** (or `<br>`, `<br />`) — Mermaid shows any other
+  form, such as `</br>` or `<br\>`, as literal text.
+- **`pnpm docs:mermaid` checks what a parser can see** — it parses every Mermaid block in
+  the changed Markdown files with Mermaid 12, the major version GitHub renders with, and
+  flags the two gotchas above. Clipped labels, dark-mode colors and edges between adjacent
+  lanes stay a human check of the rendered page on GitHub.
 - **Local render is a check, not proof** — different Mermaid build than GitHub's; say
   plainly when only the local render has been checked.
 

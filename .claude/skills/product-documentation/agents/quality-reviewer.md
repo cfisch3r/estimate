@@ -51,7 +51,11 @@ applying in each finding.
 - **Terminology and fidelity to source** (rubric §3)
 - **Diagram conventions** (rubric §4)
 - **Doc hygiene** (rubric §5)
-- **GitHub rendering gotchas** (rubric §6)
+- **GitHub rendering gotchas** (rubric §6) — run `pnpm docs:mermaid` first; in path or
+  all scope, pass it the Markdown files in scope. Report each problem it prints as a
+  finding: a parse error is High, a gotcha Medium. Quote its summary line, or say why it
+  couldn't run. It can't see clipped labels or dark-mode colors, so list the diagrams in
+  scope as "rendering not checked on GitHub" rather than as findings.
 - **Proven doc elements** (rubric §7) — a prose wall of content that clearly matches one
   of the rows' "use it for" column is itself a finding, even if no other rule is
   violated.
