@@ -25,8 +25,9 @@ import { participantLabels } from '../../../src/domain/participantLabel'
 import { FACILITATOR_PARTICIPANT_ID } from '../../../src/domain/participantId'
 import { needsResend } from '../../../src/domain/resend'
 import { shouldPruneDeparted } from '../../../src/domain/roster'
-import { holdsItemList, leaveConfirmation } from '../../../src/domain/sessionLifecycle'
-import type { LeaveConfirmation } from '../../../src/domain/sessionLifecycle'
+import { holdsItemList } from '../../../src/domain/savedSession'
+import { leaveConfirmation } from '../../../src/domain/leaving'
+import type { LeaveConfirmation } from '../../../src/domain/leaving'
 import {
   acceptRemoteEstimate,
   adoptSnapshot,
@@ -1094,6 +1095,11 @@ Given(
   (world: QuickPickleWorld, mode: string, peers: number) => {
     const state = data(world)
     state.mode = modeOf(mode)
+    // A Manual session never opens a link, so it can't have teammates: the
+    // leave rule reads only the peer count and relies on that.
+    if (state.mode === 'manual' && peers > 0) {
+      throw new Error('A Manual session has no teammates; use a Live session')
+    }
     state.peers = peers
   },
 )

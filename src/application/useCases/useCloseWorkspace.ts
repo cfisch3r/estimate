@@ -1,5 +1,5 @@
-import { leaveConfirmation } from '../../domain/sessionLifecycle'
-import type { LeaveConfirmation } from '../../domain/sessionLifecycle'
+import { leaveConfirmation } from '../../domain/leaving'
+import type { LeaveConfirmation } from '../../domain/leaving'
 import { useConnectionStore } from '../stores'
 import { useSaveState } from './useSaveState'
 import { useEndSession } from './useEndSession'
