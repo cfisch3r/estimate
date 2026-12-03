@@ -4,12 +4,10 @@ import type { DataTable, QuickPickleWorld } from 'quickpickle'
 import {
   deriveConnectionStatus,
   facilitatorStart,
-  holdsItemList,
-  leaveConfirmation,
   participantJoin,
   withConnectionStatus,
 } from '../../../src/domain/connection'
-import type { ConnectionEntry, LeaveConfirmation } from '../../../src/domain/connection'
+import type { ConnectionEntry } from '../../../src/domain/connection'
 import { deliveryStateFor } from '../../../src/domain/delivery'
 import { aggregateEstimates } from '../../../src/domain/estimate'
 import type { ActionResult, Estimate, EstimationUnit } from '../../../src/domain/estimate'
@@ -27,6 +25,8 @@ import { participantLabels } from '../../../src/domain/participantLabel'
 import { FACILITATOR_PARTICIPANT_ID } from '../../../src/domain/participantId'
 import { needsResend } from '../../../src/domain/resend'
 import { shouldPruneDeparted } from '../../../src/domain/roster'
+import { holdsItemList, leaveConfirmation } from '../../../src/domain/sessionLifecycle'
+import type { LeaveConfirmation } from '../../../src/domain/sessionLifecycle'
 import {
   acceptRemoteEstimate,
   adoptSnapshot,
@@ -1108,11 +1108,7 @@ Given('the session has unsaved changes', (world: QuickPickleWorld) => {
 
 When('the facilitator leaves the Workspace', (world: QuickPickleWorld) => {
   const state = data(world)
-  state.leaving = leaveConfirmation(
-    required(state, 'mode'),
-    required(state, 'peers'),
-    state.unsaved ?? false,
-  )
+  state.leaving = leaveConfirmation(required(state, 'peers'), state.unsaved ?? false)
 })
 
 const LEAVING: Record<string, LeaveConfirmation> = {

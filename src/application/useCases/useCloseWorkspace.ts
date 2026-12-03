@@ -1,5 +1,5 @@
-import { leaveConfirmation } from '../../domain/connection'
-import type { LeaveConfirmation } from '../../domain/connection'
+import { leaveConfirmation } from '../../domain/sessionLifecycle'
+import type { LeaveConfirmation } from '../../domain/sessionLifecycle'
 import { useConnectionStore } from '../stores'
 import { useSaveState } from './useSaveState'
 import { useEndSession } from './useEndSession'
@@ -13,13 +13,12 @@ export function useCloseWorkspace(): {
    *  unsaved changes would be lost, or live peers would lose their session. */
   confirmation: LeaveConfirmation
 } {
-  const mode = useConnectionStore((s) => s.mode)
   const peerCount = useConnectionStore((s) => s.peerCount)
   const { unsaved } = useSaveState()
   const endSession = useEndSession()
 
   return {
     closeWorkspace: endSession,
-    confirmation: leaveConfirmation(mode, peerCount, unsaved),
+    confirmation: leaveConfirmation(peerCount, unsaved),
   }
 }

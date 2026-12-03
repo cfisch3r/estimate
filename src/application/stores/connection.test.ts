@@ -56,17 +56,17 @@ describe('startCollaborative', () => {
 
 describe('joinLiveSession', () => {
   it('ignores a blank code or blank name, reporting it did not proceed', () => {
-    expect(useConnectionStore.getState().joinLiveSession('   ', 'Sam', 'p-1')).toBe(false)
-    expect(useConnectionStore.getState().joinLiveSession('K7F9Q2', '   ', 'p-1')).toBe(
-      false,
-    )
+    expect(useConnectionStore.getState().joinLiveSession('   ', 'Sam', 'p-1')).toBeNull()
+    expect(
+      useConnectionStore.getState().joinLiveSession('K7F9Q2', '   ', 'p-1'),
+    ).toBeNull()
     expect(useConnectionStore.getState().mode).toBe('manual')
   })
 
-  it('enters a connecting participant session, normalising the code, and reports it proceeded', () => {
+  it('enters a connecting participant session, normalising the code, and returns that code', () => {
     expect(
       useConnectionStore.getState().joinLiveSession('  k7f9q2 ', '  Sam Rivera  ', 'p-1'),
-    ).toBe(true)
+    ).toBe('K7F9Q2')
 
     expect(useConnectionStore.getState()).toMatchObject({
       mode: 'live',

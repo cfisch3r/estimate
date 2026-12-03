@@ -1,4 +1,4 @@
-import { holdsItemList } from '../../domain/connection'
+import { holdsItemList } from '../../domain/sessionLifecycle'
 import { hasUnsavedChanges } from '../../domain/savedSession'
 import type { SessionStore } from '../stores/session'
 import { useConnectionStore, useSessionStore } from '../stores'
