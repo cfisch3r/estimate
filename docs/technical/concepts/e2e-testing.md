@@ -50,7 +50,7 @@ flowchart TD
   end
 
   WsRelayLib["@trystero-p2p/ws-relay<br/>[External Library — self-hosted WS relay]"]
-  NostrLib["trystero/nostr<br/>[External Library — public relay signaling]"]
+  NostrLib["trystero<br/>[External Library — public relay signaling]"]
   Chromium["Chromium<br/>[Browser, Playwright-controlled]"]
 
   Specs -->|"use"| Fixtures
@@ -113,7 +113,7 @@ flowchart TD
   C -->|2| D["bundle: session.ts's top-level await<br/>picks signaling.ts (mode≠e2e)"]
   A -->|3| E["vite preview serves bundle on :4174"]
   A -->|4| F["2-3 Chromium contexts<br/>navigate to :4174"]
-  F -->|5| G["each: joinSignalingRoom()<br/>→ trystero/nostr → public relays"]
+  F -->|5| G["each: joinSignalingRoom()<br/>→ trystero → public relays"]
   G <-->|"6 direct WebRTC data channel"| G
 
   classDef step fill:#BFDBFE,stroke:#2563EB,color:#0B2545

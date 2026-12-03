@@ -51,6 +51,8 @@ function describe(entry: DiagnosticEntry): string {
       return `peer left  ${entry.peer}`
     case 'join-error':
       return `join error  ${entry.error}${entry.peer ? `  peer ${entry.peer}` : ''}`
+    case 'room-error':
+      return `room error  ${entry.code}${entry.peer ? `  peer ${entry.peer}` : ''}`
     case 'rtc-candidates': {
       const kinds = entry.candidates.map(kindText).join(', ') || 'none'
       return `attempt ${entry.attempt}  ${entry.side} candidates  ${kinds}`

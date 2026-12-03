@@ -20,7 +20,7 @@ export function LiveSessionStrip({
 }: LiveSessionStripProps) {
   // Zero peers is NOT a connection loss for a facilitator: a participant closing
   // their tab at the end of a session is indistinguishable, at this layer, from a
-  // link breaking. Only a join failure (`disconnected`, from onJoinError) is a
+  // link breaking. Only a join failure (`disconnected`, from a join-failure room error) is a
   // real fault. hasEverConnected (latched true once this room has had a peer,
   // never reset until a new session) is what lets "nobody has joined yet" read
   // differently from "everyone who was here has left".

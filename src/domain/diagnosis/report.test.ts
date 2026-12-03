@@ -66,6 +66,8 @@ describe('formatDiagnosisReport', () => {
       tab: 'p1',
     },
     { kind: 'join-error', error: 'handshake timed out', at: at(5), tab: 'p1' },
+    { kind: 'room-error', code: 'relay-failed', at: at(5), tab: 'p1' },
+    { kind: 'room-error', code: 'peer-error', peer: 'abcdef', at: at(5), tab: 'p1' },
     {
       kind: 'rtc-candidates',
       attempt: 1,
@@ -121,6 +123,8 @@ describe('formatDiagnosisReport', () => {
       '2026-11-20T10:00:03.000Z [f1] status  connected',
       '2026-11-20T10:00:04.000Z [p1 participant] join error  incorrect password (abcdef)  peer abcdef',
       '2026-11-20T10:00:05.000Z [p1 participant] join error  handshake timed out',
+      '2026-11-20T10:00:05.000Z [p1 participant] room error  relay-failed',
+      '2026-11-20T10:00:05.000Z [p1 participant] room error  peer-error  peer abcdef',
       '2026-11-20T10:00:06.000Z [p1 participant] attempt 1  local candidates  host/udp, host/tcp',
       '2026-11-20T10:00:07.000Z [p1 participant] attempt 1  remote candidates  none',
       '2026-11-20T10:00:08.000Z [p1 participant] attempt 1  connection connected  ice connected',

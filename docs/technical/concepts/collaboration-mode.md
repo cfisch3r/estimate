@@ -81,7 +81,7 @@ flowchart TD
     StoreRules["state rules<br/>[Pure Modules]"]
   end
 
-  Trystero["trystero / nostr<br/>[External Library — WebRTC mesh + Nostr signaling]"]
+  Trystero["trystero<br/>[External Library — WebRTC mesh + Nostr signaling]"]
 
   %% --- synchronous calls (solid) ---
   MS -->|"start, via the start use case"| ConnStore
@@ -193,7 +193,7 @@ flowchart TD
 |---|---|
 | **createJoinSession**<br>«Factory Function» | Implements the network transport port: opens the Trystero room, wires the connection tracker and typed actions, tracks the facilitator's peer, and installs each role's request rules (see [wire actions](peer-transport.md#wire-actions)). |
 | **typed actions**<br>«Module» | Defines the four [wire actions](peer-transport.md#wire-actions) and validates every inbound message before passing it on. |
-| **connection tracker**<br>«Module» | Peer join/leave and join errors → `connecting` / `connected` / `disconnected` plus the peer list. |
+| **connection tracker**<br>«Module» | Peer join/leave and [join failures](peer-transport.md#connection-state-machine) → `connecting` / `connected` / `disconnected` plus the peer list. |
 
 #### Domain layer · `src/domain`
 
@@ -207,14 +207,14 @@ flowchart TD
 
 | Component | Responsibility |
 |---|---|
-| **trystero/nostr**<br>«External Library» | Third-party: the WebRTC peer mesh, with Nostr relays for signaling only. No session data is stored on any relay. |
+| **trystero**<br>«External Library» | Third-party: the WebRTC peer mesh, with Nostr relays for signaling only. No session data is stored on any relay. |
 
 ## Join sequence
 
 The flows below are drawn as sequence diagrams rather than numbered flowcharts, so that each
 step shows the component that takes it:
 
-- **Group**: one browser; `trystero / nostr` sits between them
+- **Group**: one browser; `trystero` sits between them
 - **Box**: a component from the [component view](#component-view)
 - **Solid arrow**: a call or a send
 - **Dotted arrow**: an event, a reply or a read
@@ -229,7 +229,7 @@ sequenceDiagram
     participant FL as liveLink<br/>[Factory Function]
     participant FA as createJoinSession<br/>[Factory Function]
   end
-  participant T as trystero / nostr<br/>[External Library]
+  participant T as trystero<br/>[External Library]
   box Participant browser
     participant PA as createJoinSession<br/>[Factory Function]
     participant PL as liveLink<br/>[Factory Function]
@@ -318,7 +318,7 @@ sequenceDiagram
     participant FC as facilitatorRole<br/>[Factory Function]
     participant FA as createJoinSession<br/>[Factory Function]
   end
-  participant T as trystero / nostr<br/>[External Library]
+  participant T as trystero<br/>[External Library]
   box Participant browser
     participant PA as createJoinSession<br/>[Factory Function]
     participant PC as participantRole<br/>[Factory Function]
@@ -389,7 +389,7 @@ sequenceDiagram
     participant FL as liveLink<br/>[Factory Function]
     participant FA as createJoinSession<br/>[Factory Function]
   end
-  participant T as trystero / nostr<br/>[External Library]
+  participant T as trystero<br/>[External Library]
   box Participant browser, joining or reconnecting
     participant PA as createJoinSession<br/>[Factory Function]
     participant PR as participantRole<br/>[Factory Function]
@@ -471,7 +471,7 @@ sequenceDiagram
     participant FC as facilitatorRole<br/>[Factory Function]
     participant FA as createJoinSession<br/>[Factory Function]
   end
-  participant T as trystero / nostr<br/>[External Library]
+  participant T as trystero<br/>[External Library]
   box Participant browser
     participant PA as createJoinSession<br/>[Factory Function]
     participant PC as participantRole<br/>[Factory Function]
