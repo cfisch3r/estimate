@@ -159,8 +159,9 @@ merge (apart from scripts run through `pnpm`).
   (`references/definition-of-good.md`, owned entirely by this plugin, never in this file):
   - **`/product-documentation:review`** — read-only documentation audit fanned out
     across three parallel agents — `product-documentation:consistency-reviewer`
-    (accuracy against shipped code, cross-reference integrity, internal consistency —
-    this is the one angle that reads this repo's own docs/code as ground truth),
+    (accuracy against shipped code, plugin docs against plugin files, cross-reference
+    integrity, internal consistency — this is the one angle that reads this repo's own
+    docs/code as ground truth),
     `product-documentation:quality-reviewer` (conformance to the plugin's own Definition
     of Good), and `product-documentation:completeness-reviewer` (a diff-mode-only
     content-inventory check catching requirement-bearing content silently dropped during
@@ -278,7 +279,7 @@ Repo is solo-maintained (Christian + Claude Code, no other human collaborators).
   - **Accessibility**<br>
     When the PR touches interactive `src/` UI or visual styling/DOM structure (ARIA roles, focus handling, dynamic content, new color-token pairings, or DOM/layout reordering): `/accessibility-review`, covering ARIA pattern appropriateness, focus-order sanity, live-region needs and contrast judgment calls (see ADR-008).
   - **Docs**<br>
-    When the PR touches `docs/`, `README.md`, `AGENTS.md`, or changes module structure / `package.json` scripts: `/product-documentation:review` (defaults to the diff).
+    When the PR touches `docs/`, `README.md`, `AGENTS.md` or files under `.claude/skills/`, or changes module structure / `package.json` scripts: `/product-documentation:review` (defaults to the diff).
 
   Apply confirmed fixes, code and doc alike, as follow-up commits on the same branch.
 - **Code review skill**: medium by default and higher for anything touching `src/domain`, `adapters`, `src/application` (the former `/network` and `/state`); never low, which makes one pass over source hunks and skips tests and docs. Always pass the target: without it the skill picks its own diff command, and on a pushed branch `git diff @{upstream}...HEAD` is empty ([anthropics/claude-code#63048](https://github.com/anthropics/claude-code/issues/63048)). If it answers `(none)` or finds nothing within seconds, check in its transcript that it read a non-empty diff, and rerun with the target if not. The skill is built into Claude Code and is not versioned here.

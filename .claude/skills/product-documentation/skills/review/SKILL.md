@@ -16,7 +16,7 @@ findings and does not edit docs.
   - Otherwise use `git diff HEAD` (uncommitted working-tree changes).
   - If the diff is empty, tell the user there's nothing to review and stop.
 - **`all`** → **full-audit mode**. The agents review every file in `docs/`, plus
-  `README.md` and `AGENTS.md`.
+  `README.md`, `AGENTS.md` and each plugin under `.claude/skills/`.
 - **anything else** → treat it as a **path** (file or directory). Confirm it exists; the
   agents review only that.
 

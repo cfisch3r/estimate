@@ -1,6 +1,6 @@
 ---
 name: consistency-reviewer
-description: Read-only reviewer that audits the repo's documentation for accuracy against shipped code and for cross-reference/internal-consistency gaps. Reports severity-ranked findings; never edits files. Started by the /product-documentation:review skill as one of three parallel angles.
+description: Read-only reviewer that audits the repo's documentation for accuracy against shipped code, for plugin docs drifting from plugin files, and for cross-reference/internal-consistency gaps. Reports severity-ranked findings; never edits files. Started by the /product-documentation:review skill as one of three parallel angles.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---
@@ -35,15 +35,18 @@ portable "Definition of Good.")
 The skill passes you one of:
 
 - **diff** (default) — you are given the current working-tree/branch diff. Review:
-  1. **Changed doc files** — every doc touched by the diff, checked as a whole file
+  1. **Changed doc files** — every doc touched by the diff (under `docs/`, `README.md` or
+     `AGENTS.md` at the repo root, or prose Markdown under `.claude/skills/`, plugin
+     prompts included — the same set the `authoring` skill covers), checked as a whole file
      against the checks below, not only its changed lines. Mark each finding
      **introduced** (the diff added or changed the offending lines) or **pre-existing**.
   2. **Docs made stale by code changes** — for each non-doc change in the diff (source
-     modules, a plugin's scripts, agents or skills, `package.json` scripts, config,
-     directory structure), find the docs that
+     modules, a plugin's `scripts/`, `package.json` scripts, config, directory
+     structure), find the docs that
      describe that thing and check they still match. This is the most important part; a
      diff that touches no doc files can still produce findings here.
-- **all** — full audit of every file in `docs/`, plus `README.md` and `AGENTS.md`.
+- **all** — full audit of every file in `docs/`, plus `README.md`, `AGENTS.md` and each
+  plugin under `.claude/skills/`.
 - **path** — audit only the given file or subtree.
 
 Use `git diff` / `git diff main...HEAD` as appropriate to see changes. Do **not** use `gh`
@@ -66,7 +69,7 @@ or consult the GitHub project board — repo files only.
 - `AGENTS.md` "Project context" list out of sync with `docs/`.
 - ADR/concept-doc referenced by number that doesn't exist.
 
-**Docs vs. implementation of a plugin (Medium)** — a skills-directory plugin's manual
+**Docs vs. implementation of a plugin (Medium)** — a skills-directory plugin's docs
 drifting from its own files:
 
 - A file the diff adds or renames under `.claude/skills/<plugin>/scripts/`, `agents/` or

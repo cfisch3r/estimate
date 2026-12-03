@@ -33,6 +33,8 @@ angle.
   - **A short, repeating state sequence belonging to one node** (e.g. one item's
     submitting → waiting → revealed states) → nest it as a composite state, rather than
     spelling it out in a table cell's prose.
+  - **Messages between components** (a save passing UI → store → adapter) → a sequence
+    diagram; see §4 for its conventions.
 - **UML stereotypes use real guillemets `«Screen»`, never ASCII `<<Screen>>`** — some
   Mermaid renderers misread the ASCII form as an HTML tag and strip it.
 - **Don't duplicate an edge's meaning in the table next to it.** Say a fact once, in
@@ -92,7 +94,8 @@ angle.
 - **Separate structure from behavior**: one structural diagram (components + deps, no
   triggers) plus one flow diagram per distinct trigger/entry point, not cramming both
   into one.
-- **The order of a domain process in a `flowchart`**: numbered edges
+- **The order of a process in a `flowchart`** — a domain process, or any other ordered
+  flow that isn't messages between components (a build or deploy flow): numbered edges
   (`-->|1|`, `-->|2|`), a short-circuited branch as a dashed
   `classDef skipped fill:transparent,stroke-dasharray:2 2,color:gray` node, not omitted.
 - **Component interactions in a `sequenceDiagram`** (technical concept docs): every
@@ -108,7 +111,8 @@ angle.
 - **"Layer" in prose, "lane" only in a diagram**: a doc's prose and tables name the
   grouping by the project's architecture term (e.g. layer); "lane" names only a Mermaid
   subgraph title.
-- **Lanes must be visually distinct**: subgraphs by source directory/concern, UPPERCASE
+- **Lanes must be visually distinct**: subgraphs by layer in a component diagram,
+  otherwise by source directory/concern; UPPERCASE
   title, light tint, matching `classDef`/`class` node coloring, `direction LR` inside
   multi-node lanes; external systems outside all lanes, dashed border.
 - **Line legend above every diagram**: solid = sync, dotted = async/event/read, `<-->` =
@@ -155,15 +159,7 @@ matching one of these rows is itself a finding, not only a convention violation.
 | Bold-headline prose list (`**Headline**<br>detail`) | Several short, independent points (goals, NFRs, open questions) | `**Ships Friday**<br>No new scope added after Wednesday.` |
 | Split table (one column per kind of fact) | Items compared across several distinct attributes | See the table immediately below. |
 | Commented YAML info model | An entity with per-field types/constraints worth stating | See the YAML block immediately below. |
-| Diagram matched to shape (see the list below) | Branching, navigation, a repeating state sequence, component messages | A login flow → flowchart |
-
-Diagram matched to shape:
-
-- **Branching process** → flowchart (a login flow).
-- **Pure navigation** → state diagram (a wizard's steps).
-- **Short repeating sequence of one node** → nested composite state.
-- **Messages between components** → sequence diagram (a save passing UI → store →
-  adapter).
+| Diagram matched to shape (§1's list) | Branching, navigation, a repeating state sequence, component messages | A login flow → flowchart |
 
 Split-table example (one column per kind of fact, not one column mixing several):
 
