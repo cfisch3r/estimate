@@ -15,7 +15,8 @@ Unlike the Quality and Completeness angles, your subject matter is genuinely
 repo-specific: "does the doc match the code" can only be judged against *this* repo's own
 code and its own docs. Read, as ground truth:
 
-- `AGENTS.md` — especially "Commands" (the canonical `pnpm` scripts) and the "Project
+- `AGENTS.md` — especially "Commands" (the project-specific `pnpm` scripts; `package.json` is the
+  canonical list) and the "Project
   context" list of docs.
 - `docs/README.md` — the documentation index. It is a contract: every file in `docs/`
   should appear in its table, and every table entry should resolve.

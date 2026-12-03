@@ -106,6 +106,10 @@ Milestones are retired: the closed `M0`–`M3` remain only as historical record.
 
 ## Commands
 
+The standard scripts (`dev`, `build`, `typecheck`, `preview`, `lint`, `format`,
+`format:check`, `test:watch`, `test:verbose`) are in `package.json` and `README.md`; the
+block below lists the project-specific ones.
+
 ```
 pnpm arch                 # steiger (FSD inside the UI) and dependency-cruiser (layer rules, `pnpm arch:layers`)
 pnpm specs:no-pending     # fails while any spec still carries @fail (ADR-010); runs in CI, not in the Stop hook
@@ -146,11 +150,13 @@ one, loaded straight from the plugin root). In a desktop worktree session the pl
 come from the main checkout, so a change to one on the branch takes effect only after the
 merge (apart from scripts run through `pnpm`).
 
-- **`product-documentation` plugin** — the doc review (`/product-documentation:review`)
-  and doc authoring (`product-documentation:authoring`) skills, sharing one Definition of
-  Good (`references/definition-of-good.md`, owned entirely by this plugin, never in this
-  file). This file's own "Concept docs" section below is read only for where a doc belongs
-  (the domain/technical split), never as a source of what makes a doc good.
+- **`product-documentation` plugin** — its skills share one Definition of Good
+  (`references/definition-of-good.md`, owned entirely by this plugin, never in this file).
+  Load `product-documentation:authoring` before creating or substantially restructuring a
+  file under `docs/`, `README.md` or `AGENTS.md`; for a structural edit it shows a clause
+  inventory and waits for an explicit go-ahead before applying the edit. This file's own
+  "Concept docs" section below is read only for where a doc belongs (the domain/technical
+  split), never as a source of what makes a doc good.
 - **`/pr-review-guide`** — builds the Review guide of the branch on request, published as
   a private artifact; changes no code. Its plugin also holds the floor hook after
   `gh pr create` and the scripts behind `pnpm review:*`, and its manual in
@@ -162,18 +168,21 @@ merge (apart from scripts run through `pnpm`).
   scope (see ADR-008). Defaults to the current diff; `/accessibility-review all` for a
   full audit, or pass a path. Groups its findings as in scope, pre-existing and ideas, and
   asks where to track the latter two.
-- **Hooks** — configured in `.claude/settings.json`, scripts in `.claude/hooks/`: an
-  attribution block, a write guard, a per-file `oxlint` check and the Stop checks. The scripts
-  are the source for what each one does.
+- **Hooks** — configured in `.claude/settings.json`: an attribution block (inline in
+  `settings.json`), a write guard, a per-file `oxlint` check and the Stop hook. The last three
+  are scripts in `.claude/hooks/` (`stop-checks.sh` for the Stop hook), the source for what
+  each one does.
 
 Architecture review and code placement come from the **`react-webapp-architecture` plugin**
 (personal marketplace `agiledojo-plugins`, installed with `--scope local`; `.worktreeinclude`
 carries that setting into new worktrees). It brings its own standard (default layout, layer
 table, rules) and reads nothing of this repo but the code:
 
-- **`/react-webapp-architecture:review`** (read-only architecture audit) and the
-  **code-placement skill** (loaded automatically before creating a new file under `src/`
-  or moving code between layers or slices).
+- **`/react-webapp-architecture:review`** — read-only architecture audit: layer and FSD
+  slice placement, public-API quality, slice cohesion and component/hook design smells.
+  Defaults to the current diff; `all` for a full audit, or pass a path.
+- **code-placement skill** — loaded automatically before creating a new file under `src/`
+  or moving code between layers or slices.
 - **Exceptions** to the plugin's standard live at the code as
   `// architecture-exception: <rule-name> — <reason>` comments (for example the round store's
   `patchItem` access), not in a doc.
@@ -206,7 +215,7 @@ real-browser `@axe-core/playwright` e2e scans, and the deliberate, tracked
 
 ## Commit conventions
 
-- Do not add a `Co-Authored-By: Claude` (or similar AI co-author) trailer to commit messages in this repo.
+- Do not add a `Co-Authored-By: Claude` (or similar AI co-author) trailer to commit messages, or a Claude/Anthropic attribution footer to PR bodies, in this repo.
 - Prefer new commits over amending; one milestone/logical change per commit.
 
 ## Collaboration workflow (GitHub)
