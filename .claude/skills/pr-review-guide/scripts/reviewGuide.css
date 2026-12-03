@@ -74,6 +74,24 @@ a {
 .risk-critical {
   color: var(--critical);
 }
+.verdict {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid currentColor;
+  font-size: 0.85em;
+  font-weight: 600;
+}
+.verdict-defect-suspected {
+  color: var(--high);
+}
+.verdict-verify-reasoning {
+  color: var(--medium);
+}
+.verdict-risk-accepted {
+  color: var(--muted);
+}
 .spots {
   list-style: none;
   margin: 0;

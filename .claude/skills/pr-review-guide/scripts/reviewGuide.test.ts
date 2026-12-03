@@ -153,6 +153,90 @@ describe('hot spots', () => {
   })
 })
 
+describe('hot spot verdict, scenario, coverage and action', () => {
+  const triaged = {
+    ...spot,
+    verdict: 'defect-suspected',
+    scenario: 'An estimate of 2.5\ndays shows as 2.',
+    coveredBy: ['src/domain/a.test.ts › rounds half up', '  '],
+    action: 'fix-now',
+  }
+  const one = (raw: object) =>
+    build({ agent: { risk: 'high', hotSpots: [raw] } }).hotSpots[0]
+
+  it('keeps the four fields, the scenario on one line and only non-empty tests', () => {
+    expect(one(triaged)).toMatchObject({
+      verdict: 'defect-suspected',
+      scenario: 'An estimate of 2.5 days shows as 2.',
+      coveredBy: ['src/domain/a.test.ts › rounds half up'],
+      action: 'fix-now',
+    })
+  })
+
+  it('keeps an empty coveredBy list, which says no test covers the spot', () => {
+    expect(one({ ...triaged, coveredBy: [] })?.coveredBy).toEqual([])
+  })
+
+  it('leaves out a coveredBy list of only blank entries rather than claim no test', () => {
+    expect(one({ ...triaged, coveredBy: ['  ', ''] })).not.toHaveProperty('coveredBy')
+  })
+
+  it('keeps the spot but leaves out a field that is missing or not a known value', () => {
+    const kept = one({
+      ...triaged,
+      verdict: 'bug',
+      scenario: 3,
+      coveredBy: 'a',
+      action: 'later',
+    })
+    expect(kept).toBeDefined()
+    expect(kept).not.toHaveProperty('verdict')
+    expect(kept).not.toHaveProperty('scenario')
+    expect(kept).not.toHaveProperty('coveredBy')
+    expect(kept).not.toHaveProperty('action')
+  })
+
+  it('renders the verdict before the title, then how it fails, what covers it and the next step', () => {
+    const html = renderHtml(build({ agent: { risk: 'high', hotSpots: [triaged] } }))
+    expect(html).toContain(
+      '<p class="title"><span class="verdict verdict-defect-suspected">Defect suspected</span> Rounds the wrong way</p>',
+    )
+    expect(html).toContain(
+      '<p><strong>How it fails:</strong> An estimate of 2.5 days shows as 2.</p>',
+    )
+    expect(html).toContain(
+      '<p><strong>Covered by:</strong> <code>src/domain/a.test.ts › rounds half up</code></p>',
+    )
+    expect(html).toContain('<p><strong>Next step:</strong> Fix now</p>')
+  })
+
+  it('says plainly when no test covers the spot', () => {
+    const html = renderHtml(
+      build({ agent: { risk: 'high', hotSpots: [{ ...triaged, coveredBy: [] }] } }),
+    )
+    expect(html).toContain('<p><strong>Covered by:</strong> no test</p>')
+  })
+
+  it.each([
+    ['verify-reasoning', 'leave', 'Reasoning to verify', 'Leave'],
+    ['risk-accepted', 'follow-up', 'Risk accepted', 'Follow-up'],
+  ])('labels %s and %s', (verdict, action, verdictLabel, actionLabel) => {
+    const html = renderHtml(
+      build({ agent: { risk: 'high', hotSpots: [{ ...triaged, verdict, action }] } }),
+    )
+    expect(html).toContain(`">${verdictLabel}</span>`)
+    expect(html).toContain(`<strong>Next step:</strong> ${actionLabel}</p>`)
+  })
+
+  it('renders a spot without the fields as before', () => {
+    const html = renderHtml(build())
+    expect(html).toContain('<p class="title">Rounds the wrong way</p>')
+    expect(html).not.toContain('How it fails')
+    expect(html).not.toContain('Covered by')
+    expect(html).not.toContain('Next step')
+  })
+})
+
 describe('skim only and agent notes', () => {
   it('keeps valid skim items and agent notes, in that order after the script facts', () => {
     const data = build({

@@ -37,9 +37,33 @@ export interface HotSpot {
   /** What the change is and what makes it a hot spot. */
   body: string
   rule: string
+  /** How sure the agent is that something is wrong; left out when the agent gave none. */
+  verdict?: Verdict
+  /** One plain sentence of how the change fails. */
+  scenario?: string
+  /** The tests that already exercise the spot; an empty list means none does. */
+  coveredBy?: string[]
+  /** What the agent proposes to do about the spot. */
+  action?: Action
   /** What the signals say about the spot; the script writes these, never the agent. */
   facts: string[]
 }
+
+/** A hot spot's verdict and its label on the page. */
+export const VERDICTS = {
+  'defect-suspected': 'Defect suspected',
+  'verify-reasoning': 'Reasoning to verify',
+  'risk-accepted': 'Risk accepted',
+} as const
+export type Verdict = keyof typeof VERDICTS
+
+/** A hot spot's proposed next step and its label on the page. */
+export const ACTIONS = {
+  'fix-now': 'Fix now',
+  'follow-up': 'Follow-up',
+  leave: 'Leave',
+} as const
+export type Action = keyof typeof ACTIONS
 
 export interface SkimItem {
   file: string
@@ -120,6 +144,22 @@ const higher = (a: RiskLevel, b: RiskLevel) =>
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim()
 const isText = (value: unknown): value is string =>
   typeof value === 'string' && oneLine(value) !== ''
+const isKeyOf = <T extends object>(table: T, value: unknown): value is keyof T =>
+  typeof value === 'string' && Object.hasOwn(table, value)
+
+/** The optional verdict, scenario, coverage and action of a hot spot; a bad field is left out. */
+function triageOf(spot: Record<string, unknown>): Partial<HotSpot> {
+  const { verdict, scenario, coveredBy, action } = spot
+  return {
+    ...(isKeyOf(VERDICTS, verdict) ? { verdict } : {}),
+    ...(isText(scenario) ? { scenario: oneLine(scenario) } : {}),
+    // Only a list that was empty says "no test"; one of blank entries says nothing.
+    ...(Array.isArray(coveredBy) && (coveredBy.length === 0 || coveredBy.some(isText))
+      ? { coveredBy: coveredBy.filter(isText).map(oneLine) }
+      : {}),
+    ...(isKeyOf(ACTIONS, action) ? { action } : {}),
+  }
+}
 
 // --- the agent's answer ---------------------------------------------------------------
 
@@ -308,6 +348,7 @@ export function buildGuide(input: GuideInput): GuideData {
         title: oneLine(title),
         body: oneLine(body),
         rule: isText(rule) ? oneLine(rule) : 'general',
+        ...triageOf(spot),
         facts: factsFor(file, line, input.signals),
       })
     }
@@ -415,8 +456,15 @@ function htmlSpot(s: HotSpot, data: GuideData, n: number): string {
     : ''
   return [
     `<li class="spot"><span class="spot-num"><span class="sr">Hot spot </span>${n}</span>`,
-    `<p class="title">${esc(s.title)}</p>`,
+    `<p class="title">${s.verdict ? `<span class="verdict verdict-${s.verdict}">${VERDICTS[s.verdict]}</span> ` : ''}${esc(s.title)}</p>`,
     `<p>${esc(s.body)}</p>`,
+    ...(s.scenario ? [`<p><strong>How it fails:</strong> ${esc(s.scenario)}</p>`] : []),
+    ...(s.coveredBy
+      ? [
+          `<p><strong>Covered by:</strong> ${s.coveredBy.length > 0 ? s.coveredBy.map(code).join(', ') : 'no test'}</p>`,
+        ]
+      : []),
+    ...(s.action ? [`<p><strong>Next step:</strong> ${ACTIONS[s.action]}</p>`] : []),
     `<p>${reference} · ${esc(s.rule)}${show}</p>`,
     ...(s.facts.length > 0
       ? [`<p class="facts">Facts: ${s.facts.map(esc).join(' · ')}</p>`]
