@@ -194,11 +194,14 @@ merge (apart from scripts run through `pnpm`).
   full audit, or pass a path.
 - **Hooks** (`.claude/settings.json` + `.claude/hooks/`) — a `PreToolUse` Bash block on Claude/Anthropic
   attribution trailers in commit messages and PR bodies; a `PreToolUse` hard block on
-  writes outside the repo (apart from `~/.claude`, the Obsidian inbox and the Claude scratchpad), paths containing `..`, edits under `.git`, `node_modules` and `.env` files, and edits to `nocturne.css`; a `PostToolUse` per-file
+  writes outside the repo (apart from `~/.claude`, the `agiledojo-plugins` marketplace, the Obsidian inbox and the Claude scratchpad), paths containing `..`, edits under `.git`, `node_modules` and `.env` files, and edits to `nocturne.css`; a `PostToolUse` per-file
   `oxlint` check (surfaces output, never blocks); a `Stop` hook running `pnpm lint`
   (including the `jsx-a11y` plugin)/typecheck/`pnpm arch`/`pnpm deadcode`/
   `pnpm test:coverage` once per turn. A spec written before its implementation carries
-  `@fail` (ADR-010), so the hook stays green while it waits.
+  `@fail` (ADR-010), so the hook stays green while it waits. The Stop hook skips every
+  check when the working tree is the one of its last green run, runs only lint and knip
+  when nothing but `docs/`, `site/` or Markdown changed since then, and blocks at most once
+  per stop: a retry that still fails is reported to the Developer instead.
 
 Architecture review and code placement come from the **`react-webapp-architecture` plugin**
 (personal marketplace `agiledojo-plugins`, installed with `--scope local`; `.worktreeinclude`
