@@ -36,6 +36,15 @@ repository would change the floor.
 
 ## Report
 
-Give the link, then in a few lines: the risk (and the floor if it was raised), the categories,
-and the headline of each hot spot. Say that the page describes the commit it names, and that
-`/pr-review-guide` can be run again after new commits.
+Give the link, then in a few lines: the risk (and the floor if it was raised) and the
+categories. List the hot spots by the agent's `action`, each with its verdict and headline:
+
+1. **Fix now** — the ones to fix on this branch next, unless the user says otherwise.
+2. **Follow-up** — real, but outside this change.
+3. **Leave** — nothing to do; the guide explains why.
+
+A hot spot without an `action` goes under its own "No action given" line. Leave a group out
+when it is empty. When there is a follow-up, ask where to track it: a GitHub issue, or, for a
+finding about a plugin under `.claude/skills/`, that plugin's `BACKLOG.md`. Fix nothing and
+create no issue before the user answers. Say that the page describes the commit it names, and
+that `/pr-review-guide` can be run again after new commits.

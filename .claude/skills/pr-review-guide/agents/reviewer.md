@@ -75,6 +75,20 @@ Each one needs:
   causes it and say so in the `body`.
 - `rule` — what the spot is judged against, by name: an architecture rule, an ADR number, or
   a catalogue category (`wire-contract`). When none of these applies, write `general`.
+- `verdict` — how sure you are that something is wrong, so the reader knows whether the spot
+  is an alarm or a pointer:
+  - `defect-suspected`: you think the change is wrong, and can say how it fails;
+  - `verify-reasoning`: it is probably right, but the reasoning that makes it right is the
+    part a person should check;
+  - `risk-accepted`: it is right, and the risk is a known trade-off the change makes.
+- `scenario` — one plain sentence of how it fails, as a user or a peer would see it: the input
+  or state, then the wrong result ("A peer on the previous build sends an estimate without
+  `unit`, and the facilitator's round never completes"). For `risk-accepted`, how it would fail
+  if the trade-off went wrong.
+- `coveredBy` — the tests that already exercise the spot, as `file › test name`. Name only tests
+  you read; an empty list says no test does.
+- `action` — what you propose: `fix-now` (before merging), `follow-up` (real, but outside this
+  change: track it) or `leave` (nothing to do).
 
 Signals only shape where you look: a file that was fixed often, a changed line no test ran,
 a hotspot from `pnpm metrics`, a new dependency with an advisory. A signal alone never makes
@@ -112,7 +126,11 @@ Reply with **exactly one fenced `json` block and nothing else**:
       "line": 42,
       "title": "Peer messages without `unit` are now rejected",
       "body": "The parser reads the new field without a default, so a message from an older peer fails to parse. No test sends such a message.",
-      "rule": "wire-contract"
+      "rule": "wire-contract",
+      "verdict": "defect-suspected",
+      "scenario": "A peer on the previous build sends an estimate without `unit`, and the facilitator never sees it.",
+      "coveredBy": [],
+      "action": "fix-now"
     }
   ],
   "skimOnly": [{ "file": "docs/technical/concepts/collaboration-mode.md", "why": "Text follows the code change." }],
@@ -126,7 +144,7 @@ Reply with **exactly one fenced `json` block and nothing else**:
 - `risk` is at least the floor. `categories` contains every category the floor found.
 - `hotSpots`, `skimOnly`, `responsibilities` and `notVerified` can be empty lists. An empty diff gives `low`, no
   categories and no hot spots.
-- No prose before or after the block, no severity labels, no fix suggestions: the caller turns
+- No prose before or after the block, no severity labels, no fix suggestions beyond `action`: the caller turns
   your answer into the Review guide. Put things you noticed, such as a stale comment or a test
   the change now breaks, into a hot spot `body`, and something you did not check into
   `notVerified`.
