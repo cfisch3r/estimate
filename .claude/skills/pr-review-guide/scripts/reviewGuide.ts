@@ -153,7 +153,8 @@ function triageOf(spot: Record<string, unknown>): Partial<HotSpot> {
   return {
     ...(isKeyOf(VERDICTS, verdict) ? { verdict } : {}),
     ...(isText(scenario) ? { scenario: oneLine(scenario) } : {}),
-    ...(Array.isArray(coveredBy)
+    // Only a list that was empty says "no test"; one of blank entries says nothing.
+    ...(Array.isArray(coveredBy) && (coveredBy.length === 0 || coveredBy.some(isText))
       ? { coveredBy: coveredBy.filter(isText).map(oneLine) }
       : {}),
     ...(isKeyOf(ACTIONS, action) ? { action } : {}),

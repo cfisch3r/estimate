@@ -41,7 +41,7 @@ categories. List the hot spots by the agent's `action`, each with its verdict an
 
 1. **Fix now** — the ones to fix on this branch next, unless the user says otherwise.
 2. **Follow-up** — real, but outside this change.
-3. **Leave** — nothing to do; the guide explains why.
+3. **Leave** — nothing to do.
 
 A hot spot without an `action` goes under its own "No action given" line. Leave a group out
 when it is empty. When there is a follow-up, ask where to track it: a GitHub issue, or, for a

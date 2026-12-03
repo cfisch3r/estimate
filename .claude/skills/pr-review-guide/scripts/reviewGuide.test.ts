@@ -177,6 +177,10 @@ describe('hot spot verdict, scenario, coverage and action', () => {
     expect(one({ ...triaged, coveredBy: [] })?.coveredBy).toEqual([])
   })
 
+  it('leaves out a coveredBy list of only blank entries rather than claim no test', () => {
+    expect(one({ ...triaged, coveredBy: ['  ', ''] })).not.toHaveProperty('coveredBy')
+  })
+
   it('keeps the spot but leaves out a field that is missing or not a known value', () => {
     const kept = one({
       ...triaged,
