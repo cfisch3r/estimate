@@ -125,6 +125,7 @@ pnpm deadcode             # knip — unused exports/files/dependencies
 pnpm docs:dev             # the docs site (site/, ADR-012) with live reload, under /estimate/
 pnpm docs:build           # build the docs site; fails on a spec no doc links to, or a broken link
 pnpm docs:preview         # serve the built docs site locally
+pnpm docs:mermaid         # parse every Mermaid block in the changed Markdown files with GitHub's Mermaid major version, and flag the GitHub gotchas (product-documentation plugin); `pnpm docs:mermaid <file>...` for given files
 pnpm metrics              # advisory complexity/size hotspots in the diff (`pnpm metrics all` for src/); never gates
 pnpm review:floor         # minimum review risk of the branch plus working tree from docs/technical/pr-review-catalogue.md (`pnpm review:floor <commit>` for changes since a commit); prints JSON
 pnpm review:guide         # render the Review guide page from the floor, signals and `pr-review-guide:reviewer` answer files (`--floor`, `--signals`, `--agent`; optional `--covers`, `--title`), plus the branch diff, the import edges it adds and removes and the exports it changes, which it reads itself for the changeset map; prints HTML
@@ -151,12 +152,14 @@ come from the main checkout, so a change to one on the branch takes effect only 
 merge (apart from scripts run through `pnpm`).
 
 - **`product-documentation` plugin** — its skills share one Definition of Good
-  (`references/definition-of-good.md`, owned entirely by this plugin, never in this file).
-  Load `product-documentation:authoring` before creating or substantially restructuring a
-  file under `docs/`, `README.md` or `AGENTS.md`; for a structural edit it shows a clause
-  inventory and waits for an explicit go-ahead before applying the edit. This file's own
-  "Concept docs" section below is read only for where a doc belongs (the domain/technical
-  split), never as a source of what makes a doc good.
+  (`references/definition-of-good.md`, owned entirely by this plugin, never in this file);
+  it also holds the script behind `pnpm docs:mermaid` (`scripts/mermaidCheck.ts`). Load
+  `product-documentation:authoring` before any edit, however small, that adds or changes
+  prose, tables or diagrams in `docs/`, `README.md`, `AGENTS.md` or prose Markdown under
+  `.claude/skills/`; for a structural edit it shows a clause inventory and waits for an
+  explicit go-ahead before applying the edit. This file's own "Concept docs" section below
+  is read only for where a doc belongs (the domain/technical split), never as a source of
+  what makes a doc good.
 - **`/pr-review-guide`** — builds the Review guide of the branch on request, published as
   a private artifact; changes no code. Its plugin also holds the floor hook after
   `gh pr create` and the scripts behind `pnpm review:*`, and its manual in
@@ -234,7 +237,7 @@ Repo is solo-maintained (Christian + Claude Code, no other human collaborators).
   - **Accessibility**<br>
     When the PR touches interactive `src/` UI or visual styling/DOM structure (ARIA roles, focus handling, dynamic content, new color-token pairings, or DOM/layout reordering): `/accessibility-review`, covering ARIA pattern appropriateness, focus-order sanity, live-region needs and contrast judgment calls (see ADR-008).
   - **Docs**<br>
-    When the PR touches `docs/`, `README.md`, `AGENTS.md`, or changes module structure / `package.json` scripts: `/product-documentation:review` (defaults to the diff).
+    When the PR touches `docs/`, `README.md`, `AGENTS.md` or files under `.claude/skills/`, or changes module structure / `package.json` scripts: `/product-documentation:review` (defaults to the diff).
 
   Apply confirmed in-scope fixes, code and doc alike, as follow-up commits on the same
   branch; track pre-existing findings and follow-ups where the review's relay asks.

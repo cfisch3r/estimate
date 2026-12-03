@@ -30,9 +30,12 @@ The skill passes you one of:
 
 - **diff** (default) — review every doc file touched by the diff **as a whole file**, not
   only its changed lines: a pre-existing violation in a touched doc is still a finding.
+  A doc file is one under `docs/`, `README.md` or `AGENTS.md` at the repo root, or prose
+  Markdown under `.claude/skills/` — the same set the `authoring` skill covers.
   Mark each finding **introduced** (the diff added or changed the offending lines) or
   **pre-existing**, so the author can tell what the change caused from what it inherited.
-- **all** — full audit of every file in `docs/`, plus `README.md` and `AGENTS.md`.
+- **all** — full audit of every file in `docs/`, plus `README.md`, `AGENTS.md` and each
+  plugin under `.claude/skills/`.
 - **path** — audit only the given file or subtree.
 
 Use `git diff` / `git diff main...HEAD` as appropriate. Do **not** use `gh`.
@@ -51,7 +54,12 @@ applying in each finding.
 - **Terminology and fidelity to source** (rubric §3)
 - **Diagram conventions** (rubric §4)
 - **Doc hygiene** (rubric §5)
-- **GitHub rendering gotchas** (rubric §6)
+- **GitHub rendering gotchas** (rubric §6) — run `pnpm docs:mermaid` first, passing it
+  the Markdown files in scope (in diff scope, the `.md` files of the diff you were given,
+  so it doesn't work out a diff of its own). Report each problem it prints as a finding: a
+  parse error is High, a gotcha Medium. Quote its summary line, or say why it couldn't
+  run. For what it can't see (§6 "Local checks are not proof"), list the diagrams in scope
+  as "rendering not checked on GitHub" rather than as findings.
 - **Proven doc elements** (rubric §7) — a prose wall of content that clearly matches one
   of the rows' "use it for" column is itself a finding, even if no other rule is
   violated.

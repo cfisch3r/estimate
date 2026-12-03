@@ -1,6 +1,6 @@
 ---
 name: authoring
-description: Applies the product-documentation plugin's Definition of Good while creating or substantially restructuring a file under docs/, README.md, or AGENTS.md — scannable form, right diagram type, table structure, terminology, proven-element choice. For a structural edit to existing content (merge, shorten, or remove a section), runs a clause inventory before the edit and waits for a go-ahead. Use before writing or substantially editing a doc file.
+description: Applies the product-documentation plugin's Definition of Good on any edit that adds or changes prose, tables or diagrams in docs/, README.md, AGENTS.md or prose Markdown under .claude/skills/ (a plugin's SKILL.md, agents, references or docs), however small — scannable form, right diagram type, table structure, terminology, proven-element choice. For a structural edit to existing content (merge, shorten, or remove a section), runs a clause inventory before the edit and waits for a go-ahead. Use before any such edit, not only a new file or a restructure.
 user-invocable: false
 ---
 
@@ -10,7 +10,7 @@ user-invocable: false
    the same file the three review agents use, not a copy. It's the plugin's own standard;
    apply it as given, don't restate it here.
 
-2. **Drafting new content**: pick the form the content's shape calls for *before*
+2. **Drafting or changing content**: pick the form the content's shape calls for *before*
    defaulting to prose — the rubric's §1 (scannable form), §4 (diagram conventions), §6
    (GitHub rendering), and §7 (the proven-doc-elements catalogue) tell you which form fits
    which shape. Apply §3 (terminology and fidelity) when naming entities or fields — check
@@ -28,7 +28,12 @@ user-invocable: false
    repo already uses for specs (`docs/technical/adr/010-spec-first-gherkin-specs.md`'s
    propose-then-wait workflow steps), applied here to doc edits rather than specs.
 
-4. **Where does this content belong?** Read the repo's own `AGENTS.md` and
+4. **After adding or changing a Mermaid diagram**, run `pnpm docs:mermaid` and fix every
+   problem it prints before calling the doc done. Then tell the user which checks still
+   need the rendered page on GitHub, as the rubric's §6 "Local checks are not proof"
+   bullet lists them.
+
+5. **Where does this content belong?** Read the repo's own `AGENTS.md` and
    `docs/README.md` for that — which file/folder a given piece of content goes in (e.g.
    domain vs. technical, PRD vs. concept doc vs. ADR) is a file-location question the repo
    answers, never a quality question the rubric answers.
