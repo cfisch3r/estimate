@@ -22,9 +22,16 @@ root="${CLAUDE_PROJECT_DIR:-$PWD}"
 cd "$root"
 floor=$(node "$scripts/reviewFloor.ts" 2>/dev/null) || { echo '{}'; exit 0; }
 
+# Each category names the files that matched it (the first three, then a count) and the diff
+# checks that fired, so a reader sees why, e.g. "guardrail-weakened ← AGENTS.md".
 message=$(printf '%s' "$floor" | jq -r '
+  def listed: if length > 3 then (.[0:3] | join(", ")) + " (+\(length - 3) more)" else join(", ") end;
+  def why:
+    .name
+    + (if (.files | length) > 0 then " ← " + (.files | listed) else "" end)
+    + (if (.diffChecks | length) > 0 then " (diff check: " + (.diffChecks | join(", ")) + ")" else "" end);
   "Review floor of this pull request: \(.floor) — " +
-  (if (.categories | length) > 0 then ([.categories[].name] | join(", ")) else "no category matched" end) +
+  (if (.categories | length) > 0 then ([.categories[] | why] | join("; ")) else "no category matched" end) +
   ". Ask for /pr-review-guide to get the Review guide."') || { echo '{}'; exit 0; }
 
 printf '{"systemMessage":%s,"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":%s}}' \

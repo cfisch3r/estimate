@@ -80,10 +80,14 @@ Report findings only — no file edits, no patches applied.
 Rank findings most-severe first. For each:
 
 ```
-[High|Medium|Low] <file>:<line> — <one-line summary>
+[High|Medium|Low] [introduced|pre-existing] <file>:<line> — <one-line summary>
   What's wrong: <specifics — which of the 5 categories, and why oxlint/axe-core couldn't catch it>
   Suggested fix: <concrete change, short>
 ```
+
+In diff mode, mark a finding **introduced** when the diff added or changed the
+offending lines, or changed code that makes them wrong now, and **pre-existing**
+otherwise. With `all` or a path, mark every finding **pre-existing**.
 
 End with a one-line count by severity. If nothing is wrong, say so plainly —
 don't invent findings. If `pnpm lint` itself reported errors, name that and
