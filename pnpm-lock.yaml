@@ -90,6 +90,9 @@ importers:
       knip:
         specifier: ^6.37.0
         version: 6.37.0
+      mermaid:
+        specifier: ^12.3.0
+        version: 12.3.0
       oxlint:
         specifier: ^1.75.0
         version: 1.78.0

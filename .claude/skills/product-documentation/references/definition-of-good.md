@@ -128,8 +128,13 @@ angle.
   too close; use a separate lane-relationship diagram instead.
 - **Never a semicolon in a Mermaid sequence-diagram message/note** — the parser ends the
   statement there; use a comma.
-- **Local render is a check, not proof** — different Mermaid build than GitHub's; say
-  plainly when only the local render has been checked.
+- **Break a line only with `<br/>`** (or `<br>`, `<br />`) — Mermaid shows any other
+  form, such as `</br>` or `<br\>`, as literal text.
+- **Local checks are not proof** — the plugin's Mermaid check (`scripts/mermaidCheck.ts`)
+  parses the changed diagrams and flags the semicolon and break-tag gotchas, and a local
+  render uses a different Mermaid build than GitHub's. Clipped labels, dark-mode colors and
+  edges between adjacent lanes stay a look at the rendered page on GitHub; say plainly
+  when only local checks have run.
 
 ## 7. Proven doc elements
 

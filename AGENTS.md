@@ -130,6 +130,7 @@ pnpm deadcode             # knip — unused exports/files/dependencies
 pnpm docs:dev             # the docs site (site/, ADR-012) with live reload, under /estimate/
 pnpm docs:build           # build the docs site; fails on a spec no doc links to, or a broken link
 pnpm docs:preview         # serve the built docs site locally
+pnpm docs:mermaid         # parse every Mermaid block in the changed Markdown files with GitHub's Mermaid major version, and flag the GitHub gotchas (product-documentation plugin); `pnpm docs:mermaid <file>...` for given files
 pnpm metrics              # advisory complexity/size hotspots in the diff (`pnpm metrics all` for src/); never gates
 pnpm review:floor         # minimum review risk of the branch plus working tree from docs/technical/pr-review-catalogue.md (`pnpm review:floor <commit>` for changes since a commit); prints JSON
 pnpm review:guide         # render the Review guide page from the floor, signals and `pr-review-guide:reviewer` answer files (`--floor`, `--signals`, `--agent`; optional `--covers`, `--title`), plus the branch diff, the import edges it adds and removes and the exports it changes, which it reads itself for the changeset map; prints HTML
@@ -156,7 +157,8 @@ come from the main checkout, so a change to one on the branch takes effect only 
 merge (apart from scripts run through `pnpm`).
 
 - **`product-documentation` plugin** — two skills sharing one Definition of Good
-  (`references/definition-of-good.md`, owned entirely by this plugin, never in this file):
+  (`references/definition-of-good.md`, owned entirely by this plugin, never in this file),
+  plus the script behind `pnpm docs:mermaid` (`scripts/mermaidCheck.ts`):
   - **`/product-documentation:review`** — read-only documentation audit fanned out
     across three parallel agents — `product-documentation:consistency-reviewer`
     (accuracy against shipped code, cross-reference integrity, internal consistency —
