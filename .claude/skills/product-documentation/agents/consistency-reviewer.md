@@ -72,7 +72,8 @@ drifting from its own files:
 - A file the diff adds or renames under `.claude/skills/<plugin>/scripts/`, `agents/` or
   `skills/` that the plugin's docs don't mention, or a plugin doc still naming the old
   file. The plugin's docs are its `docs/` folder and `README.md` where it has them, else
-  its `SKILL.md` files and the `AGENTS.md` entry that describes the plugin.
+  its `SKILL.md` files and the `AGENTS.md` entry that describes the plugin. In `all` or
+  path mode, with no diff, check instead that every file under those folders is mentioned.
 - A `pnpm` script in `package.json` that runs a plugin script but isn't in `AGENTS.md`'s
   "Commands" block, or the reverse.
 

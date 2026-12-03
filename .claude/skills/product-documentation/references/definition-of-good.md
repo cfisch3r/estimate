@@ -103,7 +103,8 @@ angle.
   now redundant with a diagram the reader can already see.
 - **Component tables grouped by layer**: one group of rows (or one table) per layer, in
   the diagram's layer order, and each component's «stereotype» (e.g. `«Store»`,
-  `«Port»`) next to its name, so the table reads against the diagram's lanes.
+  `«Port»`) next to its name. In a component diagram the lanes are those layers, so the
+  table reads against the diagram.
 - **"Layer" in prose, "lane" only in a diagram**: a doc's prose and tables name the
   grouping by the project's architecture term (e.g. layer); "lane" names only a Mermaid
   subgraph title.
@@ -154,7 +155,15 @@ matching one of these rows is itself a finding, not only a convention violation.
 | Bold-headline prose list (`**Headline**<br>detail`) | Several short, independent points (goals, NFRs, open questions) | `**Ships Friday**<br>No new scope added after Wednesday.` |
 | Split table (one column per kind of fact) | Items compared across several distinct attributes | See the table immediately below. |
 | Commented YAML info model | An entity with per-field types/constraints worth stating | See the YAML block immediately below. |
-| Diagram matched to shape (flowchart for branching, state diagram for pure navigation, nested composite state for a short repeating sequence, sequence diagram for component interactions) | A branching process, navigation, a repeating state sequence, or messages between components | A login flow (branching → flowchart), a wizard's steps (pure navigation → state diagram), or a save passing UI → store → adapter (sequence diagram) |
+| Diagram matched to shape (see the list below) | Branching, navigation, a repeating state sequence, component messages | A login flow → flowchart |
+
+Diagram matched to shape:
+
+- **Branching process** → flowchart (a login flow).
+- **Pure navigation** → state diagram (a wizard's steps).
+- **Short repeating sequence of one node** → nested composite state.
+- **Messages between components** → sequence diagram (a save passing UI → store →
+  adapter).
 
 Split-table example (one column per kind of fact, not one column mixing several):
 

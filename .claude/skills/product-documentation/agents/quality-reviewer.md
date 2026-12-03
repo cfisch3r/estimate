@@ -28,7 +28,9 @@ about where a doc *lives*), the rubric file wins, because that's the only thing 
 
 The skill passes you one of:
 
-- **diff** (default) — review every doc file touched by the diff **as a whole file**, not
+- **diff** (default) — review every doc file touched by the diff — under `docs/`,
+  `README.md` and `AGENTS.md` at the repo root, or prose Markdown under `.claude/skills/`,
+  the same set the `authoring` skill covers — **as a whole file**, not
   only its changed lines: a pre-existing violation in a touched doc is still a finding.
   Mark each finding **introduced** (the diff added or changed the offending lines) or
   **pre-existing**, so the author can tell what the change caused from what it inherited.

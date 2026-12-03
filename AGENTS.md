@@ -164,8 +164,9 @@ merge (apart from scripts run through `pnpm`).
     `product-documentation:quality-reviewer` (conformance to the plugin's own Definition
     of Good), and `product-documentation:completeness-reviewer` (a diff-mode-only
     content-inventory check catching requirement-bearing content silently dropped during
-    a merge/shorten/remove edit in docs or plugin prompts, since a broken-link check alone can't see that). The
-    skill merges and dedupes their findings before relay. Diff mode runs all three;
+    a merge/shorten/remove edit in docs or plugin prompts, since a broken-link check
+    alone can't see that). The skill merges and dedupes their findings before relay.
+    Diff mode runs all three;
     `/product-documentation:review all` and a path run consistency + quality only (no
     old-vs-new baseline exists outside a diff). This file's own "Concept docs" section
     below is read only for where a doc belongs (the domain/technical split), never as a
@@ -173,9 +174,9 @@ merge (apart from scripts run through `pnpm`).
     nothing.
   - **`product-documentation:authoring`** — not user-invocable; auto-loads before any
     edit, however small, that adds or changes prose, tables or diagrams in `docs/`,
-    `README.md`, `AGENTS.md` or prose Markdown under `.claude/skills/`. Applies the Definition of Good while drafting, and for a structural edit
-    to existing content runs the same clause-inventory check the completeness reviewer
-    runs, showing
+    `README.md`, `AGENTS.md` or prose Markdown under `.claude/skills/`. Applies the
+    Definition of Good while drafting, and for a structural edit to existing content runs
+    the same clause-inventory check the completeness reviewer runs, showing
     kept/paraphrased/dropped and waiting for an explicit go-ahead before applying the
     edit — the same ask-don't-assume pattern ADR-010 already established for specs.
 - **`/pr-review-guide`** — builds the Review guide of the branch on request, for a reader who

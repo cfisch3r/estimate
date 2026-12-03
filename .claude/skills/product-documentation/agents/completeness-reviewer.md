@@ -53,7 +53,8 @@ tuned later.
    whole dropped sections like "Success metrics") is exactly the failure mode this check
    exists to catch — don't stop once you've found one or two obvious candidates. For each
    clause that doesn't appear verbatim in the new text, search the rest of the repo
-   (`docs/`, `src/` comments, `AGENTS.md`) for where it might have landed.
+   (`docs/`, `src/` comments, `AGENTS.md`, and `.claude/skills/` for a plugin prompt) for
+   where it might have landed.
 3. **Watch specifically for a clause whose literal keyword survives but whose claim
    doesn't.** A simple substring/keyword search (e.g. the word "configurable" still
    appearing somewhere in the new tree) is not the same as the requirement surviving —
