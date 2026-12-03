@@ -33,7 +33,9 @@ export interface Problem {
 /** Throws when Mermaid can't parse the source. */
 export type Parse = (source: string) => Promise<unknown>
 
-const OPENING_FENCE = /^( {0,3})(`{3,}|~{3,})\s*mermaid\s*$/
+// Any indent, so a block in a nested list item counts; GitHub takes the info string's first
+// word for the language.
+const OPENING_FENCE = /^( *)(`{3,}|~{3,})\s*mermaid(?:\s.*)?$/
 
 /** The fenced `mermaid` blocks of a Markdown text. An unclosed block runs to the end of the
  * text, as it does in GitHub's renderer. */
@@ -46,7 +48,7 @@ export function mermaidBlocks(markdown: string, file: string): MermaidBlock[] {
     const indent = opening[1]?.length ?? 0
     const fence = opening[2] ?? '```'
     const closing = new RegExp(
-      `^ {0,3}${fence[0] === '`' ? '`' : '~'}{${fence.length},}\\s*$`,
+      `^ *${fence[0] === '`' ? '`' : '~'}{${fence.length},}\\s*$`,
     )
     const start = i + 1
     let end = start
@@ -88,7 +90,7 @@ const SEQUENCE_ARROW = /(<<)?-{1,2}(>>|>|x|\))/
 // Mermaid's own escapes (#59;) and HTML entities (&amp;) end in a semicolon on purpose.
 const ENTITY = /&#?\w+;|#\w+;/g
 // Mermaid breaks a line only at <br>, <br/> or <br /> (any case).
-const BR_LIKE_TAG = /<[^<>]*\bbr\b[^<>]*>/gi
+const BR_LIKE_TAG = /<\s*[/\\]?\s*br\b[^<>]*>/gi
 const LINE_BREAK = /^<br\s*\/?>$/i
 
 /** The §6 gotchas of one block: a semicolon in a sequence-diagram message or note, which
@@ -130,12 +132,17 @@ export function gotchas(block: MermaidBlock): Problem[] {
   return problems
 }
 
+// The front matter Mermaid removes before it parses, as its own regex finds it.
+const FRONT_MATTER = /^-{3}\s*[\n\r](.*?)[\n\r]-{3}\s*[\n\r]+/s
+
 /** The parse error as one line at its file line: Mermaid's first line without its
  * block-relative line number, plus the token it got if it says. An error at the end of the
  * block (Mermaid counts one line past it) is reported at the block's last line. */
 function parseProblem(block: MermaidBlock, error: unknown): Problem {
   const text = error instanceof Error ? error.message : String(error)
-  const lineInBlock = Number(/on line (\d+)/.exec(text)?.[1] ?? 1)
+  // Mermaid counts lines after the front matter it strips, so add the lines it removed.
+  const frontMatter = FRONT_MATTER.exec(block.source)?.[0].split('\n').length ?? 1
+  const lineInBlock = Number(/on line (\d+)/.exec(text)?.[1] ?? 1) + frontMatter - 1
   const lastLine = block.source.split('\n').length
   const got = /got '([^']+)'/.exec(text)?.[1]
   const first = (text.split('\n')[0] ?? '').replace(/ on line \d+/, '').trim()

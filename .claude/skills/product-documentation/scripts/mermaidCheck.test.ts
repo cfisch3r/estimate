@@ -57,6 +57,16 @@ describe('mermaidBlocks', () => {
     ])
   })
 
+  it('finds a block in a nested list item and one with more info-string words', () => {
+    const markdown =
+      '- a\n  - b\n\n    ```mermaid\n    flowchart LR\n    ```\n```mermaid title="x"\npie\n```'
+
+    expect(mermaidBlocks(markdown, 'doc.md')).toEqual([
+      { file: 'doc.md', line: 5, source: 'flowchart LR' },
+      { file: 'doc.md', line: 8, source: 'pie' },
+    ])
+  })
+
   it('runs an unclosed block to the end of the text', () => {
     expect(mermaidBlocks('```mermaid\nflowchart LR\nA --> B', 'doc.md')).toEqual([
       { file: 'doc.md', line: 2, source: 'flowchart LR\nA --> B' },
@@ -126,8 +136,11 @@ describe('gotchas', () => {
     )
   })
 
-  it('does not take a tag that only contains br for one', () => {
-    expect(gotchas(block('flowchart LR\n  A["<abbr>x</abbr>"] --> B'))).toEqual([])
+  it.each([
+    ['a tag that only contains br', 'flowchart LR\n  A["<abbr>x</abbr>"] --> B'],
+    ['an edge labelled br', 'flowchart LR\n  A <-- br --> B'],
+  ])('does not take %s for a break tag', (_name, source) => {
+    expect(gotchas(block(source))).toEqual([])
   })
 })
 
@@ -158,6 +171,14 @@ describe('checkMarkdown with Mermaid', () => {
       expect.objectContaining({ file: 'doc.md', line: 6, rule: 'parse-error' }),
     ])
     expect(problems[0]?.message).toMatch(/^Parse error: got 'EOF'$/)
+  })
+
+  it('counts the front matter Mermaid strips before it parses', async () => {
+    const source = '---\ntitle: T\n---\nflowchart LR\n  A --> B\n  B --> C[\n  C --> D'
+
+    const { problems } = await checkMarkdown(fence(source), 'doc.md', parse)
+
+    expect(problems).toEqual([expect.objectContaining({ line: 8, rule: 'parse-error' })])
   })
 
   it('reports a diagram type Mermaid does not know at the first line', async () => {
