@@ -234,14 +234,14 @@ and `.release-please-manifest.json`:
      `.github/workflows/pr-title-lint.yml` (`amannn/action-semantic-pull-request`) is a
      required status check on `main` that blocks merging a non-conforming PR title.
 
-     > `pull_request_target` workflows (needed here so the check can't be bypassed by a
-     > PR editing its own workflow file) only ever run using the copy of the workflow
-     > already on the **base** branch — so `pr-title-lint.yml` had no effect on the PR
-     > that introduced it, and only became a real gate once it landed on `main`.
-     > Making it a required status check before that would have permanently blocked that
-     > PR (a required check that can never report blocks merging forever), so it was
-     > added to branch protection as a required check right after that PR merged, not
-     > alongside it.
+     > The workflow runs on `pull_request`, so a PR runs the copy of `pr-title-lint.yml`
+     > on its own branch. A PR could weaken the check by editing that file, and the edit
+     > would show in its diff. It used to run on `pull_request_target`, which always runs
+     > the base branch's copy and so can't be bypassed that way. It switched once GitHub
+     > began restricting that trigger on public repositories by default: the trigger now
+     > needs an Actions policy that allows it. Branch protection requires the job by its
+     > name, `Validate PR title (Conventional Commits)`, so keep that name. A required
+     > check that never reports blocks merging for good.
    - **Local commit-msg hook**<br>
      `.githooks/commit-msg`, wired up by `pnpm install`'s `prepare` script via
      `git config core.hooksPath .githooks`, warns — but doesn't block — on individual
