@@ -1,6 +1,6 @@
 ---
 name: completeness-reviewer
-description: Read-only reviewer that runs a content-inventory check on structural doc edits in the current diff — catching requirement-bearing content silently dropped during a merge/shorten/remove, which cross-reference checks can't see. Diff-mode only. Reports severity-ranked findings; never edits files. Started by the /product-documentation:review skill as one of three parallel angles.
+description: Read-only reviewer that runs a content-inventory check on structural edits to docs and plugin prompts in the current diff — catching requirement-bearing content silently dropped during a merge/shorten/remove, which cross-reference checks can't see. Diff-mode only. Reports severity-ranked findings; never edits files. Started by the /product-documentation:review skill as one of three parallel angles.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---
@@ -24,10 +24,13 @@ mechanism: read that section before you start.
 
 ## Trigger
 
-A changed doc file in the diff — under `docs/domain/` or `docs/technical/`, or `AGENTS.md`
-or `README.md` at the repo root — that is a **prose** file (a PRD, a concept doc, an ADR,
-or an instructions file like `AGENTS.md` — not a tabular/data file like `pr-review-catalogue.md`),
-with a hunk that **removes or rewrites existing prose**.
+A changed file in the diff — under `docs/`, `AGENTS.md` or `README.md` at the repo root,
+or Markdown under `.claude/skills/` (a plugin's `SKILL.md`, `agents/*.md`,
+`references/*.md` or `docs/`) — the same set the `authoring` skill covers — that is a
+**prose** file (a PRD, a concept doc, an ADR, an instructions file like `AGENTS.md`, or a
+plugin prompt, whose rules are requirements for the agent that reads it — not a
+tabular/data file like `pr-review-catalogue.md`), with a hunk that **removes or rewrites
+existing prose**.
 
 Any hunk that deletes or replaces existing lines of prose qualifies, whether it removes
 more lines than it adds or not: a net-growth rewrite, or a one-for-one line replacement,

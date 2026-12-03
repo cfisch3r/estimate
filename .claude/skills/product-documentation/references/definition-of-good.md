@@ -37,6 +37,9 @@ angle.
   Mermaid renderers misread the ASCII form as an HTML tag and strip it.
 - **Don't duplicate an edge's meaning in the table next to it.** Say a fact once, in
   whichever form is more precise.
+- **Short table cells.** One fact per cell, about 15 words at most. Longer detail
+  goes in prose below the table, or in its own section the cell links to; a table whose
+  cells read as paragraphs is a prose wall in a grid.
 - **Split a table column doing more than one job** — one column per *kind of fact*,
   rather than mixing layout, differences, and actions into one unreadable column.
 - **Badge/checkmark columns for small repeated categorical values**, instead of
@@ -89,11 +92,21 @@ angle.
 - **Separate structure from behavior**: one structural diagram (components + deps, no
   triggers) plus one flow diagram per distinct trigger/entry point, not cramming both
   into one.
-- **Order/sequencing in a `flowchart`** (not `sequenceDiagram`): numbered edges
+- **The order of a domain process in a `flowchart`**: numbered edges
   (`-->|1|`, `-->|2|`), a short-circuited branch as a dashed
   `classDef skipped fill:transparent,stroke-dasharray:2 2,color:gray` node, not omitted.
+- **Component interactions in a `sequenceDiagram`** (technical concept docs): every
+  component a message passes through is a participant, in layer order from left to
+  right — don't skip the store or adapter between two others. A short-circuited branch
+  is an `alt`/`opt` block, not omitted.
 - **Responsibilities table below the diagram**, never inside the boxes; drop a column
   now redundant with a diagram the reader can already see.
+- **Component tables grouped by layer**: one group of rows (or one table) per layer, in
+  the diagram's layer order, and each component's «stereotype» (e.g. `«Store»`,
+  `«Port»`) next to its name, so the table reads against the diagram's lanes.
+- **"Layer" in prose, "lane" only in a diagram**: a doc's prose and tables name the
+  grouping by the project's architecture term (e.g. layer); "lane" names only a Mermaid
+  subgraph title.
 - **Lanes must be visually distinct**: subgraphs by source directory/concern, UPPERCASE
   title, light tint, matching `classDef`/`class` node coloring, `direction LR` inside
   multi-node lanes; external systems outside all lanes, dashed border.
@@ -141,7 +154,7 @@ matching one of these rows is itself a finding, not only a convention violation.
 | Bold-headline prose list (`**Headline**<br>detail`) | Several short, independent points (goals, NFRs, open questions) | `**Ships Friday**<br>No new scope added after Wednesday.` |
 | Split table (one column per kind of fact) | Items compared across several distinct attributes | See the table immediately below. |
 | Commented YAML info model | An entity with per-field types/constraints worth stating | See the YAML block immediately below. |
-| Diagram matched to shape (flowchart for branching, state diagram for pure navigation, nested composite state for a short repeating sequence) | A branching process, navigation, or a repeating state sequence | A login flow (branching → flowchart) or a wizard's steps (pure navigation → state diagram) |
+| Diagram matched to shape (flowchart for branching, state diagram for pure navigation, nested composite state for a short repeating sequence, sequence diagram for component interactions) | A branching process, navigation, a repeating state sequence, or messages between components | A login flow (branching → flowchart), a wizard's steps (pure navigation → state diagram), or a save passing UI → store → adapter (sequence diagram) |
 
 Split-table example (one column per kind of fact, not one column mixing several):
 

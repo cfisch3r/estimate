@@ -164,16 +164,16 @@ merge (apart from scripts run through `pnpm`).
     `product-documentation:quality-reviewer` (conformance to the plugin's own Definition
     of Good), and `product-documentation:completeness-reviewer` (a diff-mode-only
     content-inventory check catching requirement-bearing content silently dropped during
-    a merge/shorten/remove edit, since a broken-link check alone can't see that). The
+    a merge/shorten/remove edit in docs or plugin prompts, since a broken-link check alone can't see that). The
     skill merges and dedupes their findings before relay. Diff mode runs all three;
     `/product-documentation:review all` and a path run consistency + quality only (no
     old-vs-new baseline exists outside a diff). This file's own "Concept docs" section
     below is read only for where a doc belongs (the domain/technical split), never as a
     source of what makes a doc good. Reports severity-ranked findings and applies
     nothing.
-  - **`product-documentation:authoring`** — not user-invocable; auto-loads before
-    creating or substantially restructuring a file under `docs/`, `README.md`, or
-    `AGENTS.md`. Applies the Definition of Good while drafting, and for a structural edit
+  - **`product-documentation:authoring`** — not user-invocable; auto-loads before any
+    edit, however small, that adds or changes prose, tables or diagrams in `docs/`,
+    `README.md`, `AGENTS.md` or prose Markdown under `.claude/skills/`. Applies the Definition of Good while drafting, and for a structural edit
     to existing content runs the same clause-inventory check the completeness reviewer
     runs, showing
     kept/paraphrased/dropped and waiting for an explicit go-ahead before applying the

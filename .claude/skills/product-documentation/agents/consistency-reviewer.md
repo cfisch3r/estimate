@@ -39,7 +39,8 @@ The skill passes you one of:
      against the checks below, not only its changed lines. Mark each finding
      **introduced** (the diff added or changed the offending lines) or **pre-existing**.
   2. **Docs made stale by code changes** — for each non-doc change in the diff (source
-     modules, `package.json` scripts, config, directory structure), find the docs that
+     modules, a plugin's scripts, agents or skills, `package.json` scripts, config,
+     directory structure), find the docs that
      describe that thing and check they still match. This is the most important part; a
      diff that touches no doc files can still produce findings here.
 - **all** — full audit of every file in `docs/`, plus `README.md` and `AGENTS.md`.
@@ -64,6 +65,16 @@ or consult the GitHub project board — repo files only.
   doesn't.
 - `AGENTS.md` "Project context" list out of sync with `docs/`.
 - ADR/concept-doc referenced by number that doesn't exist.
+
+**Docs vs. implementation of a plugin (Medium)** — a skills-directory plugin's manual
+drifting from its own files:
+
+- A file the diff adds or renames under `.claude/skills/<plugin>/scripts/`, `agents/` or
+  `skills/` that the plugin's docs don't mention, or a plugin doc still naming the old
+  file. The plugin's docs are its `docs/` folder and `README.md` where it has them, else
+  its `SKILL.md` files and the `AGENTS.md` entry that describes the plugin.
+- A `pnpm` script in `package.json` that runs a plugin script but isn't in `AGENTS.md`'s
+  "Commands" block, or the reverse.
 
 **Internal consistency (Medium)**:
 
