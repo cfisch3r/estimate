@@ -1,6 +1,6 @@
 ---
 name: review
-description: Audit the repo's documentation across three angles — consistency (accuracy/cross-reference), quality (the plugin's own Definition of Good), and completeness (dropped content on structural edits, diff mode only) — fanned out to parallel agents and merged before relay. Reviews docs implicated by the current diff by default; `all` for a full audit, or pass a path. Read-only — reports severity-ranked findings, applies nothing.
+description: Audit the repo's documentation across three angles — consistency (docs vs. implementation: accuracy against shipped code and plugin files, and cross-references), quality (the plugin's own Definition of Good), and completeness (dropped content on structural edits, diff mode only) — fanned out to parallel agents and merged before relay. Reviews docs implicated by the current diff by default; `all` for a full audit, or pass a path. Read-only — reports severity-ranked findings, applies nothing.
 argument-hint: "[all | <path>]"
 ---
 
@@ -16,7 +16,7 @@ findings and does not edit docs.
   - Otherwise use `git diff HEAD` (uncommitted working-tree changes).
   - If the diff is empty, tell the user there's nothing to review and stop.
 - **`all`** → **full-audit mode**. The agents review every file in `docs/`, plus
-  `README.md` and `AGENTS.md`.
+  `README.md`, `AGENTS.md` and each plugin under `.claude/skills/`.
 - **anything else** → treat it as a **path** (file or directory). Confirm it exists; the
   agents review only that.
 

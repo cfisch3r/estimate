@@ -161,24 +161,26 @@ merge (apart from scripts run through `pnpm`).
   plus the script behind `pnpm docs:mermaid` (`scripts/mermaidCheck.ts`):
   - **`/product-documentation:review`** — read-only documentation audit fanned out
     across three parallel agents — `product-documentation:consistency-reviewer`
-    (accuracy against shipped code, cross-reference integrity, internal consistency —
-    this is the one angle that reads this repo's own docs/code as ground truth),
+    (accuracy against shipped code, plugin docs against plugin files, cross-reference
+    integrity, internal consistency — this is the one angle that reads this repo's own
+    docs/code as ground truth),
     `product-documentation:quality-reviewer` (conformance to the plugin's own Definition
     of Good), and `product-documentation:completeness-reviewer` (a diff-mode-only
     content-inventory check catching requirement-bearing content silently dropped during
-    a merge/shorten/remove edit, since a broken-link check alone can't see that). The
-    skill merges and dedupes their findings before relay. Diff mode runs all three;
+    a merge/shorten/remove edit in docs or plugin prompts, since a broken-link check
+    alone can't see that). The skill merges and dedupes their findings before relay.
+    Diff mode runs all three;
     `/product-documentation:review all` and a path run consistency + quality only (no
     old-vs-new baseline exists outside a diff). This file's own "Concept docs" section
     below is read only for where a doc belongs (the domain/technical split), never as a
     source of what makes a doc good. Reports severity-ranked findings grouped as in
     scope, pre-existing and ideas, asks where to track the latter two, and applies
     nothing.
-  - **`product-documentation:authoring`** — not user-invocable; auto-loads before
-    creating or substantially restructuring a file under `docs/`, `README.md`, or
-    `AGENTS.md`. Applies the Definition of Good while drafting, and for a structural edit
-    to existing content runs the same clause-inventory check the completeness reviewer
-    runs, showing
+  - **`product-documentation:authoring`** — not user-invocable; auto-loads before any
+    edit, however small, that adds or changes prose, tables or diagrams in `docs/`,
+    `README.md`, `AGENTS.md` or prose Markdown under `.claude/skills/`. Applies the
+    Definition of Good while drafting, and for a structural edit to existing content runs
+    the same clause-inventory check the completeness reviewer runs, showing
     kept/paraphrased/dropped and waiting for an explicit go-ahead before applying the
     edit — the same ask-don't-assume pattern ADR-010 already established for specs.
 - **`/pr-review-guide`** — builds the Review guide of the branch on request, for a reader who
@@ -281,7 +283,7 @@ Repo is solo-maintained (Christian + Claude Code, no other human collaborators).
   - **Accessibility**<br>
     When the PR touches interactive `src/` UI or visual styling/DOM structure (ARIA roles, focus handling, dynamic content, new color-token pairings, or DOM/layout reordering): `/accessibility-review`, covering ARIA pattern appropriateness, focus-order sanity, live-region needs and contrast judgment calls (see ADR-008).
   - **Docs**<br>
-    When the PR touches `docs/`, `README.md`, `AGENTS.md`, or changes module structure / `package.json` scripts: `/product-documentation:review` (defaults to the diff).
+    When the PR touches `docs/`, `README.md`, `AGENTS.md` or files under `.claude/skills/`, or changes module structure / `package.json` scripts: `/product-documentation:review` (defaults to the diff).
 
   Apply confirmed in-scope fixes, code and doc alike, as follow-up commits on the same
   branch; track pre-existing findings and follow-ups where the review's relay asks.
