@@ -158,7 +158,7 @@ rejection that the retry policy keys on:
 | `disconnected` | No active peer, or the link died in flight | Do not retry — escalate to reconnect |
 | `timeout` | Link alive, facilitator did not answer | Retry, at most twice (~500ms / ~1500ms backoff) |
 | `aborted` | We cancelled | Do not retry |
-| *(generic)* | Handler threw, or none registered after Trystero's 500ms buffer | Surface after one attempt |
+| `rejected` | Handler threw, or none registered after Trystero's 500ms buffer | Surface after one attempt |
 
 Total retry budget stays under Trystero's 5-second ICE teardown with margin to spare — three
 800ms attempts plus 500ms/1500ms backoff is 4.4s worst case, not the full 5s — so a retry
@@ -297,3 +297,6 @@ copy that tells a participant to ask the facilitator for a switch that doesn't e
 | Roster only, no acknowledgement | Roster absence carries no cause and no timing, so the kind-driven retry and escalation policy cannot be built on it |
 | Acknowledgement only, no roster | Cannot recover a lost return receipt: the facilitator holds the estimate while the participant is told it failed |
 | Surface every degraded link to every peer | Tells a participant about links they cannot act on and which, under Single owner, no longer affect correctness |
+| Trystero's persistent `userId` instead of our `participantId` | The participant id is a domain value: the reserved facilitator id, the roster and saved session files key on it. Trystero's id would tie that to the transport library, for no gain: both are shared by a browser's tabs. The adapter joins with `identity: 'none'`, so Trystero keeps no identity of its own |
+| Trystero's `makeState` for the session state | Shared state that any peer may write contradicts Single owner, and syncing round state room-wide makes it easy to leak an estimate before reveal. The snapshot pull stays |
+| Trystero's `roles()` for the facilitator role, and `maxUsers` for a room cap | Neither is needed: the facilitator is whoever started the session, and no room cap is required. Roles could later bind the facilitator claim to a verified identity (see the trust boundary in [peer-transport](../concepts/peer-transport.md)) |

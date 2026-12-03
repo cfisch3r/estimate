@@ -193,7 +193,7 @@ flowchart TD
 |---|---|
 | **createJoinSession**<br>«Factory Function» | Implements the network transport port: opens the Trystero room, wires the connection tracker and typed actions, tracks the facilitator's peer, and installs each role's request rules (see [wire actions](peer-transport.md#wire-actions)). |
 | **typed actions**<br>«Module» | Defines the four [wire actions](peer-transport.md#wire-actions) and validates every inbound message before passing it on. |
-| **connection tracker**<br>«Module» | Peer join/leave and join errors → `connecting` / `connected` / `disconnected` plus the peer list. |
+| **connection tracker**<br>«Module» | Peer join/leave and join failures → `connecting` / `connected` / `disconnected` plus the peer list. |
 
 #### Domain layer · `src/domain`
 
@@ -207,7 +207,7 @@ flowchart TD
 
 | Component | Responsibility |
 |---|---|
-| **trystero/nostr**<br>«External Library» | Third-party: the WebRTC peer mesh, with Nostr relays for signaling only. No session data is stored on any relay. |
+| **trystero**<br>«External Library» | Third-party: the WebRTC peer mesh, with Nostr relays for signaling only. No session data is stored on any relay. |
 
 ## Join sequence
 
