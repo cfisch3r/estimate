@@ -208,6 +208,18 @@ describe('a live session, either role', () => {
     expect(fakeRoom.leave).toHaveBeenCalled()
   })
 
+  it('leave() drops a failed leave rather than leaving its rejection unhandled', async () => {
+    const session = joinAsFacilitator('session-abc')
+    const failed = Promise.reject(new Error('teardown failed'))
+    const caught = vi.spyOn(failed, 'catch')
+    fakeRoom.leave.mockReturnValueOnce(failed)
+
+    session.leave()
+
+    expect(caught).toHaveBeenCalledTimes(1)
+    await expect(failed.catch(() => 'dropped')).resolves.toBe('dropped')
+  })
+
   it('sendAnnounce delegates to the underlying announce action', () => {
     const session = joinAsParticipant('session-abc')
 
@@ -560,13 +572,29 @@ describe('createJoinSession', () => {
     expect(session.getConnectionState().status).toBe('disconnected')
   })
 
-  it('records a room error that names no peer without a peer', () => {
+  it('records a room error that is no join failure by its code only, never its text', () => {
     const { events, diagnostics } = fakeDiagnostics()
     createJoinSession({ diagnostics }).asParticipant('session-abc')
 
-    roomFails({ code: 'relay-failed', message: 'relay refused' })
+    roomFails({
+      code: 'relay-failed',
+      message: "WebSocket connection to 'wss://relay.example' failed",
+    })
+    roomFails({ code: 'peer-error', message: 'peer error', peerId: 'abcdefghijklmnop' })
 
-    expect(events).toEqual([{ kind: 'join-error', error: 'relay refused' }])
+    expect(events).toEqual([
+      { kind: 'room-error', code: 'relay-failed' },
+      { kind: 'room-error', code: 'peer-error', peer: 'abcdef' },
+    ])
+  })
+
+  it('records a join failure that names no peer without a peer', () => {
+    const { events, diagnostics } = fakeDiagnostics()
+    createJoinSession({ diagnostics }).asParticipant('session-abc')
+
+    roomFails({ code: 'handshake-failed', message: 'handshake failed' })
+
+    expect(events).toEqual([{ kind: 'join-error', error: 'handshake failed' }])
   })
 
   it('hands Trystero a recording RTCPeerConnection that records into the log', () => {

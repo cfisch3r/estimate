@@ -1,3 +1,4 @@
+import type { RoomErrorCode } from 'trystero'
 import type { ActionRoom } from './actions'
 
 type Unsubscribe = () => void
@@ -27,7 +28,7 @@ export type SignalingRoom = ActionRoom & {
  *  a code for what failed, the error text, and the peer it failed with, if
  *  any. */
 export interface RoomFailure {
-  code: string
+  code: RoomErrorCode
   message: string
   peerId?: string
 }

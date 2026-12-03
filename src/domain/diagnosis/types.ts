@@ -20,7 +20,12 @@ export type DiagnosticEvent =
   | { kind: 'session-start'; sessionCode: string; role: SessionRole }
   | { kind: 'status'; status: LiveConnectionStatus }
   | { kind: 'peer-join' | 'peer-leave'; peer: string }
+  /** A join failure: a room error that marks the session disconnected, with
+   *  the library's text for it. */
   | { kind: 'join-error'; error: string; peer?: string }
+  /** Any other room error, by its code only: the library may build its text
+   *  from an underlying error, such as a relay's address. */
+  | { kind: 'room-error'; code: string; peer?: string }
   | {
       kind: 'rtc-candidates'
       /** Numbers the WebRTC attempts of one tab, in the order they began. */
