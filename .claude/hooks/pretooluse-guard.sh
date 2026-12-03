@@ -32,7 +32,7 @@ case "$file_path" in
   */../*|*/..)
     deny "Blocked: $file_path contains '..'. Use the absolute path."
     ;;
-  "$root"/.git/*|*/node_modules/*|*/.env|*/.env.*)
+  */.git/*|*/.git|*/node_modules/*|*/.env|*/.env.*)
     deny "Blocked: $file_path is not something to edit by hand (.git, .env files, node_modules)."
     ;;
   "$root"/*|"$HOME"/.claude/*|"$HOME"/projects/agiledojo-plugins/*|"$HOME"/obsidian/AgileDojo/0-Inbox/*|/private/tmp/claude-*/*)

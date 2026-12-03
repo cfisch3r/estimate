@@ -13,7 +13,8 @@
 # - skips every check when the working tree (tracked and untracked files) is
 #   exactly the one of the last green run, e.g. on a discussion-only turn;
 # - runs only lint and knip when everything changed since the last green run is
-#   under docs/ or site/, or a Markdown file;
+#   under docs/ or a Markdown file (not site/, which holds code, nor the PR
+#   review catalogue, whose data block tests parse);
 # - writes coverage to its own temporary directory, so two sessions running at
 #   once don't delete each other's coverage/.tmp;
 # - blocks at most once per stop chain (`stop_hook_active`): if the retry still
@@ -84,7 +85,9 @@ if [ -n "$tree" ] && [ -n "$last_green" ]; then
     docs_only=true
     for path in $changed; do
       case "$path" in
-        docs/*|site/*|*.md) ;;
+        # The catalogue's data block is parsed by pnpm review:floor and its tests.
+        docs/technical/pr-review-catalogue.md) docs_only=false; break ;;
+        docs/*|*.md) ;;
         *) docs_only=false; break ;;
       esac
     done
