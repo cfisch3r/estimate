@@ -2,18 +2,36 @@ import { describe, expect, it, vi } from 'vitest'
 import { createTypedActions, MAX_ANNOUNCE_NAME_LENGTH, type ActionRoom } from './actions'
 import { computeCI90, createEstimate } from '../../domain/estimate'
 
+/** A fake message action. `deliver` is the handler the code under test
+ *  subscribed with `onMessage`, so a test calls it as an incoming message. */
 function makeFakeAction() {
-  return {
-    send: vi.fn(),
-    onMessage: null as ((data: unknown, ctx: { peerId: string }) => void) | null,
+  const action = {
+    send: vi.fn((_data: unknown) => Promise.resolve()),
+    deliver: null as ((data: unknown, ctx: { peerId: string }) => void) | null,
+    onMessage: (handler: (data: unknown, ctx: { peerId: string }) => void) => {
+      action.deliver = handler
+      return () => {
+        action.deliver = null
+      }
+    },
   }
+  return action
 }
 
+/** A fake request action. `handle` is the handler the code under test
+ *  subscribed with `onRequest`, so a test calls it as an incoming request. */
 function makeFakeRequestAction() {
-  return {
+  const action = {
     request: vi.fn(),
-    onRequest: null as ((data: unknown, ctx: { peerId: string }) => unknown) | null,
+    handle: null as ((data: unknown, ctx: { peerId: string }) => unknown) | null,
+    onRequest: (handler: (data: unknown, ctx: { peerId: string }) => unknown) => {
+      action.handle = handler
+      return () => {
+        action.handle = null
+      }
+    },
   }
+  return action
 }
 
 function makeFakeRoom() {
@@ -67,8 +85,8 @@ describe('createTypedActions', () => {
     const { room, requestActionsByName } = makeFakeRoom()
     createTypedActions(room)
 
-    expect(requestActionsByName.submitEstimate!.onRequest).toBeNull()
-    expect(requestActionsByName.requestSnapshot!.onRequest).toBeNull()
+    expect(requestActionsByName.submitEstimate!.handle).toBeNull()
+    expect(requestActionsByName.requestSnapshot!.handle).toBeNull()
   })
 
   it('takes a valid incoming estimate, with its item id and round, and acks it', () => {
@@ -77,7 +95,7 @@ describe('createTypedActions', () => {
     const cb = vi.fn()
     actions.takeEstimates(cb)
 
-    const ack = requestActionsByName.submitEstimate!.onRequest?.(
+    const ack = requestActionsByName.submitEstimate!.handle?.(
       {
         itemId: 'item-1',
         round: 2,
@@ -102,7 +120,7 @@ describe('createTypedActions', () => {
     const cb = vi.fn()
     actions.takeEstimates(cb)
 
-    requestActionsByName.submitEstimate!.onRequest?.(
+    requestActionsByName.submitEstimate!.handle?.(
       {
         itemId: 'item-1',
         estimate: { participantId: 'b', best: 1, likely: 2, worst: 3 },
@@ -125,7 +143,7 @@ describe('createTypedActions', () => {
     const cb = vi.fn()
     actions.takeEstimates(cb)
 
-    requestActionsByName.submitEstimate!.onRequest?.(
+    requestActionsByName.submitEstimate!.handle?.(
       { participantId: 'b', best: 1, likely: 2, worst: 3 },
       { peerId: 'peer-1' },
     )
@@ -146,7 +164,7 @@ describe('createTypedActions', () => {
     actions.takeEstimates(cb)
 
     expect(() =>
-      requestActionsByName.submitEstimate!.onRequest?.(
+      requestActionsByName.submitEstimate!.handle?.(
         {
           itemId: 'item-1',
           estimate: { participantId: 'b', best: 9, likely: 2, worst: 3 },
@@ -164,10 +182,10 @@ describe('createTypedActions', () => {
     actions.takeEstimates(cb)
 
     expect(() =>
-      requestActionsByName.submitEstimate!.onRequest?.({}, { peerId: 'peer-1' }),
+      requestActionsByName.submitEstimate!.handle?.({}, { peerId: 'peer-1' }),
     ).toThrow()
     expect(() =>
-      requestActionsByName.submitEstimate!.onRequest?.(
+      requestActionsByName.submitEstimate!.handle?.(
         { itemId: 'x' },
         { peerId: 'peer-1' },
       ),
@@ -182,7 +200,7 @@ describe('createTypedActions', () => {
     actions.takeEstimates(cb)
 
     expect(() =>
-      requestActionsByName.submitEstimate!.onRequest?.(null, { peerId: 'peer-1' }),
+      requestActionsByName.submitEstimate!.handle?.(null, { peerId: 'peer-1' }),
     ).toThrow()
     expect(cb).not.toHaveBeenCalled()
   })
@@ -209,13 +227,38 @@ describe('createTypedActions', () => {
     expect(actionsByName.syncState!.send).toHaveBeenCalledWith(snapshot)
   })
 
+  it('drops a broadcast that fails rather than leaving its rejection unhandled', async () => {
+    const { room, actionsByName } = makeFakeRoom()
+    const actions = createTypedActions(room)
+    const failed = Promise.reject(Object.assign(new Error('left'), { kind: 'aborted' }))
+    const caught = vi.spyOn(failed, 'catch')
+    actionsByName.syncState!.send.mockReturnValueOnce(failed)
+    actionsByName.announce!.send.mockReturnValueOnce(failed)
+
+    actions.sendSyncState({
+      currentItem: null,
+      sessionName: '',
+      unit: 'days',
+      revealed: false,
+      round: 0,
+      roster: [],
+      submissions: [],
+      finalizedItemIds: [],
+      finalResult: null,
+    })
+    actions.sendAnnounce({ participantId: 'p-1', name: 'Sam' })
+
+    expect(caught).toHaveBeenCalledTimes(2)
+    await expect(failed.catch(() => 'dropped')).resolves.toBe('dropped')
+  })
+
   it('filters invalid submissions out of an incoming snapshot before forwarding', () => {
     const { room, actionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
     const cb = vi.fn()
     actions.onSyncState(cb)
 
-    actionsByName.syncState!.onMessage?.(
+    actionsByName.syncState!.deliver?.(
       {
         currentItem: item,
         unit: 'days',
@@ -252,7 +295,7 @@ describe('createTypedActions', () => {
     const cb = vi.fn()
     actions.onSyncState(cb)
 
-    actionsByName.syncState!.onMessage?.(
+    actionsByName.syncState!.deliver?.(
       {
         currentItem: item,
         unit: 'days',
@@ -286,7 +329,7 @@ describe('createTypedActions', () => {
     const cb = vi.fn()
     actions.onSyncState(cb)
 
-    actionsByName.syncState!.onMessage?.(
+    actionsByName.syncState!.deliver?.(
       {
         currentItem: item,
         unit: 'days',
@@ -317,7 +360,7 @@ describe('createTypedActions', () => {
     const cb = vi.fn()
     actions.onSyncState(cb)
 
-    actionsByName.syncState!.onMessage?.(
+    actionsByName.syncState!.deliver?.(
       {
         currentItem: item,
         unit: 'days',
@@ -339,7 +382,7 @@ describe('createTypedActions', () => {
     actions.onSyncState(cb)
     const finalResult = { min: 2, expected: 3, max: 6, ci90: computeCI90(3, 2, 6) }
 
-    actionsByName.syncState!.onMessage?.(
+    actionsByName.syncState!.deliver?.(
       {
         currentItem: item,
         unit: 'days',
@@ -349,7 +392,7 @@ describe('createTypedActions', () => {
       },
       { peerId: 'peer-1' },
     )
-    actionsByName.syncState!.onMessage?.(
+    actionsByName.syncState!.deliver?.(
       { currentItem: item, unit: 'days', submissions: [], finalizedItemIds: [] },
       { peerId: 'peer-2' },
     )
@@ -373,11 +416,11 @@ describe('createTypedActions', () => {
     const cb = vi.fn()
     actions.onSyncState(cb)
 
-    actionsByName.syncState!.onMessage?.(
+    actionsByName.syncState!.deliver?.(
       { currentItem: item, unit: 'days', submissions: [], finalizedItemIds: [] },
       { peerId: 'peer-1' },
     )
-    actionsByName.syncState!.onMessage?.(
+    actionsByName.syncState!.deliver?.(
       {
         currentItem: item,
         unit: 'days',
@@ -400,7 +443,7 @@ describe('createTypedActions', () => {
     actions.onSyncState(cb)
 
     expect(() => {
-      actionsByName.syncState!.onMessage?.(null, { peerId: 'peer-1' })
+      actionsByName.syncState!.deliver?.(null, { peerId: 'peer-1' })
     }).not.toThrow()
     expect(cb).not.toHaveBeenCalled()
   })
@@ -411,7 +454,7 @@ describe('createTypedActions', () => {
     const cb = vi.fn()
     actions.onSyncState(cb)
 
-    actionsByName.syncState!.onMessage?.(
+    actionsByName.syncState!.deliver?.(
       { currentItem: { id: 42 }, submissions: [], finalizedItemIds: 'oops' },
       { peerId: 'peer-1' },
     )
@@ -425,7 +468,7 @@ describe('createTypedActions', () => {
     const cb = vi.fn()
     actions.onSyncState(cb)
 
-    actionsByName.syncState!.onMessage?.(
+    actionsByName.syncState!.deliver?.(
       { currentItem: { id: 'item-1' }, submissions: [], finalizedItemIds: [] },
       { peerId: 'peer-1' },
     )
@@ -439,7 +482,7 @@ describe('createTypedActions', () => {
     const cb = vi.fn()
     actions.onSyncState(cb)
 
-    actionsByName.syncState!.onMessage?.(
+    actionsByName.syncState!.deliver?.(
       { currentItem: null, unit: 'days', submissions: [], finalizedItemIds: [] },
       { peerId: 'peer-1' },
     )
@@ -466,11 +509,11 @@ describe('createTypedActions', () => {
     const cb = vi.fn()
     actions.onSyncState(cb)
 
-    actionsByName.syncState!.onMessage?.(
+    actionsByName.syncState!.deliver?.(
       { currentItem: item, submissions: [], finalizedItemIds: [] },
       { peerId: 'peer-1' },
     )
-    actionsByName.syncState!.onMessage?.(
+    actionsByName.syncState!.deliver?.(
       { currentItem: item, unit: 'fortnights', submissions: [], finalizedItemIds: [] },
       { peerId: 'peer-2' },
     )
@@ -585,7 +628,7 @@ describe('createTypedActions', () => {
     const respond = vi.fn(() => snapshot)
 
     actions.answerSnapshotRequests(respond)
-    const result = requestActionsByName.requestSnapshot!.onRequest?.(null, {
+    const result = requestActionsByName.requestSnapshot!.handle?.(null, {
       peerId: 'peer-1',
     })
 
@@ -599,7 +642,7 @@ describe('createTypedActions', () => {
     actions.refuseSnapshotRequests()
 
     expect(() =>
-      requestActionsByName.requestSnapshot!.onRequest?.(null, { peerId: 'peer-1' }),
+      requestActionsByName.requestSnapshot!.handle?.(null, { peerId: 'peer-1' }),
     ).toThrow('no snapshot to give')
   })
 
@@ -609,7 +652,7 @@ describe('createTypedActions', () => {
     actions.refuseEstimates()
 
     expect(() =>
-      requestActionsByName.submitEstimate!.onRequest?.(
+      requestActionsByName.submitEstimate!.handle?.(
         {
           itemId: 'item-1',
           estimate: { participantId: 'b', best: 1, likely: 2, worst: 3 },
@@ -637,7 +680,7 @@ describe('createTypedActions', () => {
     const cb = vi.fn()
     actions.onAnnounce(cb)
 
-    actionsByName.announce!.onMessage?.(
+    actionsByName.announce!.deliver?.(
       { participantId: 'p-2', name: '  Jordan  ' },
       { peerId: 'peer-2' },
     )
@@ -651,17 +694,17 @@ describe('createTypedActions', () => {
     const cb = vi.fn()
     actions.onAnnounce(cb)
 
-    actionsByName.announce!.onMessage?.(
+    actionsByName.announce!.deliver?.(
       { participantId: 'p-1', name: '   ' },
       { peerId: 'peer-1' },
     )
-    actionsByName.announce!.onMessage?.({ participantId: 'p-1' }, { peerId: 'peer-1' })
-    actionsByName.announce!.onMessage?.({ name: 'Sam' }, { peerId: 'peer-1' })
-    actionsByName.announce!.onMessage?.(
+    actionsByName.announce!.deliver?.({ participantId: 'p-1' }, { peerId: 'peer-1' })
+    actionsByName.announce!.deliver?.({ name: 'Sam' }, { peerId: 'peer-1' })
+    actionsByName.announce!.deliver?.(
       { participantId: '', name: 'Sam' },
       { peerId: 'peer-1' },
     )
-    actionsByName.announce!.onMessage?.(
+    actionsByName.announce!.deliver?.(
       { participantId: '   ', name: 'Sam' },
       { peerId: 'peer-1' },
     )
@@ -675,7 +718,7 @@ describe('createTypedActions', () => {
     const cb = vi.fn()
     actions.onAnnounce(cb)
 
-    actionsByName.announce!.onMessage?.(
+    actionsByName.announce!.deliver?.(
       { participantId: 'p-1', name: 'x'.repeat(5000) },
       { peerId: 'peer-1' },
     )
@@ -693,7 +736,7 @@ describe('createTypedActions', () => {
     actions.onAnnounce(cb)
 
     expect(() => {
-      actionsByName.announce!.onMessage?.(null, { peerId: 'peer-1' })
+      actionsByName.announce!.deliver?.(null, { peerId: 'peer-1' })
     }).not.toThrow()
     expect(cb).not.toHaveBeenCalled()
   })

@@ -34,11 +34,11 @@ export function joinSignalingRoom(
   return joinRoom(
     {
       appId: APP_ID,
+      identity: 'none',
       password: options.password,
       rtcPolyfill: options.rtcPolyfill,
       relayConfig: { urls: [relayUrl] },
     },
     sessionId,
-    { onJoinError: options.onJoinError },
-  ) as unknown as SignalingRoom
+  )
 }

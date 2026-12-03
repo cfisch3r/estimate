@@ -26,13 +26,17 @@ interface EstimateAck {
 type Unsubscribe = () => void
 
 interface MessageAction<T> {
-  send: (data: T, options?: { target?: string }) => void
-  onMessage: ((data: unknown, context: { peerId: string }) => void) | null
+  send: (data: T, options?: { target?: string }) => Promise<void>
+  onMessage(handler: (data: unknown, context: { peerId: string }) => void): Unsubscribe
 }
 
 interface RequestAction<TReq, TRes> {
   request: (data: TReq, options: { target: string; timeoutMs?: number }) => Promise<TRes>
-  onRequest: ((data: TReq, context: { peerId: string }) => TRes | Promise<TRes>) | null
+  /** One handler per action at a time: Trystero refuses a second one while
+   *  the first is subscribed. */
+  onRequest(
+    handler: (data: TReq, context: { peerId: string }) => TRes | Promise<TRes>,
+  ): Unsubscribe
 }
 
 /** The minimal slice of Trystero's Room this module needs, so tests can supply
@@ -52,8 +56,8 @@ export interface TypedActions {
    *  which is what keeps a participant's estimate off every other peer's wire
    *  (ADR-003, "Single owner"). A request, not a fire-and-forget send: resolves
    *  once the facilitator acknowledges receipt, or rejects with a Trystero
-   *  request error (`error.kind`: `timeout` | `disconnected` | `aborted` | a
-   *  generic rejection) that the caller applies the shared kind-driven retry
+   *  request error (its `ActionError`, `error.kind`: `timeout` | `disconnected` |
+   *  `aborted` | `rejected`) that the caller applies the shared kind-driven retry
    *  policy to (ADR-003, "Acknowledged submissions"). */
   sendEstimate(
     itemId: string,
@@ -235,6 +239,14 @@ function parseSnapshot(data: unknown): SessionSnapshot | null {
   }
 }
 
+/** Sends to every peer, best effort: a broadcast that fails (the room was
+ *  left, say) is dropped rather than left as an unhandled rejection. Nothing
+ *  rests on one broadcast arriving: a peer pulls the snapshot itself, and
+ *  everyone announces again on every peer join (ADR-003). */
+function broadcast<T>(action: MessageAction<T>, data: T): void {
+  action.send(data).catch(() => {})
+}
+
 export function createTypedActions(room: ActionRoom): TypedActions {
   const submitEstimateAction = room.makeAction<EstimateMessage, EstimateAck>(
     'submitEstimate',
@@ -250,16 +262,16 @@ export function createTypedActions(room: ActionRoom): TypedActions {
   const syncStateSubscribable = createSubscribable<[SessionSnapshot, string]>()
   const announceSubscribable = createSubscribable<[ParticipantAnnounce, string]>()
 
-  syncStateAction.onMessage = (data, { peerId }) => {
+  syncStateAction.onMessage((data, { peerId }) => {
     const snapshot = parseSnapshot(data)
     if (!snapshot) {
       console.warn('Dropping malformed incoming snapshot')
       return
     }
     syncStateSubscribable.notify(snapshot, peerId)
-  }
+  })
 
-  announceAction.onMessage = (data, { peerId }) => {
+  announceAction.onMessage((data, { peerId }) => {
     if (!isValidAnnounce(data)) {
       console.warn('Dropping malformed incoming announce payload')
       return
@@ -271,7 +283,7 @@ export function createTypedActions(room: ActionRoom): TypedActions {
       },
       peerId,
     )
-  }
+  })
 
   return {
     // 800ms, not 1000ms: worst case is 3 attempts plus 500ms/1500ms backoff
@@ -282,8 +294,8 @@ export function createTypedActions(room: ActionRoom): TypedActions {
       submitEstimateAction
         .request({ itemId, estimate, round }, { target, timeoutMs: 800 })
         .then(() => {}),
-    sendSyncState: (snapshot) => syncStateAction.send(snapshot),
-    sendAnnounce: (announce) => announceAction.send(announce),
+    sendSyncState: (snapshot) => broadcast(syncStateAction, snapshot),
+    sendAnnounce: (announce) => broadcast(announceAction, announce),
     requestSnapshot: (targetPeerId) =>
       requestSnapshotAction
         // Kept in the same budget as sendEstimate, for the same reason.
@@ -297,7 +309,7 @@ export function createTypedActions(room: ActionRoom): TypedActions {
     onSyncState: syncStateSubscribable.subscribe,
     onAnnounce: announceSubscribable.subscribe,
     takeEstimates: (take) => {
-      submitEstimateAction.onRequest = (data, { peerId }) => {
+      submitEstimateAction.onRequest((data, { peerId }) => {
         const { itemId, payload, round } = unwrapEstimateMessage(data)
         const result = parseWireEstimate(payload)
         if (!result.ok) {
@@ -310,20 +322,20 @@ export function createTypedActions(room: ActionRoom): TypedActions {
         }
         take({ itemId, estimate: result.value, peerId, round })
         return { ok: true }
-      }
+      })
     },
     refuseEstimates: () => {
-      submitEstimateAction.onRequest = () => {
+      submitEstimateAction.onRequest(() => {
         throw new Error('This peer takes no estimates')
-      }
+      })
     },
     answerSnapshotRequests: (answer) => {
-      requestSnapshotAction.onRequest = () => answer()
+      requestSnapshotAction.onRequest(() => answer())
     },
     refuseSnapshotRequests: () => {
-      requestSnapshotAction.onRequest = () => {
+      requestSnapshotAction.onRequest(() => {
         throw new Error('This peer has no snapshot to give')
-      }
+      })
     },
   }
 }

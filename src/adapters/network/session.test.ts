@@ -5,26 +5,52 @@ import type { DiagnosticEvent } from '../../domain/diagnosis/types'
 import { createEstimate } from '../../domain/estimate'
 
 const { joinRoomMock, fakeRoom } = vi.hoisted(() => {
-  const actionsByName: Record<
-    string,
-    { send: ReturnType<typeof vi.fn>; onMessage: unknown }
-  > = {}
-  const requestActionsByName: Record<
-    string,
-    { request: ReturnType<typeof vi.fn>; onRequest: unknown }
-  > = {}
+  type Handler = ((...args: never[]) => unknown) | null
+  /** A fake action: `handler` is whatever the code under test subscribed. */
+  const fakeAction = (listener: 'onMessage' | 'onRequest') => {
+    const action = {
+      send: vi.fn(() => Promise.resolve()),
+      request: vi.fn(),
+      handler: null as Handler,
+      [listener]: (handler: Handler) => {
+        action.handler = handler
+        return () => {
+          action.handler = null
+        }
+      },
+    }
+    return action
+  }
+  const actionsByName: Record<string, ReturnType<typeof fakeAction>> = {}
+  const requestActionsByName: Record<string, ReturnType<typeof fakeAction>> = {}
+  /** The room listeners the code under test subscribed, by name. */
+  const listeners: {
+    peerJoin: ((peer: { peerId: string }) => void) | null
+    peerLeave: ((peer: { peerId: string }) => void) | null
+    error: ((failure: { code: string; message: string; peerId?: string }) => void) | null
+  } = { peerJoin: null, peerLeave: null, error: null }
+  const subscribe =
+    <K extends keyof typeof listeners>(name: K) =>
+    (handler: (typeof listeners)[K]) => {
+      listeners[name] = handler
+      return () => {
+        listeners[name] = null
+      }
+    }
   const fakeRoom = {
     makeAction: vi.fn((name: string, config?: { kind: 'request' }) => {
       if (config?.kind === 'request') {
-        requestActionsByName[name] = { request: vi.fn(), onRequest: null }
+        requestActionsByName[name] = fakeAction('onRequest')
         return requestActionsByName[name]
       }
-      actionsByName[name] = { send: vi.fn(), onMessage: null }
+      actionsByName[name] = fakeAction('onMessage')
       return actionsByName[name]
     }),
-    onPeerJoin: null as ((peerId: string) => void) | null,
-    onPeerLeave: null as ((peerId: string) => void) | null,
-    leave: vi.fn(),
+    onPeerJoin: subscribe('peerJoin'),
+    onPeerLeave: subscribe('peerLeave'),
+    onError: subscribe('error'),
+    leave: vi.fn(() => Promise.resolve()),
+    listeners,
     actionsByName,
     requestActionsByName,
   }
@@ -32,31 +58,42 @@ const { joinRoomMock, fakeRoom } = vi.hoisted(() => {
     (
       _config: {
         appId: string
+        identity?: string
         password?: string
         rtcPolyfill?: typeof RTCPeerConnection
       },
       _roomId: string,
-      _callbacks: {
-        onJoinError: (details: {
-          error: string
-          appId: string
-          roomId: string
-          peerId: string
-        }) => void
-      },
     ) => fakeRoom,
   )
   return { joinRoomMock, fakeRoom }
 })
 
-vi.mock('trystero/nostr', () => ({ joinRoom: joinRoomMock }))
+vi.mock('trystero', () => ({ joinRoom: joinRoomMock }))
 
 beforeEach(() => {
   joinRoomMock.mockClear()
   fakeRoom.leave.mockClear()
-  fakeRoom.onPeerJoin = null
-  fakeRoom.onPeerLeave = null
+  fakeRoom.listeners.peerJoin = null
+  fakeRoom.listeners.peerLeave = null
+  fakeRoom.listeners.error = null
 })
+
+/** Trystero reports a peer joining the room. */
+function peerJoins(peerId: string) {
+  fakeRoom.listeners.peerJoin?.({ peerId })
+}
+
+/** Trystero reports a peer leaving the room. */
+function peerLeaves(peerId: string) {
+  fakeRoom.listeners.peerLeave?.({ peerId })
+}
+
+/** Trystero reports a room error. */
+function roomFails(failure: { code: string; message: string; peerId?: string }) {
+  const onError = fakeRoom.listeners.error
+  if (!onError) throw new Error('expected an onError subscription')
+  onError(failure)
+}
 
 const snapshot = {
   currentItem: null,
@@ -72,7 +109,7 @@ const snapshot = {
 
 /** Delivers an inbound message on the fake room's `name` action from `peerId`. */
 function deliver(name: string, data: unknown, peerId: string) {
-  const onMessage = fakeRoom.actionsByName[name]!.onMessage as (
+  const onMessage = fakeRoom.actionsByName[name]!.handler as (
     data: unknown,
     context: { peerId: string },
   ) => void
@@ -81,7 +118,7 @@ function deliver(name: string, data: unknown, peerId: string) {
 
 /** Answers an inbound request on the fake room's `name` action from `peerId`. */
 function answer(name: string, data: unknown, peerId: string) {
-  const onRequest = fakeRoom.requestActionsByName[name]!.onRequest as (
+  const onRequest = fakeRoom.requestActionsByName[name]!.handler as (
     data: unknown,
     context: { peerId: string },
   ) => unknown
@@ -97,7 +134,6 @@ describe('a live session, either role', () => {
     expect(joinRoomMock).toHaveBeenCalledWith(
       expect.objectContaining({ appId: expect.any(String) }),
       'session-abc',
-      expect.anything(),
     )
   })
 
@@ -107,14 +143,13 @@ describe('a live session, either role', () => {
     expect(joinRoomMock).toHaveBeenCalledWith(
       expect.objectContaining({ password: 'shh' }),
       'session-abc',
-      expect.anything(),
     )
   })
 
   it('reflects a peer join in getConnectionState', () => {
     const session = joinAsParticipant('session-abc')
 
-    fakeRoom.onPeerJoin?.('peer-1')
+    peerJoins('peer-1')
 
     expect(session.getConnectionState()).toEqual({
       status: 'connected',
@@ -124,29 +159,46 @@ describe('a live session, either role', () => {
 
   it('notifies onPeerLeave subscribers when a peer leaves', () => {
     const session = joinAsFacilitator('session-abc')
-    fakeRoom.onPeerJoin?.('peer-1')
+    peerJoins('peer-1')
     const cb = vi.fn()
     session.onPeerLeave(cb)
 
-    fakeRoom.onPeerLeave?.('peer-1')
+    peerLeaves('peer-1')
 
     expect(cb).toHaveBeenCalledWith('peer-1')
   })
 
-  it('marks the connection disconnected on a join error', () => {
-    const session = joinAsParticipant('session-abc')
-    const onJoinError = joinRoomMock.mock.calls[0]?.[2].onJoinError
-    if (!onJoinError) throw new Error('expected onJoinError callback')
+  it('keeps no Trystero identity of its own: the participant id is ours', () => {
+    joinAsParticipant('session-abc')
 
-    onJoinError({
-      error: 'incorrect password',
-      appId: 'estimate-app-v1',
-      roomId: 'session-abc',
-      peerId: 'peer-1',
-    })
-
-    expect(session.getConnectionState().status).toBe('disconnected')
+    expect(joinRoomMock).toHaveBeenCalledWith(
+      expect.objectContaining({ identity: 'none' }),
+      'session-abc',
+    )
   })
+
+  it.each(['peer-connect-failed', 'decrypt-failed', 'handshake-failed'])(
+    'marks the connection disconnected on a %s room error, as 0.26 did on a join error',
+    (code) => {
+      const session = joinAsParticipant('session-abc')
+
+      roomFails({ code, message: 'it failed', peerId: 'peer-1' })
+
+      expect(session.getConnectionState().status).toBe('disconnected')
+    },
+  )
+
+  it.each(['relay-failed', 'peer-error', 'identity-failed', 'room-full', 'banned'])(
+    'leaves the connection status alone on a %s room error',
+    (code) => {
+      const session = joinAsParticipant('session-abc')
+      peerJoins('peer-1')
+
+      roomFails({ code, message: 'it failed' })
+
+      expect(session.getConnectionState().status).toBe('connected')
+    },
+  )
 
   it('leave() tears down the underlying room', () => {
     const session = joinAsFacilitator('session-abc')
@@ -247,7 +299,7 @@ describe('the facilitator session', () => {
 describe('the participant session', () => {
   it('has no facilitator until the facilitator announces itself', () => {
     const session = joinAsParticipant('session-abc')
-    fakeRoom.onPeerJoin?.('peer-f')
+    peerJoins('peer-f')
 
     expect(session.hasFacilitator()).toBe(false)
     deliver('announce', facilitatorAnnounce, 'peer-f')
@@ -306,11 +358,11 @@ describe('the participant session', () => {
     const snapshots = vi.fn()
     const changes = vi.fn()
     session.onFacilitatorSnapshot(snapshots)
-    fakeRoom.onPeerJoin?.('peer-f')
+    peerJoins('peer-f')
     deliver('announce', facilitatorAnnounce, 'peer-f')
     session.onFacilitatorChange(changes)
 
-    fakeRoom.onPeerLeave?.('peer-f')
+    peerLeaves('peer-f')
     deliver('syncState', snapshot, 'peer-f')
 
     expect(session.hasFacilitator()).toBe(false)
@@ -321,11 +373,11 @@ describe('the participant session', () => {
 
   it('keeps the facilitator when another peer leaves', () => {
     const session = joinAsParticipant('session-abc')
-    fakeRoom.onPeerJoin?.('peer-f')
-    fakeRoom.onPeerJoin?.('peer-x')
+    peerJoins('peer-f')
+    peerJoins('peer-x')
     deliver('announce', facilitatorAnnounce, 'peer-f')
 
-    fakeRoom.onPeerLeave?.('peer-x')
+    peerLeaves('peer-x')
 
     expect(session.hasFacilitator()).toBe(true)
   })
@@ -335,8 +387,8 @@ describe('the participant session', () => {
     const snapshots = vi.fn()
     const changes = vi.fn()
     session.onFacilitatorSnapshot(snapshots)
-    fakeRoom.onPeerJoin?.('peer-f')
-    fakeRoom.onPeerJoin?.('peer-x')
+    peerJoins('peer-f')
+    peerJoins('peer-x')
     deliver('announce', facilitatorAnnounce, 'peer-f')
     session.onFacilitatorChange(changes)
 
@@ -354,14 +406,14 @@ describe('the participant session', () => {
     const snapshots = vi.fn()
     const changes = vi.fn()
     session.onFacilitatorSnapshot(snapshots)
-    fakeRoom.onPeerJoin?.('peer-f')
+    peerJoins('peer-f')
     deliver('announce', facilitatorAnnounce, 'peer-f')
     session.onFacilitatorChange(changes)
 
     // The reloaded tab announces before the old connection is reported gone.
-    fakeRoom.onPeerJoin?.('peer-f2')
+    peerJoins('peer-f2')
     deliver('announce', facilitatorAnnounce, 'peer-f2')
-    fakeRoom.onPeerLeave?.('peer-f')
+    peerLeaves('peer-f')
     deliver('syncState', snapshot, 'peer-f')
     deliver('syncState', { ...snapshot, round: 1 }, 'peer-f2')
 
@@ -403,11 +455,11 @@ describe('the participant session', () => {
     if (!estimate.ok) throw new Error('test fixture invalid')
     fakeRoom.requestActionsByName.submitEstimate!.request.mockResolvedValue({ ok: true })
     fakeRoom.requestActionsByName.requestSnapshot!.request.mockResolvedValue(snapshot)
-    fakeRoom.onPeerJoin?.('peer-f')
+    peerJoins('peer-f')
     deliver('announce', facilitatorAnnounce, 'peer-f')
 
     deliver('announce', facilitatorAnnounce, 'peer-f2')
-    fakeRoom.onPeerLeave?.('peer-f')
+    peerLeaves('peer-f')
     await session.sendEstimate('item-1', estimate.value, 0)
     await session.requestSnapshot()
 
@@ -479,8 +531,8 @@ describe('createJoinSession', () => {
     const { events, diagnostics } = fakeDiagnostics()
     createJoinSession({ diagnostics }).asParticipant('session-abc')
 
-    fakeRoom.onPeerJoin?.('abcdefghijklmnop')
-    fakeRoom.onPeerLeave?.('abcdefghijklmnop')
+    peerJoins('abcdefghijklmnop')
+    peerLeaves('abcdefghijklmnop')
 
     expect(events).toEqual([
       { kind: 'peer-join', peer: 'abcdef' },
@@ -488,16 +540,13 @@ describe('createJoinSession', () => {
     ])
   })
 
-  it("records Trystero's join error with the peer id shortened, and still disconnects", () => {
+  it("records Trystero's room error with the peer id shortened, and still disconnects", () => {
     const { events, diagnostics } = fakeDiagnostics()
     const session = createJoinSession({ diagnostics }).asParticipant('session-abc')
-    const onJoinError = joinRoomMock.mock.calls[0]?.[2].onJoinError
-    if (!onJoinError) throw new Error('expected onJoinError callback')
 
-    onJoinError({
-      error: 'incorrect password for overlapping room (abcdefghijklmnop)',
-      appId: 'estimate-app-v1',
-      roomId: 'session-abc',
+    roomFails({
+      code: 'decrypt-failed',
+      message: 'incorrect password for overlapping room (abcdefghijklmnop)',
       peerId: 'abcdefghijklmnop',
     })
 
@@ -511,18 +560,11 @@ describe('createJoinSession', () => {
     expect(session.getConnectionState().status).toBe('disconnected')
   })
 
-  it('records a join error that names no peer without one', () => {
+  it('records a room error that names no peer without a peer', () => {
     const { events, diagnostics } = fakeDiagnostics()
     createJoinSession({ diagnostics }).asParticipant('session-abc')
-    const onJoinError = joinRoomMock.mock.calls[0]?.[2].onJoinError
-    if (!onJoinError) throw new Error('expected onJoinError callback')
 
-    onJoinError({
-      error: 'relay refused',
-      appId: 'estimate-app-v1',
-      roomId: 'session-abc',
-      peerId: '',
-    })
+    roomFails({ code: 'relay-failed', message: 'relay refused' })
 
     expect(events).toEqual([{ kind: 'join-error', error: 'relay refused' }])
   })
@@ -545,8 +587,8 @@ describe('createJoinSession', () => {
     const { events, diagnostics } = fakeDiagnostics()
     createJoinSession({ diagnostics }).asParticipant('session-abc')
 
-    fakeRoom.onPeerJoin?.('abcdefghijklmnop')
-    fakeRoom.onPeerJoin?.('abcdefghijklmnop')
+    peerJoins('abcdefghijklmnop')
+    peerJoins('abcdefghijklmnop')
 
     expect(events).toEqual([{ kind: 'peer-join', peer: 'abcdef' }])
   })
