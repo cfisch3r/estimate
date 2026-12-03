@@ -1,6 +1,7 @@
 #!/bin/sh
 # PreToolUse hard block (deterministic, outside model judgment): deny Edit/Write
-# outside the repo, and any edit to nocturne.css — a verbatim,
+# outside the repo (apart from ~/.claude, the agiledojo-plugins marketplace, the
+# Obsidian inbox and the Claude scratchpad), and any edit to nocturne.css — a verbatim,
 # unmodified port of the Nocturne design system (see AGENTS.md). Everything else
 # (lint, size/complexity rules, architecture boundaries) is enforced by scanners,
 # not here — see docs/technical/adr/004-feature-sliced-design-architecture.md and
@@ -31,11 +32,11 @@ case "$file_path" in
   */../*|*/..)
     deny "Blocked: $file_path contains '..'. Use the absolute path."
     ;;
-  "$root"/.git/*|*/node_modules/*|*/.env|*/.env.*)
+  */.git/*|*/.git|*/node_modules/*|*/.env|*/.env.*)
     deny "Blocked: $file_path is not something to edit by hand (.git, .env files, node_modules)."
     ;;
-  "$root"/*|"$HOME"/.claude/*|"$HOME"/obsidian/AgileDojo/0-Inbox/*|/private/tmp/claude-*/*)
+  "$root"/*|"$HOME"/.claude/*|"$HOME"/projects/agiledojo-plugins/*|"$HOME"/obsidian/AgileDojo/0-Inbox/*|/private/tmp/claude-*/*)
     echo '{}'; exit 0 ;;
 esac
 
-deny "Blocked: writes are limited to this repo, ~/.claude, the Obsidian inbox and the Claude scratchpad (see .claude/hooks/pretooluse-guard.sh)."
+deny "Blocked: $file_path is outside the allowed write locations: $root, $HOME/.claude, $HOME/projects/agiledojo-plugins, $HOME/obsidian/AgileDojo/0-Inbox and the Claude scratchpad under /private/tmp/claude-$(id -u)/ (see .claude/hooks/pretooluse-guard.sh)."

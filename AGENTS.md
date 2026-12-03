@@ -192,13 +192,26 @@ merge (apart from scripts run through `pnpm`).
   focus-order sanity, live-region needs, contrast judgment calls outside the e2e scan's
   scope (see ADR-008). Defaults to the current diff; `/accessibility-review all` for a
   full audit, or pass a path.
-- **Hooks** (`.claude/settings.json` + `.claude/hooks/`) — a `PreToolUse` Bash block on Claude/Anthropic
-  attribution trailers in commit messages and PR bodies; a `PreToolUse` hard block on
-  writes outside the repo (apart from `~/.claude`, the Obsidian inbox and the Claude scratchpad), paths containing `..`, edits under `.git`, `node_modules` and `.env` files, and edits to `nocturne.css`; a `PostToolUse` per-file
-  `oxlint` check (surfaces output, never blocks); a `Stop` hook running `pnpm lint`
-  (including the `jsx-a11y` plugin)/typecheck/`pnpm arch`/`pnpm deadcode`/
-  `pnpm test:coverage` once per turn. A spec written before its implementation carries
-  `@fail` (ADR-010), so the hook stays green while it waits.
+- **Hooks** (`.claude/settings.json` + `.claude/hooks/`):
+  - **Attribution block**<br>
+    A `PreToolUse` Bash block on Claude/Anthropic attribution trailers in commit messages
+    and PR bodies.
+  - **Write guard**<br>
+    A `PreToolUse` hard block on writes outside the repo (apart from `~/.claude`, the
+    `agiledojo-plugins` marketplace, the Obsidian inbox and the Claude scratchpad), on
+    paths containing `..`, on edits under any `.git`, `node_modules` and `.env` files, and
+    on edits to `nocturne.css`.
+  - **Per-file lint**<br>
+    A `PostToolUse` `oxlint` check of each edited file: surfaces output, never blocks.
+  - **Stop checks**<br>
+    A `Stop` hook running `pnpm lint` (including the `jsx-a11y` plugin), typecheck,
+    `pnpm arch`, `pnpm arch:specs`, `pnpm deadcode` and `pnpm test:coverage` at the end of
+    a turn. It skips every check when the working tree is the one of its last green run,
+    and runs only `pnpm lint` and `pnpm deadcode` when nothing but `docs/` or Markdown
+    changed since then (the PR review catalogue excepted). It blocks at most once per
+    stop: a retry that still fails is reported to the Developer instead. A spec written
+    before its implementation carries `@fail` (ADR-010), so the hook stays green while it
+    waits.
 
 Architecture review and code placement come from the **`react-webapp-architecture` plugin**
 (personal marketplace `agiledojo-plugins`, installed with `--scope local`; `.worktreeinclude`
