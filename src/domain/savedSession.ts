@@ -4,7 +4,7 @@ import {
   isEstimationUnit,
 } from './estimate'
 import type { AggregateResult, AggregateValues, EstimationUnit, Result } from './estimate'
-import type { Item } from './types'
+import type { Item, SessionRole } from './types'
 
 /** An item as a saved session keeps it: everything but a running round. */
 export type SavedItem = Pick<Item, 'id' | 'title' | 'description' | 'notes'> & {
@@ -187,4 +187,12 @@ export function hasUnsavedChanges(
       return other !== undefined && sameItem(item, other)
     })
   )
+}
+
+/** Whether this role holds the session's item list, and so has a session it
+ *  can save and could lose: the facilitator in a live session, and the single
+ *  user. A participant only mirrors the facilitator's broadcast round, so it
+ *  never has anything to save. */
+export function holdsItemList(role: SessionRole): boolean {
+  return role === 'facilitator'
 }

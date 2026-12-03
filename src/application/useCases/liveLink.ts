@@ -1,4 +1,4 @@
-import { announcementFor } from '../../domain/connection'
+import { participantAnnounceFor } from '../../domain/connection'
 import type { DiagnosticEvent } from '../../domain/diagnosis/types'
 import type {
   ConnectionStatus,
@@ -84,7 +84,7 @@ export function createLiveLink(deps: {
   // its own `participantId -> display name` on open and again whenever a peer
   // joins, letting reveal rows show real names instead of "Teammate N".
   function announceSelf(session: LiveSession) {
-    const announcement = announcementFor(useConnectionStore.getState())
+    const announcement = participantAnnounceFor(useConnectionStore.getState())
     if (announcement) session.sendAnnounce(announcement)
   }
 

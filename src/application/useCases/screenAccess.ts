@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
-import { screenAccessFor } from '../../domain/connection'
-import type { GuardedScreen } from '../../domain/connection'
+import { screenAccessFor } from '../../domain/screenAccess'
+import type { GuardedScreen } from '../../domain/screenAccess'
 import { useConnectionStore, useSessionStore } from '../stores'
 
 /** Where a visitor of `screen` belongs right now (`screenAccessFor` over the

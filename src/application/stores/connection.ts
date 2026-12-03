@@ -32,10 +32,15 @@ export interface ConnectionStore {
   /** Facilitator: forget a departed peer's display name once its connection drops. */
   removeParticipant: (participantId: string) => void
   startCollaborative: (sessionCode: string) => void
-  /** Returns whether the join actually proceeded, so a caller composing this
-   *  with another store's reset (e.g. `useJoinLiveSession` clearing the round
-   *  view) doesn't do so on a no-op call. */
-  joinLiveSession: (sessionCode: string, name: string, participantId: string) => boolean
+  /** Returns the session code the join accepted (normalised), or `null` when
+   *  the join did not proceed, so a caller composing this with another store's
+   *  reset (e.g. `useJoinLiveSession` clearing the round view) doesn't do so on
+   *  a no-op call, and opens the link with the code the store holds. */
+  joinLiveSession: (
+    sessionCode: string,
+    name: string,
+    participantId: string,
+  ) => string | null
   leaveLiveSession: () => void
 }
 
@@ -87,9 +92,9 @@ export const useConnectionStore = create<ConnectionStore>((set) => ({
 
   joinLiveSession: (sessionCode, name, participantId) => {
     const entry = participantJoin(sessionCode, name, participantId)
-    if (entry === null) return false
+    if (entry === null) return null
     set(entry)
-    return true
+    return entry.sessionId
   },
 
   leaveLiveSession: () => {

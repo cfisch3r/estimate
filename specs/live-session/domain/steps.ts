@@ -4,12 +4,10 @@ import type { DataTable, QuickPickleWorld } from 'quickpickle'
 import {
   deriveConnectionStatus,
   facilitatorStart,
-  holdsItemList,
-  leaveConfirmation,
   participantJoin,
   withConnectionStatus,
 } from '../../../src/domain/connection'
-import type { ConnectionEntry, LeaveConfirmation } from '../../../src/domain/connection'
+import type { ConnectionEntry } from '../../../src/domain/connection'
 import { deliveryStateFor } from '../../../src/domain/delivery'
 import { aggregateEstimates } from '../../../src/domain/estimate'
 import type { ActionResult, Estimate, EstimationUnit } from '../../../src/domain/estimate'
@@ -27,6 +25,9 @@ import { participantLabels } from '../../../src/domain/participantLabel'
 import { FACILITATOR_PARTICIPANT_ID } from '../../../src/domain/participantId'
 import { needsResend } from '../../../src/domain/resend'
 import { shouldPruneDeparted } from '../../../src/domain/roster'
+import { holdsItemList } from '../../../src/domain/savedSession'
+import { leaveConfirmation } from '../../../src/domain/leaving'
+import type { LeaveConfirmation } from '../../../src/domain/leaving'
 import {
   acceptRemoteEstimate,
   adoptSnapshot,
@@ -1094,6 +1095,11 @@ Given(
   (world: QuickPickleWorld, mode: string, peers: number) => {
     const state = data(world)
     state.mode = modeOf(mode)
+    // A Manual session never opens a link, so it can't have teammates: the
+    // leave rule reads only the peer count and relies on that.
+    if (state.mode === 'manual' && peers > 0) {
+      throw new Error('A Manual session has no teammates; use a Live session')
+    }
     state.peers = peers
   },
 )
@@ -1108,11 +1114,7 @@ Given('the session has unsaved changes', (world: QuickPickleWorld) => {
 
 When('the facilitator leaves the Workspace', (world: QuickPickleWorld) => {
   const state = data(world)
-  state.leaving = leaveConfirmation(
-    required(state, 'mode'),
-    required(state, 'peers'),
-    state.unsaved ?? false,
-  )
+  state.leaving = leaveConfirmation(required(state, 'peers'), state.unsaved ?? false)
 })
 
 const LEAVING: Record<string, LeaveConfirmation> = {

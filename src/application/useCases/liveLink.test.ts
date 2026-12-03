@@ -95,6 +95,21 @@ describe('the live link', () => {
     })
   })
 
+  // The leave confirmation reads only the peer count, so after leaving no late
+  // link event may raise it again (src/domain/leaving.ts).
+  it('keeps the peer count at 0 when a link event arrives after leaving', () => {
+    setSessionState({ mode: 'live', role: 'participant' })
+    participant.open('K7F9Q2')
+    emitState({ status: 'connected', peerIds: ['p1', 'p2'] })
+    link.leave()
+
+    emitState({ status: 'connected', peerIds: ['p1', 'p2', 'p3'] })
+    setFacilitator(true)
+
+    expect(useConnectionStore.getState().peerCount).toBe(0)
+    expect(useConnectionStore.getState().connectionStatus).toBe('idle')
+  })
+
   it('stops dispatching store updates after disconnect', async () => {
     setSessionState({ mode: 'live', role: 'participant' })
     participant.open('K7F9Q2')

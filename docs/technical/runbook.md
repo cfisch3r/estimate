@@ -33,6 +33,7 @@ flowchart TB
     Gates["lint, arch, arch-specs, format, typecheck,<br/>test, build, deadcode, e2e, docs-site<br/>[Quality Gate: 10 parallel GitHub Actions Jobs]"]
     Passed["ci-passed<br/>[Merge Gate: GitHub Actions Job]"]
     CodeQL["codeql<br/>[Security Scan: GitHub Actions Job]"]
+  TitleLint["Validate PR title<br/>[Merge Gate: GitHub Actions Job]"]
     Gates --> Passed
   end
 
@@ -48,7 +49,7 @@ flowchart TB
   classDef ci fill:#DDD6FE,stroke:#7C3AED,color:#2E1065
   classDef external fill:#E5E7EB,stroke:#6B7280,color:#111827,stroke-dasharray: 4 3
   class Orch,BuildJob,TriggerJob,DeployWf deploy
-  class Gates,Passed,CodeQL ci
+  class Gates,Passed,CodeQL,TitleLint ci
   style DEPLOY fill:#EFF6FF,stroke:#2563EB,stroke-width:2px,color:#14171f
   style CIL fill:#F5F3FF,stroke:#7C3AED,stroke-width:2px,color:#14171f
 ```
@@ -59,7 +60,7 @@ flowchart TB
 | build (job) | `pnpm build` (`tsc -b && vite build`); uploads `dist/` to IONOS keyed by commit SHA | Defined in `estimate-build.yaml`. Output dir `dist` is Vite's default — the IONOS setup form was originally pre-filled with `public` (source assets, not build output) and had to be corrected |
 | trigger deployment (job) | Dispatches the deployment through the IONOS API once `build` has finished | Part of Orchestration |
 | Deploy to IONOS | rsyncs `dist/` to the IONOS webspace over SSH, flips it live | IONOS-generated; its `push` trigger only exists so GitHub registers the file — the job itself is gated `if: github.event_name == 'workflow_dispatch'` |
-| CI (`lint`/`arch`/`arch-specs`/`format`/`typecheck`/`test`/`build`/`deadcode`/`e2e`/`docs-site`, `ci-passed`, `codeql`) | Quality gates + security scan; `ci-passed` is the required status check | Independent of the deploy pipeline — does not gate it; a push where `ci-passed` fails still deploys |
+| CI (`lint`/`arch`/`arch-specs`/`format`/`typecheck`/`test`/`build`/`deadcode`/`e2e`/`docs-site`, `ci-passed`, `codeql`) | Quality gates + security scan; `ci-passed` is a required status check, next to the PR title lint (see [How releases are cut](#how-releases-are-cut)) | Independent of the deploy pipeline — does not gate it; a push where `ci-passed` fails still deploys |
 
 Orchestration and Deploy to IONOS carry a "please do not edit" header — re-run the IONOS
 setup flow to regenerate them if the project configuration changes. `estimate-build.yaml`
@@ -84,8 +85,10 @@ flowchart TB
 
   PR -.->|1| Gates
   PR -.->|1| CodeQL
+  PR -.->|1| TitleLint
   Gates -->|2| Passed
   Passed -.->|"3: required status check"| MergeButton
+  TitleLint -.->|"2: required status check"| MergeButton
   CodeQL -.->|"alert only,<br/>never gates"| PR
 
   classDef deploy fill:#BFDBFE,stroke:#2563EB,color:#0B2545
@@ -201,8 +204,8 @@ deploy job fails, and the build check is unaffected.
 | `RELEASE_PLEASE_TOKEN` | A classic PAT (repo scope) used by `release-please-action` instead of the default `GITHUB_TOKEN` | The Developer, by hand | The PAT expires or is revoked |
 
 `RELEASE_PLEASE_TOKEN` is needed because PRs opened with the default `GITHUB_TOKEN` don't
-trigger other workflows, so `ci.yml`'s required `ci-passed` check would never post on
-release-please's own release PR — and since `main`'s branch protection has
+trigger other workflows, so neither `ci.yml`'s `ci-passed` nor the PR title lint, both
+required status checks, would ever post on release-please's own release PR — and since `main`'s branch protection has
 `enforce_admins` on, that PR would be permanently unmergeable without a PAT. Generate a
 classic PAT with `repo` scope and add it as this secret before relying on
 release-please's release PRs.
@@ -234,14 +237,18 @@ and `.release-please-manifest.json`:
      `.github/workflows/pr-title-lint.yml` (`amannn/action-semantic-pull-request`) is a
      required status check on `main` that blocks merging a non-conforming PR title.
 
-     > `pull_request_target` workflows (needed here so the check can't be bypassed by a
-     > PR editing its own workflow file) only ever run using the copy of the workflow
-     > already on the **base** branch — so `pr-title-lint.yml` had no effect on the PR
-     > that introduced it, and only became a real gate once it landed on `main`.
-     > Making it a required status check before that would have permanently blocked that
-     > PR (a required check that can never report blocks merging forever), so it was
-     > added to branch protection as a required check right after that PR merged, not
-     > alongside it.
+     - **Runs the PR's own copy**<br>
+       The workflow runs on `pull_request`, so a PR runs the copy of `pr-title-lint.yml`
+       on its own branch. A PR could weaken the check by editing that file, and the edit
+       would show in its diff.
+     - **Why not `pull_request_target`**<br>
+       That trigger always runs the base branch's copy, so a PR can't bypass the check
+       that way. GitHub now restricts it on public repositories by default, and it needs
+       an Actions policy that allows it.
+     - **Keep the job name**<br>
+       Branch protection requires the job by its name, `Validate PR title (Conventional
+       Commits)`. Renamed, the required status check never reports, and every PR is
+       blocked for good.
    - **Local commit-msg hook**<br>
      `.githooks/commit-msg`, wired up by `pnpm install`'s `prepare` script via
      `git config core.hooksPath .githooks`, warns — but doesn't block — on individual
@@ -306,7 +313,8 @@ The mode-select screen's "Preview build" tag shows the running version
 
 ## Troubleshooting
 
-- **Build fails in Actions but not locally:** `pnpm test`/`pnpm lint`/`pnpm
+- **Build fails in Actions but not locally**<br>
+  `pnpm test`/`pnpm lint`/`pnpm
   format:check` never run `tsc -b`, so a real type error can slip past all of them.
   Run `pnpm typecheck` locally (cheaper than a full build) if you've touched types —
   the `CI` workflow's `typecheck` job also catches this on every PR, separately from
@@ -332,7 +340,8 @@ The mode-select screen's "Preview build" tag shows the running version
   - **Afterwards**<br>
     Later pushes deploy on their own. The held `push` runs need no approval, and from
     then on the `push` runs end `skipped` as usual (see [Pipeline](#pipeline)).
-- **Root URL 404s or serves stale content:** check the **Orchestration** run's `build`
+- **Root URL 404s or serves stale content**<br>
+  Check the **Orchestration** run's `build`
   job output directory is still `dist`; check the **Deploy to IONOS** run's rsync step
   for errors.
 - **"Deploy Now: Build estimate" failure email, but the checks on GitHub show green:**

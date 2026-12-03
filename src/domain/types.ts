@@ -100,10 +100,10 @@ export type SessionMode = 'manual' | 'live'
 
 export type SessionRole = 'facilitator' | 'participant'
 
-/** The transport's view of the link to the session. A link-level type, not an estimate one. */
+/** The state of this client's link to the session's peers. A link-level type, not an estimate one. */
 export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected'
 
-/** The network layer's ConnectionStatus, plus 'idle' for "not in a live session". */
+/** The link's ConnectionStatus, plus 'idle' for "not in a live session". */
 export type LiveConnectionStatus = ConnectionStatus | 'idle'
 
 /** A client announcing which display name belongs to its `participantId`, so
