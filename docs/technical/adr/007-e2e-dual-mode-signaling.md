@@ -4,6 +4,10 @@
 **Date:** 2026-09-30
 **Related:** [002-testing-strategy.md](002-testing-strategy.md), [001-live-collaboration-architecture.md](001-live-collaboration-architecture.md), issue #26
 
+> **Update 2026-12-03:** Trystero 0.27 removed the `trystero/<strategy>` subpaths. The
+> production strategy is now imported as `trystero` (Nostr), and the signaling seam lives in
+> `src/adapters/network/`. The text below is left as the original record.
+
 ## Context
 
 ADR-002 deferred Playwright until `entities/session/api` (the Trystero P2P

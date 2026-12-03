@@ -1,3 +1,4 @@
+import type { RoomErrorCode } from 'trystero'
 import { createConnectionTracker } from './connection'
 import { createTypedActions } from './actions'
 import { createRecordingPeerConnection } from './recordingPeerConnection'
@@ -36,6 +37,17 @@ export interface JoinSessionOptions {
   rtcPolyfill?: typeof RTCPeerConnection
 }
 
+/** The join failures: the room errors that mark the session `disconnected`,
+ *  the ones Trystero 0.26 reported as a join error, so the status the user sees
+ *  is the same as before. Their text is the library's own, so the diagnosis
+ *  keeps it. Every other room error is recorded by its code only and changes
+ *  nothing else. */
+const JOIN_FAILURES: ReadonlySet<RoomErrorCode> = new Set<RoomErrorCode>([
+  'peer-connect-failed',
+  'decrypt-failed',
+  'handshake-failed',
+])
+
 /** Joins the Trystero room for a session. roomId = sessionId, the 6-char code from
  *  `generateSessionCode()` that the facilitator shares out of band (no deep link).
  *  Uses the Nostr signaling strategy per docs/technical/architecture.md (a test build swaps
@@ -48,30 +60,35 @@ function openRoom(sessionId: string, options: JoinSessionOptions) {
 
   const room = joinSignalingRoom(sessionId, {
     password: options.password,
-    onJoinError: ({ error, peerId }) => {
-      record({
-        kind: 'join-error',
-        error: shortenPeerIdsIn(error, peerId ? [peerId] : []),
-        ...(peerId ? { peer: shortPeerId(peerId) } : {}),
-      })
-      connection.handleJoinError()
-    },
     rtcPolyfill: options.rtcPolyfill,
   })
 
   const actions = createTypedActions(room)
 
-  room.onPeerJoin = (peerId) => {
+  room.onError(({ code, message, peerId }) => {
+    const peer = peerId ? { peer: shortPeerId(peerId) } : {}
+    if (!JOIN_FAILURES.has(code)) {
+      record({ kind: 'room-error', code, ...peer })
+      return
+    }
+    record({
+      kind: 'join-error',
+      error: shortenPeerIdsIn(message, peerId ? [peerId] : []),
+      ...peer,
+    })
+    connection.handleJoinError()
+  })
+  room.onPeerJoin(({ peerId }) => {
     // Trystero may report a peer it already reported; the tracker ignores that.
     if (!connection.getState().peerIds.includes(peerId)) {
       record({ kind: 'peer-join', peer: shortPeerId(peerId) })
     }
     connection.handlePeerJoin(peerId)
-  }
-  room.onPeerLeave = (peerId) => {
+  })
+  room.onPeerLeave(({ peerId }) => {
     record({ kind: 'peer-leave', peer: shortPeerId(peerId) })
     connection.handlePeerLeave(peerId)
-  }
+  })
 
   const shared: LiveSession = {
     sendAnnounce: actions.sendAnnounce,
@@ -80,7 +97,8 @@ function openRoom(sessionId: string, options: JoinSessionOptions) {
     onPeerLeave: connection.onPeerLeave,
     onConnectionStateChange: connection.onStateChange,
     getConnectionState: connection.getState,
-    leave: () => void room.leave(),
+    // Leaving can't fail in a way anyone could act on.
+    leave: () => void room.leave().catch(() => {}),
   }
   return { actions, connection, shared }
 }

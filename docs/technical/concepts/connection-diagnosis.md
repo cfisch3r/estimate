@@ -65,7 +65,7 @@ flowchart TD
     ClipAd["writeClipboardText<br/>[Function]"]
   end
 
-  Trystero["trystero / nostr<br/>[External Library]"]
+  Trystero["trystero<br/>[External Library]"]
   Storage["localStorage<br/>[Browser Storage]"]
 
   Page -->|"report, download,<br/>copy, clear"| Report
@@ -117,7 +117,7 @@ flowchart TD
 
 | Component | Responsibility |
 |---|---|
-| **createJoinSession**<br>«Factory Function» | Opens the room so that it records peers joining (once each) and leaving and Trystero's join errors, and hands Trystero the recording class to build its connections with. Every join shares one class, so a tab numbers its attempts across reconnects. |
+| **createJoinSession**<br>«Factory Function» | Opens the room so that it records peers joining (once each) and leaving and Trystero's room errors, and hands Trystero the recording class to build its connections with. Every join shares one class, so a tab numbers its attempts across reconnects. |
 | **RecordingPeerConnection**<br>«Class» | Records each WebRTC connection Trystero builds as a numbered **attempt**, through the lifecycle below. |
 | **createDiagnosticsLog**<br>«Factory Function» | Implements the diagnostics log in `localStorage`. A tab writes only its own key, at most 500 entries, so tabs never overwrite each other. A read merges every tab in time order and keeps the newest 500; a new tab removes the keys of tabs none of whose entries a read would keep. |
 | **writeClipboardText**<br>«Function» | Implements the clipboard port with the browser's clipboard. |
@@ -157,7 +157,8 @@ latest `session-start`:
 | `session-start` | `liveLink` | `sessionCode`, `role` |
 | `status` | `liveLink` | `status`: `connecting`, `connected`, `disconnected` or `idle` |
 | `peer-join`, `peer-leave` | `createJoinSession` | `peer`: the first 6 characters of the Trystero peer id |
-| `join-error` | `createJoinSession` | `error`: Trystero's text, peer ids in it shortened; `peer` when Trystero names one |
+| `join-error` | `createJoinSession` | A [join failure](peer-transport.md#connection-state-machine). `error`: Trystero's text for it, peer ids in it shortened; `peer` when Trystero names one |
+| `room-error` | `createJoinSession` | Any other Trystero room error. `code` only, such as `relay-failed`: Trystero may build the text from an underlying error that names a relay's address; `peer` when Trystero names one |
 | `rtc-candidates` | `RecordingPeerConnection` | `attempt`, `side` (`local` or `remote`), `candidates`: type (`host`, `srflx`, `prflx`, `relay`) and protocol (`udp`, `tcp`) only |
 | `rtc-state` | `RecordingPeerConnection` | `attempt`, `connectionState`, `iceConnectionState` |
 | `rtc-selected` | `RecordingPeerConnection` | `attempt`, the `local` and `remote` candidate kinds of the pair in use |
@@ -175,8 +176,8 @@ by time.
 **A typical failure**<br>
 Between peers that can't reach each other directly (see
 [Why connections drop](peer-transport.md#why-connections-drop)), the attempt typically ends `closed`
-with ICE still `new`, next to Trystero's join error "could not connect to peer … after
-exchanging SDP; configure TURN servers …".
+with ICE still `new`, next to Trystero's `peer-connect-failed` room error "could not connect to peer … after
+exchanging SDP; configure TURN …".
 
 ## Specs
 

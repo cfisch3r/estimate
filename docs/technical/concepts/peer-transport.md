@@ -14,7 +14,8 @@ stateDiagram-v2
   idle --> connecting : connect
   connecting --> connected : participant: facilitator confirmed<br/>facilitator: first peer joins
   connected --> connecting : participant: facilitator lost<br/>facilitator: last peer leaves
-  connecting --> disconnected : join error (relay unreachable)
+  connecting --> disconnected : join failure
+  connected --> disconnected : join failure
   disconnected --> connecting : Retry
 ```
 
@@ -29,7 +30,14 @@ from "reached someone, but not the facilitator"
 ([ADR-003](../adr/003-session-reliability-model.md), "Role-asymmetric link state").
 
 **`disconnected` means the join failed**<br>
-Only a join error produces it. The Join screen shows a failure banner. The facilitator's
+Only a join failure produces it: a room error from Trystero saying a link to a peer
+couldn't be built (`peer-connect-failed`), the room password didn't match
+(`decrypt-failed`), or the handshake failed (`handshake-failed`). Each names one peer, yet
+it sets `disconnected` from any state, even while other links work; the next peer joining
+or leaving sets the status again. Every other room error is only recorded in the
+connection diagnosis. An unreachable relay (`relay-failed`) is one of them: the session
+stays `connecting`, which the participant sees as "Couldn't reach the session" after the
+grace period (see below). The Join screen shows a failure banner. The facilitator's
 strip shows a `Disconnected` tag and **Reconnect**, which rejoins the whole room rather
 than repairing one link. Both offer "Show diagnosis" (see
 [connection-diagnosis](connection-diagnosis.md)).
@@ -170,7 +178,7 @@ SessionSnapshot:                # what syncState and the requestSnapshot reply c
 
 **Timeouts and failures**<br>
 Both requests time out after 800 ms. A failed request rejects with a typed error kind,
-`timeout`, `disconnected` or `aborted`, or with no kind for any other failure. The shared
+`timeout`, `disconnected`, `aborted`, or `rejected` when the other side's handler threw. The shared
 retry policy keys on the kind (see the estimate round in
 [collaboration-mode](collaboration-mode.md)).
 
@@ -211,3 +219,4 @@ gone, becomes the facilitator's peer (see [Known MVP gaps](#known-mvp-gaps-accep
 |---|---|---|
 | [integration/facilitator-snapshots](../../../specs/live-session/integration/facilitator-snapshots.feature) | `integration` | A participant's session takes snapshots only from the facilitator's peer, keeps that peer while a second one claims to be the facilitator, and sends its estimate and snapshot request to it |
 | [integration/late-joiner](../../../specs/live-session/integration/late-joiner.feature) | `integration` | A browser joining a long-running session connects to every browser already in it |
+| [integration/rejoin](../../../specs/live-session/integration/rejoin.feature) | `integration` | A browser that leaves a session and joins it again at once, as Reconnect does, connects again |

@@ -7,7 +7,7 @@ export function shortPeerId(peerId: string): string {
 }
 
 /** `text` with every full peer id in `peerIds` shortened, for error texts that
- *  embed one (Trystero's join errors do). */
+ *  embed one (Trystero's join failures do). */
 export function shortenPeerIdsIn(text: string, peerIds: string[]): string {
   return peerIds
     .filter((peerId) => peerId !== '')

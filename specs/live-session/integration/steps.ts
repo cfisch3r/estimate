@@ -215,6 +215,16 @@ When('browser {string} leaves the session', async ({ state }, browser: string) =
   await sessionOf(state, browser).leave()
 })
 
+When(
+  'browser {string} leaves the session and joins it again at once',
+  async ({ tab, state }, browser: string) => {
+    // As the live link reconnects: the port's leave doesn't wait for the
+    // room to be left, so the second join follows it straight away.
+    await sessionOf(state, browser).leave()
+    await join(tab, state, browser, 'the same')
+  },
+)
+
 When('browser {string} reloads the page', async ({ tab }, browser: string) => {
   await (await tab(browser, '1')).reload()
 })
@@ -653,5 +663,27 @@ Then(
   'browser {string} gets the snapshot of {string}',
   ({ state }, _browser: string, title: string) => {
     expect(requireState(state, 'pulledSnapshot').currentItem?.title).toBe(title)
+  },
+)
+
+// rejoin.feature
+
+Then(
+  'a message browser {string} sends reaches browser {string}',
+  async ({ state }, sender: string, receiver: string) => {
+    // A receiver can still list the sender's old peer for a moment after it
+    // left, so a peer count alone can't tell the rejoined session reached it.
+    // A message can: only the new session sends it. A broadcast before the
+    // link is up goes nowhere, so it's sent again until it arrives.
+    const participantId = `${sender.toLowerCase()}-rejoined`
+    await expect
+      .poll(
+        async () => {
+          await announce(state, sender, participantId)
+          return announcesOf(state, receiver)
+        },
+        { timeout: CONNECT_TIMEOUT, message: `${receiver} hears from ${sender}` },
+      )
+      .toContain(participantId)
   },
 )
