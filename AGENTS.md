@@ -35,9 +35,9 @@ code, and depends on it — never the reverse. Before making non-trivial changes
 - `docs/technical/architecture-rules.md` — the architecture rules with what enforces each; cite them by name in reviews
 - `docs/technical/pr-review-catalogue.md` — the PR review catalogue: named categories of change with a minimum risk each, so a review can cite them by name (`wire-contract`, `domain-math`); the data block is read by `pnpm review:floor`; how the floor and the Review guide work is in the plugin's manual, `.claude/skills/pr-review-guide/docs/`
 - `docs/technical/adr/001-live-collaboration-architecture.md` — accepted decision on the peer-to-peer live-collaboration architecture
-- `docs/technical/adr/002-testing-strategy.md` — accepted decision on the layered test strategy: unit/component, plus a thin Playwright e2e layer since #26 landed the real browser-connection behaviour that was this ADR's own trigger — see that ADR's 2026-09-07 and 2026-09-30 updates, and ADR-007 for the e2e layer's own design
+- `docs/technical/adr/002-testing-strategy.md` — accepted decision on the layered test strategy: unit/component, plus a thin Playwright e2e layer since the real browser-connection behaviour that was this ADR's own trigger landed — see that ADR's 2026-09-07 and 2026-09-30 updates, and ADR-007 for the e2e layer's own design
 - `docs/technical/adr/007-e2e-dual-mode-signaling.md` — accepted decision on dual-mode signaling for the Playwright e2e suite: a locally self-hosted relay by default (blocking CI), production Nostr relays in a separate nightly/manual job
-- `docs/technical/adr/003-session-reliability-model.md` — accepted decision on who owns live-session state and what reconnect restores: facilitator-authoritative rounds, a values-free submission roster in the snapshot, acknowledged submissions with a kind-driven retry policy, stable client identity, and role-asymmetric link state. **Read before working #9, #60, #61, #62, or #63** — it is the design anchor for all of them; the ADR's own status line tracks which elements have landed, rather than duplicating that list here.
+- `docs/technical/adr/003-session-reliability-model.md` — accepted decision on who owns live-session state and what reconnect restores: facilitator-authoritative rounds, a values-free submission roster in the snapshot, acknowledged submissions with a kind-driven retry policy, stable client identity, and role-asymmetric link state. **Read before working on live-session reliability** (reconnect, snapshots, submission acknowledgement and retry, client identity, link state, a participant who never reaches the facilitator, and keeping estimate values away from participants before the reveal) — it is the design anchor for that work; the ADR's own status line tracks which elements have landed, rather than duplicating that list here.
 - `docs/technical/concepts/collaboration-mode.md` — Live mode technical concept: the components, join flow, participant estimate round, facilitator reveal / retry-round flow, the snapshot pull on connect and reconnect, moving between items, screen flow and stores. Implements `docs/domain/concepts/live-collaboration.md`
 - `docs/technical/concepts/peer-transport.md` — peer transport technical concept: the Trystero P2P network layer, the connection state machine, why connections drop, the wire actions and the trust boundary
 - `docs/technical/concepts/connection-diagnosis.md` — connection diagnosis technical concept: what each browser records about its live-session connections, the ways into the `/diagnosis` report, the attempt lifecycle, and what an entry may hold
@@ -50,9 +50,9 @@ code, and depends on it — never the reverse. Before making non-trivial changes
 - `docs/technical/concepts/integration-testing.md` — integration testing technical concept: the steps/driver/harness wiring across the Node and browser sides, how drivers follow the ports, adding a port or a fault, the import rules
 - `docs/technical/runbook.md` — deployment & release runbook: the IONOS Deploy Now CD pipeline, the docs site's build and GitHub Pages deploy, secrets, troubleshooting, and versioning/release process
 - `docs/technical/adr/004-feature-sliced-design-architecture.md` — accepted decision on Feature-Sliced Design (FSD) as the enforced architecture: the adopted layer set (`app/pages/widgets/features/entities/shared`), the slice mapping, and the completed follow-ups (store decomposition, see ADR-005; advisory `pnpm metrics` hotspots instead of a metrics ratchet). The `react-webapp-architecture` plugin's code-placement skill has the day-to-day "which layer, then which slice does new code belong in" guidance; `steiger.config.ts` is the enforcement source of truth for layer/slice/public-API boundaries
-- `docs/technical/adr/005-session-store-decomposition.md` — accepted decision on splitting the monolithic session store into three per-concern stores (`session.ts`, `connection.ts`, `round.ts`, now in `src/application/stores`; navigation is out of scope — see ADR-006). Implemented in issue #111.
+- `docs/technical/adr/005-session-store-decomposition.md` — accepted decision on splitting the monolithic session store into three per-concern stores (`session.ts`, `connection.ts`, `round.ts`, now in `src/application/stores`; navigation is out of scope — see ADR-006).
 - `docs/technical/adr/006-router-adoption.md` — accepted decision on replacing the hand-rolled `currentScreen`/`goToScreen` navigation state with `react-router`, resolving an FSD layer-direction conflict ADR-005 hit
-- `docs/technical/adr/008-accessibility-testing-strategy.md` — accepted decision on the three-layer automated accessibility stack (oxlint `jsx-a11y`, `jest-axe` component scans, real-browser `@axe-core/playwright` e2e scans) and the deliberate, tracked `color-contrast` exclusion (issue #123)
+- `docs/technical/adr/008-accessibility-testing-strategy.md` — accepted decision on the three-layer automated accessibility stack (oxlint `jsx-a11y`, `jest-axe` component scans, real-browser `@axe-core/playwright` e2e scans) and the deliberate, tracked `color-contrast` exclusion
 - `docs/technical/adr/009-architecture-style-fsd-vs-hexagonal-core.md` — accepted decision to replace FSD-everywhere with a hexagonal core plus an FSD UI, staged in three steps, all done (stages 1 and 2 were the `src/domain/` and `src/adapters/` extractions; stage 3 was the `src/application/` extraction, 3a-3d; 3d split the UI-only `entities/session` slice into `entities/item` and `entities/estimate`; 3b-1 moved the store rules into `src/domain`, 3c split the provider (then `NetworkProvider`, now `LiveSessionProvider`) into a framework-free live-session controller plus a thin shell in `src/app`; that controller has since been split into the live link and two role components). It governs where non-UI code goes; ADR-004 and ADR-005 describe the pre-extraction layout (stores and use cases are now in `src/application`). Read it before proposing structural moves of non-UI code
 - `docs/technical/adr/010-spec-first-gherkin-specs.md` — accepted decision on spec-first development: a `specs/<concept>/<test level>/` tree of executable Gherkin specs (`playwright-bdd` for the `e2e` Test Level, `quickpickle` for the `domain` one), dependency-cruiser rules keeping `e2e` driver code out of `src/` and `domain` driver code on `src/domain` only, shared `e2e` driver code in `specs/shared/e2e/`, and the two asked-not-assumed workflow steps in [Picking the next task](#picking-the-next-task)
 - `docs/technical/adr/011-integration-test-level.md` — accepted decision on the `integration` Test Level: outbound adapters driven through their ports on a real-browser harness page, port drivers derived from the port types, browser-level fault injection only; replaces ADR-010's deferred `protocol` Test Level
@@ -108,34 +108,65 @@ Milestones are retired: the closed `M0`–`M3` remain only as historical record.
 
 The standard scripts (`dev`, `build`, `typecheck`, `preview`, `lint`, `format`,
 `format:check`, `test:watch`, `test:verbose`) are in `package.json` and `README.md`; the
-block below lists the project-specific ones.
+table below lists the project-specific ones.
 
-```
-pnpm arch                 # steiger (FSD inside the UI) and dependency-cruiser (layer rules, `pnpm arch:layers`)
-pnpm specs:no-pending     # fails while any spec still carries @fail (ADR-010); runs in CI, not in the Stop hook
-pnpm arch:specs           # dependency-cruiser on specs/ (e2e driver code may not import src/, domain driver code only src/domain, ADR-010; the integration harness only adapters, outbound ports and domain, other integration code only port and domain types, ADR-011); separate from `pnpm arch`, but runs in CI and the Stop hook
-pnpm test                 # vitest run, summary output; includes the `domain` Gherkin specs
-pnpm test:coverage        # vitest run --coverage; also enforces the `src/domain` 100% threshold below; includes the `domain` Gherkin specs
-pnpm test:e2e             # bddgen (ADR-010), then Playwright, real WebRTC via a local self-hosted relay (ADR-007); includes the integration Test Level (ADR-011)
-pnpm test:e2e:real-world  # same specs against production signaling (public Nostr relays)
-pnpm test:e2e:ui          # Playwright UI mode, for local debugging
-pnpm test:integration     # bddgen, then the integration Test Level only (Playwright projects `*-integration`, ADR-011)
-pnpm test:specs           # every executable Gherkin spec (ADR-010): the domain level in Vitest, then the e2e and integration levels (Playwright projects `*-bdd` and `*-integration`); runs both runners even if the first fails
-pnpm deadcode             # knip — unused exports/files/dependencies
-pnpm docs:dev             # the docs site (site/, ADR-012) with live reload, under /estimate/
-pnpm docs:build           # build the docs site; fails on a spec no doc links to, or a broken link
-pnpm docs:preview         # serve the built docs site locally
-pnpm docs:mermaid         # parse every Mermaid block in the changed Markdown files with GitHub's Mermaid major version, and flag the GitHub gotchas (product-documentation plugin); `pnpm docs:mermaid <file>...` for given files
-pnpm metrics              # advisory complexity/size hotspots in the diff (`pnpm metrics all` for src/); never gates
-pnpm review:floor         # minimum review risk of the branch plus working tree from docs/technical/pr-review-catalogue.md (`pnpm review:floor <commit>` for changes since a commit); prints JSON
-pnpm review:guide         # render the Review guide page from the floor, signals and `pr-review-guide:reviewer` answer files (`--floor`, `--signals`, `--agent`; optional `--covers`, `--title`), plus the branch diff, the import edges it adds and removes and the exports it changes, which it reads itself for the changeset map; prints HTML
-pnpm review:signals       # evidence for the Review guide's risk reviewer on the branch plus working tree: file history, metrics, changed-line coverage (runs the unit tests), dependency diff and audit; each section may say "not available"; prints JSON
-```
+| Command | What it does | Runs in | ADR |
+|---|---|---|---|
+| `pnpm arch` | Steiger (FSD inside the UI) and dependency-cruiser (layer rules) | CI, Stop hook | |
+| `pnpm specs:no-pending` | Fails while any spec still carries `@fail` | CI (not the Stop hook) | ADR-010 |
+| `pnpm arch:specs` | dependency-cruiser on `specs/`; separate from `pnpm arch` | CI, Stop hook | ADR-010, ADR-011 |
+| `pnpm test` | Vitest run, summary output; includes the `domain` Gherkin specs | local | |
+| `pnpm test:coverage` | Vitest with coverage; enforces the `src/domain` 100% threshold below | CI, Stop hook | |
+| `pnpm test:e2e` | bddgen, then Playwright with real WebRTC via a local self-hosted relay | CI | ADR-007, ADR-010, ADR-011 |
+| `pnpm test:e2e:real-world` | Same specs against production signaling (public Nostr relays) | nightly, manual | ADR-007 |
+| `pnpm test:e2e:ui` | Playwright UI mode, for local debugging | local | |
+| `pnpm test:integration` | bddgen, then the integration Test Level only (Playwright projects `*-integration`) | local | ADR-011 |
+| `pnpm test:specs` | Every executable Gherkin spec: the domain level in Vitest, then the e2e and integration levels | local | ADR-010 |
+| `pnpm deadcode` | knip: unused exports, files and dependencies | CI, Stop hook | |
+| `pnpm docs:dev` | The docs site (`site/`) with live reload, under `/estimate/` | local | ADR-012 |
+| `pnpm docs:build` | Builds the docs site; fails on a spec no doc links to, or a broken link | CI, docs-site deploy | ADR-012 |
+| `pnpm docs:preview` | Serves the built docs site locally | local | ADR-012 |
+| `pnpm docs:mermaid` | Parses changed Mermaid blocks and flags GitHub gotchas | local, doc review and authoring skills | |
+| `pnpm metrics` | Advisory complexity/size hotspots in the diff; never gates | local | |
+| `pnpm review:floor` | Minimum review risk of the branch plus working tree, from `docs/technical/pr-review-catalogue.md`; prints JSON | after `gh pr create` (hook), by hand | |
+| `pnpm review:guide` | Renders the Review guide page; prints HTML | `/pr-review-guide` | |
+| `pnpm review:signals` | Evidence for the Review guide's risk reviewer on the branch plus working tree; prints JSON | `/pr-review-guide` | |
+
+Details that don't fit a cell:
+
+- **`pnpm arch`**<br>
+  The dependency-cruiser layer rules also run alone as `pnpm arch:layers`.
+- **`pnpm arch:specs`**<br>
+  e2e driver code may not import `src/`, and domain driver code only `src/domain`
+  (ADR-010); the integration harness only adapters, outbound ports and domain, and other
+  integration code only port and domain types (ADR-011).
+- **`pnpm test:coverage`**<br>
+  Includes the `domain` Gherkin specs.
+- **`pnpm test:e2e`**<br>
+  Includes the integration Test Level.
+- **`pnpm test:specs`**<br>
+  Uses the Playwright projects `*-bdd` and `*-integration`, and runs both runners even if
+  the first fails.
+- **`pnpm docs:mermaid`**<br>
+  Parses every Mermaid block in the changed Markdown files with GitHub's Mermaid major
+  version. Comes with the product-documentation plugin; `pnpm docs:mermaid <file>...`
+  checks given files.
+- **`pnpm metrics`**<br>
+  `pnpm metrics all` covers all of `src/`.
+- **`pnpm review:floor`**<br>
+  `pnpm review:floor <commit>` covers the changes since a commit.
+- **`pnpm review:guide`**<br>
+  Built from the floor, signals and `pr-review-guide:reviewer` answer files (`--floor`,
+  `--signals`, `--agent`; optional `--covers`, `--title`), plus the branch diff, the import
+  edges it adds and removes and the exports it changes, which it reads itself for the
+  changeset map.
+- **`pnpm review:signals`**<br>
+  File history, metrics, changed-line coverage (runs the unit tests), dependency diff and
+  audit; each section may say "not available".
 
 Run `pnpm build`, `pnpm lint`, `pnpm arch`, `pnpm arch:specs`, `pnpm specs:no-pending`, `pnpm format:check`,
 `pnpm test`, `pnpm test:coverage`, `pnpm deadcode`, `pnpm docs:build`, and `pnpm test:e2e` before considering
-any change complete. (`pnpm test:e2e:real-world` is not part of that list — it runs nightly and on
-manual dispatch only, never gates a PR.) These
+any change complete. (`pnpm test:e2e:real-world` never gates a PR.) These
 also run as required checks in CI (`.github/workflows/ci.yml`) on every PR and push to
 `main` — running them locally first is a courtesy that catches failures before you push,
 not the only gate.
@@ -225,11 +256,16 @@ real-browser `@axe-core/playwright` e2e scans, and the deliberate, tracked
 
 Repo is solo-maintained (Christian + Claude Code, no other human collaborators). As of 2026-09-18:
 
-- **All changes** — from a one-line typo fix to a full issue — go through a branch + PR. `main`'s branch protection requires the `ci-passed` and PR-title-lint status checks with `enforce_admins` on, so direct pushes are rejected outright. A trivial/no-issue change can use any descriptive branch name and skip `Closes #n`.
-- **Issue-sized work**: one branch per issue (`issue-<n>-<slug>`), PR opened with `Closes #n` in the description, squash-merge into `main`.
-- **PR titles must follow [Conventional Commits](https://www.conventionalcommits.org/)** (`feat: ...`, `fix: ...`, `chore: ...`, `docs: ...`, etc.) — squash-merging makes the PR title the commit message on `main`, and [release-please](docs/technical/runbook.md#versioning--releases) parses that history to cut releases. Enforced as a required status check ([PR title lint](docs/technical/runbook.md#how-releases-are-cut)); `pnpm install` also wires up a local `commit-msg` hook that warns (non-blocking) on individual commits.
-- **Opening a PR**: fill in `.github/pull_request_template.md` (a one-sentence why, special things to note, a change outline) and pass it to `gh pr create --body-file`; the title is a Conventional Commit. Push first, never commit to `main`, and open the PR only when none of yours is open (release-please's excepted). The pr-review-guide plugin's hook then shows the review floor of the PR (`pnpm review:floor`: minimum risk, categories and the files that matched each); name it in your answer, first. Where the plugin isn't loaded and no floor appears, run `pnpm review:floor` yourself. The PR body carries no review guide. When the user asks for one while reviewing, run `/pr-review-guide`: it builds the **Review guide** as a private artifact for the pushed branch as it is now; run it again for a newer commit.
-- **Review**: after opening the PR, run the `code-review` skill with the arguments `medium origin/main...HEAD` (effort level, then explicit target; see *Code review skill*) as an independent pass over the diff. Then run each read-only review whose trigger the PR matches:
+- **All changes**<br>
+  Every change, from a one-line typo fix to a full issue, goes through a branch + PR. `main`'s branch protection requires the `ci-passed` and PR-title-lint status checks with `enforce_admins` on, so direct pushes are rejected outright. A trivial/no-issue change can use any descriptive branch name and skip `Closes #n`.
+- **Issue-sized work**<br>
+  One branch per issue (`issue-<n>-<slug>`), PR opened with `Closes #n` in the description, squash-merge into `main`.
+- **PR titles**<br>
+  Must follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat: ...`, `fix: ...`, `chore: ...`, `docs: ...`, etc.) — squash-merging makes the PR title the commit message on `main`, and [release-please](docs/technical/runbook.md#versioning--releases) parses that history to cut releases. Enforced as a required status check ([PR title lint](docs/technical/runbook.md#how-releases-are-cut)); `pnpm install` also wires up a local `commit-msg` hook that warns (non-blocking) on individual commits.
+- **Opening a PR**<br>
+  Fill in `.github/pull_request_template.md` (a one-sentence why, special things to note, a change outline) and pass it to `gh pr create --body-file`; the title is a Conventional Commit. Push first, never commit to `main`, and open the PR only when none of yours is open (release-please's excepted). The pr-review-guide plugin's hook then shows the review floor of the PR (`pnpm review:floor`: minimum risk, categories and the files that matched each); name it in your answer, first. Where the plugin isn't loaded and no floor appears, run `pnpm review:floor` yourself. The PR body carries no review guide. When the user asks for one while reviewing, run `/pr-review-guide`: it builds the **Review guide** as a private artifact for the pushed branch as it is now; run it again for a newer commit.
+- **Review**<br>
+  After opening the PR, run the `code-review` skill with the arguments `medium origin/main...HEAD` (effort level, then explicit target; see *Code review skill*) as an independent pass over the diff. Then run each read-only review whose trigger the PR matches:
   - **Architecture**<br>
     When the PR touches `src/`: `/react-webapp-architecture:review`, covering layer and FSD slice placement and design judgment calls.
   - **Security**<br>
@@ -241,16 +277,20 @@ Repo is solo-maintained (Christian + Claude Code, no other human collaborators).
 
   Apply confirmed in-scope fixes, code and doc alike, as follow-up commits on the same
   branch; track pre-existing findings and follow-ups where the review's relay asks.
-- **Code review skill**: medium by default and higher for anything touching `src/domain`, `adapters`, `src/application` (the former `/network` and `/state`); never low, which makes one pass over source hunks and skips tests and docs. Always pass the target: without it the skill picks its own diff command, and on a pushed branch `git diff @{upstream}...HEAD` is empty ([anthropics/claude-code#63048](https://github.com/anthropics/claude-code/issues/63048)). If it answers `(none)` or finds nothing within seconds, check in its transcript that it read a non-empty diff, and rerun with the target if not. The skill is built into Claude Code and is not versioned here.
-- **Automated feedback**: before asking about the merge, read what GitHub itself says about the PR, wait until the checks have finished (CodeQL and the other bots comment only after a push), and treat each item as a review finding: fix it as a follow-up commit, or answer it with the reason. A green `ci-passed` does not mean there is nothing to read.
+- **Code review skill**<br>
+  Medium by default and higher for anything touching `src/domain`, `adapters`, `src/application` (the former `/network` and `/state`); never low, which makes one pass over source hunks and skips tests and docs. Always pass the target: without it the skill picks its own diff command, and on a pushed branch `git diff @{upstream}...HEAD` is empty ([anthropics/claude-code#63048](https://github.com/anthropics/claude-code/issues/63048)). If it answers `(none)` or finds nothing within seconds, check in its transcript that it read a non-empty diff, and rerun with the target if not. The skill is built into Claude Code and is not versioned here.
+- **Automated feedback**<br>
+  Before asking about the merge, read what GitHub itself says about the PR, wait until the checks have finished (CodeQL and the other bots comment only after a push), and treat each item as a review finding: fix it as a follow-up commit, or answer it with the reason. A green `ci-passed` does not mean there is nothing to read.
   ```sh
   gh pr checks <n> --watch                             # block until the checks have finished
   gh api repos/cfisch3r/estimate/pulls/<n>/comments   # inline comments, including bots
   gh pr view <n> --json reviews,comments               # review bodies and conversation
   gh api "repos/cfisch3r/estimate/code-scanning/alerts?pr=<n>&state=open"
   ```
-- **Merge gate**: always ask the user whether they want to personally review the PR before merging — even after the automated review comes back clean (a review that read no diff is not a clean review) and the automated feedback has been read and answered. Never auto-merge without asking.
-- **Tracking**: plain GitHub issues — the Developer names the one to work on next; see [Picking the next task](#picking-the-next-task). The `EstiMate Roadmap` GitHub Project board is being retired. Milestones are retired (closed `M0`–`M3` kept as history).
+- **Merge gate**<br>
+  Always ask the user whether they want to personally review the PR before merging — even after the automated review comes back clean (a review that read no diff is not a clean review) and the automated feedback has been read and answered. Never auto-merge without asking.
+- **Tracking**<br>
+  Plain GitHub issues — the Developer names the one to work on next; see [Picking the next task](#picking-the-next-task). The `EstiMate Roadmap` GitHub Project board is being retired. Milestones are retired (closed `M0`–`M3` kept as history).
 
 ## Concept docs: domain vs. technical
 
