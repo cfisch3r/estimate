@@ -166,7 +166,8 @@ Details that don't fit a cell:
 - **Definition of Good**<br>
   In `.claude/skills/product-documentation/references/definition-of-good.md`.
 - **Stop hook**<br>
-  `.claude/hooks/stop-checks.sh`; AGENTS.md's Commands table shows which commands it runs.
+  `.claude/hooks/stop-checks.sh`, whose header lists the checks it runs and the smaller set for a
+  docs-only change.
 
 ## Testing
 

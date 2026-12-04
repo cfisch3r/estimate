@@ -49,7 +49,7 @@ vocabulary used on both sides.
 
 | Doc | What it covers |
 |---|---|
-| [glossary.md](glossary.md) | The repo's vocabulary, with the words to avoid: structure (layer, type, aggregate, entity, value object, inbound/outbound adapter, port, FSD slice and segment), review (floor, risk category, Review guide), testing (Test Level, data table, stereotype, harness page, port driver, docs site, concept folder), the story workflow (Developer, implementation design artifact, screen design, design handoff, Definition of Good, Stop hook), the domain concepts (session, facilitator, participant, item, round, roster, snapshot) and the live-session transport (peer transport, wire action, connection diagnosis). |
+| [glossary.md](glossary.md) | The repo's vocabulary, with the words to avoid: structure (layer, type, aggregate, entity, value object, inbound/outbound adapter, port), Feature-Sliced Design (slice, segment, public API), review (floor, risk category, Review guide), testing (Test Level, data table, stereotype, harness page, port driver, docs site, concept folder), the story workflow (Developer, implementation design artifact, screen design, design handoff, Definition of Good, Stop hook), the domain concepts (session, facilitator, participant, item, round, roster, snapshot) and the live-session transport (peer transport, wire action, connection diagnosis). |
 
 ## Specs
 
