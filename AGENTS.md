@@ -83,7 +83,7 @@ code, and depends on it — never the reverse. Before making non-trivial changes
   have landed, rather than duplicating that list here.
 - `docs/technical/adr/004-feature-sliced-design-architecture.md` — accepted decision on
   Feature-Sliced Design (FSD) as the enforced architecture: the adopted layer set
-  (`app/pages/widgets/features/entities/shared`), and the slice mapping. The
+  (`app/pages/widgets/features/entities/shared`) and the slice mapping. The
   `react-webapp-architecture` plugin's code-placement skill has the day-to-day "which
   layer, then which slice does new code belong in" guidance; `steiger.config.ts` is the
   enforcement source of truth for layer/slice/public-API boundaries
@@ -124,11 +124,25 @@ code, and depends on it — never the reverse. Before making non-trivial changes
 
 **Shared**
 
-- `docs/glossary.md` — the vocabulary for architecture (layer, type, aggregate, entity, value object, inbound/outbound adapter, port, FSD slice/segment), review, testing, the story workflow and the domain concepts, and which words to avoid; use these terms and add new ones there
-- `design_handoff_estimate_app/` — the original design reference (Nocturne design system, clickable HTML prototype). Not production code to copy directly.
-- `design_handoffs/epic-0010-screen-design-review/` — the Epic-0010 redesign handoff; **supersedes the entry flow** of the original handoff (mode-selection screen + unified Workspace) and is the source of truth for the participant estimating and facilitator reveal flows.
-- `design_handoffs/design_handoff_uncertainty_range/` — the Phase Picker + guidance-aware Range Bar handoff for PRD §5's cone-of-uncertainty guard; high-fidelity design reference, not literal production code (see its README for known implementation deviations).
-- `design_handoffs/design_handoff_workspace_redesign/` — the merged-card/grouped-fields/adjacent-nav Workspace redesign handoff (single-user Workspace, facilitator live mode, participant estimate view); low-fidelity wireframe reference, not literal production code (see its README for the app's real Nocturne components and screen-by-screen spec).
+- `docs/glossary.md` — the vocabulary for architecture (layer, type, aggregate, entity,
+  value object, inbound/outbound adapter, port, FSD slice/segment), review, testing, the
+  story workflow and the domain concepts, and which words to avoid; use these terms and
+  add new ones there
+- `design_handoff_estimate_app/` — the original design reference (Nocturne design system,
+  clickable HTML prototype). Not production code to copy directly.
+- `design_handoffs/epic-0010-screen-design-review/` — the Epic-0010 redesign handoff;
+  **supersedes the entry flow** of the original handoff (mode-selection screen + unified
+  Workspace) and is the source of truth for the participant estimating and facilitator
+  reveal flows.
+- `design_handoffs/design_handoff_uncertainty_range/` — the Phase Picker + guidance-aware
+  Range Bar handoff for PRD §5's cone-of-uncertainty guard; high-fidelity design
+  reference, not literal production code (see its README for known implementation
+  deviations).
+- `design_handoffs/design_handoff_workspace_redesign/` — the
+  merged-card/grouped-fields/adjacent-nav Workspace redesign handoff (single-user
+  Workspace, facilitator live mode, participant estimate view); low-fidelity wireframe
+  reference, not literal production code (see its README for the app's real Nocturne
+  components and screen-by-screen spec).
 
 ## Picking the next task
 
@@ -230,10 +244,10 @@ Details that don't fit a cell:
 
 Run `pnpm build`, `pnpm lint`, `pnpm arch`, `pnpm arch:specs`, `pnpm specs:no-pending`, `pnpm format:check`,
 `pnpm test`, `pnpm test:coverage`, `pnpm deadcode`, `pnpm docs:build`, and `pnpm test:e2e` before considering
-any change complete. (`pnpm test:e2e:real-world` never gates a PR.) These, apart from `pnpm test` (CI runs it as `pnpm test:coverage`),
-also run as required checks in CI (`.github/workflows/ci.yml`) on every PR and push to
-`main` — running them locally first is a courtesy that catches failures before you push,
-not the only gate.
+any change complete. (`pnpm test:e2e:real-world` never gates a PR.) These also run as required
+checks in CI (`.github/workflows/ci.yml`) on every PR and push to `main` — running them
+locally first is a courtesy that catches failures before you push, not the only gate.
+`pnpm test` is the one exception: CI runs it as `pnpm test:coverage`.
 
 Project-owned Claude Code tooling lives in `.claude/` (versioned). The doc, PR review guide and
 accessibility reviews below are skills-directory plugins, one folder each in
@@ -287,8 +301,8 @@ table, rules) and reads nothing of this repo but the code:
 - **code-placement skill**<br>
   Loaded automatically before creating a new file under `src/`
   or moving code between layers or slices.
-- **Exceptions**<br>
-  Exceptions to the plugin's standard live at the code as
+- **Exceptions to the standard**<br>
+  They live at the code as
   `// architecture-exception: <rule-name> — <reason>` comments (for example the round store's
   `patchItem` access), not in a doc.
 
@@ -299,9 +313,9 @@ run it.
 ## Code conventions
 
 - **Strict TypeScript**<br>
-  TypeScript strict mode (`strict: true`, `noUncheckedIndexedAccess: true`) — don't loosen these.
+  `strict: true` and `noUncheckedIndexedAccess: true` — don't loosen these.
 - **Self-validating value types**<br>
-  Domain types with invariants are self-validating value types, not bare interfaces. If a type has a constraint between its fields (e.g. an ordering, a required relationship), it should only be constructible through a factory that enforces the constraint, so illegal states can't be represented — see `src/domain/estimate/estimate.ts`'s `createEstimate()` for the pattern (a `Result`-returning factory plus a compile-time-only phantom brand, so the type stays plain, JSON-transparent data). Don't reintroduce a bare structurally-typed interface for a concept that has a real invariant.
+  Domain types with invariants use them, not bare interfaces. If a type has a constraint between its fields (e.g. an ordering, a required relationship), it should only be constructible through a factory that enforces the constraint, so illegal states can't be represented — see `src/domain/estimate/estimate.ts`'s `createEstimate()` for the pattern (a `Result`-returning factory plus a compile-time-only phantom brand, so the type stays plain, JSON-transparent data). Don't reintroduce a bare structurally-typed interface for a concept that has a real invariant.
 - **Pure domain**<br>
   `src/domain` (including `domain/estimate`, formerly `/calc`) is pure and framework-free — no React, no I/O, no network/storage imports. Functions there should be thoroughly unit-tested (100% coverage — statements, branches, functions, and lines — is enforced in CI via `pnpm test:coverage`'s `vite.config.ts` threshold; `testHelpers.ts` and `testFixtures.ts` are excluded from that threshold wholesale, since their only untested content is deliberately-untested defensive-throw branches; dependency-cruiser forbids the domain from importing anything outside itself and oxlint forbids I/O globals). `pnpm deadcode` (knip) also runs in CI to catch exported-but-uncalled code anywhere in `src/` before it can hide from that threshold behind a barrel re-export, and `pnpm arch` (Steiger and dependency-cruiser) catches FSD and layer boundary violations — see ADR-004.
 - **Nocturne is verbatim**<br>

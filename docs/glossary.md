@@ -16,18 +16,18 @@ guessing.
 | **Adapter** | Code that connects the application to something outside it. Lives in `src/adapters/` (`network/`, `storage/`, `file/`, `clipboard/`; ADR-009 stage 2); dependency-cruiser keeps it free of React, Zustand and the UI layers. | |
 | **Inbound adapter** | An adapter that calls into the application, such as an incoming peer message. It needs no port. | "driving adapter" |
 | **Outbound adapter** | An adapter the application calls out to, such as the peer transport or storage. It implements a port. | "driven adapter" |
-| **Port** | An interface owned by the application layer and implemented by an outbound adapter. Ports exist only at external boundaries. | "port" for an interface between two parts of the application (see Handle) |
-| **Handle** | An interface the application passes between its own parts. Unlike a port it implements nothing outside the application. | "port" |
+| **Port** | An interface owned by the application layer and implemented by an outbound adapter. Ports exist only at external boundaries. Details below the table. | "port" for an interface between two parts of the application (see Handle) |
+| **Handle** | An interface the application passes between its own parts. Unlike a port it implements nothing outside the application. Details below the table. | "port" |
 | **Live link** | The one open live peer session and what both roles do the same way with it, in `src/application/useCases`. Framework-free, with the transport passed in, so it is tested with a fake transport. What it does: [collaboration-mode](technical/concepts/collaboration-mode.md#component-responsibilities) | "live-session controller" (the former single object) |
 | **Role component** | One role's side of a live session, built on the live link: the **facilitator role** and the **participant role**, in `src/application/useCases`. Not the port's role sessions (`FacilitatorSession`, `ParticipantSession`), which they open. What each does: [collaboration-mode](technical/concepts/collaboration-mode.md#component-responsibilities) | |
 | **Composition time** | The moment the app is wired together (ADR-009): the place that picks which adapter implements which port. Not runtime logic. | |
 | **Use case** | One user or peer intent run end to end (submit, reveal, retry, finalize, join, leave). Straight-line code: read state, call a domain decision, write state, trigger an effect. Rules belong in pure domain functions. | |
 | **State store** | A Zustand store that holds the current in-process state (session, round, connection). Its actions only change that store's own state, usually by calling a pure domain rule (`set(state => rule(state, input))`). | |
-| **Store action vs use case** | The test: does the code reach outside one store? If it does, it is a use case; if it only transforms its own store's state, it is a store action that calls a domain rule. | |
+| **Store action vs use case** | The test: does the code reach outside one store (another store, a port, an effect)? If it does, it is a use case; if it only transforms its own store's state, it is a store action that calls a domain rule. One sanctioned exception: the round store's `patchItem` access. Details below the table. | |
 | **Layer view** / **component view** | The two kinds of diagram in ADR-009: layers and their dependencies, and the boxes inside each layer. | |
 | **Lane** | Only the name of a Mermaid subgraph in our diagram convention (`.claude/skills/product-documentation/references/definition-of-good.md`). Never used for architecture itself. | |
 
-More on these terms:
+Details that don't fit a cell:
 
 - **Port**<br>
   The peer transport, participant-identity, file-download, session-file, diagnostics-log
@@ -84,11 +84,11 @@ The words for executable specs ([ADR-010](technical/adr/010-spec-first-gherkin-s
 | **Data table** | The table under a Gherkin step. It always starts with a header row naming its columns, even with one column (`\| item \|`), so the step code reads rows by column name (`hashes()`) and the docs site can show the first row as the header. | |
 | **Stereotype** | A named, valid default record for test data ("an estimated item"), which a scenario overrides only where it depends on a value. Lives in the concept folder (`specs/<concept>/stereotypes.ts`), where any of the concept's Test Levels can use it. Not the UML «stereotype» of the diagrams. | "fixture" (Playwright already uses it for its own injected objects) |
 | **Harness page** | The `integration` Test Level's test-only page (`specs/shared/integration/harness/`): it imports the real adapters and installs them on `window.__harness`, one entry per port, for the port drivers to call. | "harness" alone for its dev server; say harness server |
-| **Port driver** | The Node-side object an `integration` step calls instead of `page.evaluate`: one per port, its type derived from the port type. | "driver layer" (collides with layer) |
+| **Port driver** | The Node-side object an `integration` step calls instead of `page.evaluate`: one per port, its type derived from the port type. Details below the table. | "driver layer" (collides with layer) |
 | **Docs site** | The website built from `docs/` and `specs/` by the `site/` workspace package and published with GitHub Pages ([ADR-012](technical/adr/012-docs-website.md)); its spec pages are generated from the `.feature` files. | "docs website" |
-| **Concept folder** | The first folder under `specs/`, one per feature area (for example `live-session`). | |
+| **Concept folder** | The first folder under `specs/`, one per feature area (for example `live-session`). Details below the table. | |
 
-More on these terms:
+Details that don't fit a cell:
 
 - **Port driver**<br>
   The type is `Remote<Port>` in `specs/shared/integration/remote.ts`. For an object that
@@ -134,7 +134,7 @@ and use "lane" and "slice" in their own sense. They are not rewritten.
 | **Wire action** | One kind of message the peers exchange: `syncState`, `announce`, `submitEstimate` or `requestSnapshot`. A request goes to one peer and is answered; a message is broadcast ([peer-transport](technical/concepts/peer-transport.md#wire-actions)). |
 | **Connection state** | The status of the peer link. It describes the link, not the estimate, so it is outside the aggregate. |
 | **Participant identity** | A participant's stable client id. Also outside the aggregate. |
-| **Role's session** | The live session a client holds, shaped for its role (`FacilitatorSession`, `ParticipantSession`). Avoid "transport session". |
+| **Role's session** | The live session a client holds, shaped for its role (`FacilitatorSession`, `ParticipantSession`). Avoid "transport session". Details below the table. |
 | **Facilitator's peer** | The peer a participant's session treats as the facilitator: the first connected one that announced the facilitator's participant id. Say "peer" for a connection, "participant" for a person. |
 | **Connection diagnosis** | The feature: what a browser records about its live-session connections, shown at `/diagnosis` as a report a tester sends to the organiser (the Developer). Holds no names, values or addresses ([connection-diagnosis](technical/concepts/connection-diagnosis.md)). Outside the aggregate. |
 | **Diagnostics log** | Where the connection diagnosis keeps its entries: the `DiagnosticsLog` port, implemented in browser storage with one key per tab. Say "diagnostics log", not "diagnosis log" or "recording". |
@@ -146,7 +146,7 @@ and use "lane" and "slice" in their own sense. They are not rewritten.
 | **Guidance ceiling** | The worst case an uncertainty level suggests at least: Best × High mult. / Low mult. A worst case below it gets the narrow-range nudge, one at or above it a calm confirmation ([estimation-method](domain/concepts/estimation-method.md)). |
 | **Bias guard** | A check that nudges against a known estimation trap — the symmetric-range nudge, the rounding suggestion, the narrow-range nudge, the outlier flag. It never blocks submitting or finalizing ([estimation-method](domain/concepts/estimation-method.md)). |
 
-More on these terms:
+Details that don't fit a cell:
 
 - **Role's session**<br>
   The facilitator's session sends snapshots, takes estimates and answers snapshot
