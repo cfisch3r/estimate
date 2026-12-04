@@ -35,7 +35,7 @@ Stakeholders: the facilitator, the participants, and the maintainers (Christian 
 | Constraint | Source |
 |---|---|
 | No backend operated by the product for live communication. Signaling uses public [Nostr](https://nostr.com) relays, NAT traversal uses public [STUN](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Protocols) servers | ADR-001, PRD §6 |
-| Static SPA: React 19, TypeScript (`strict`, `noUncheckedIndexedAccess`), Vite, [Zustand](https://zustand.docs.pmnd.rs), `react-router`, Phosphor icons. oxlint lints (it is the `create-vite` default, equivalent for our needs) and Prettier formats | AGENTS.md, ADR-006 |
+| Static SPA: React 19, TypeScript (`strict`, `noUncheckedIndexedAccess`), Vite, [Zustand](https://zustand.docs.pmnd.rs), `react-router`, Phosphor icons. oxlint lints (it is the `create-vite` default, equivalent for our needs) and Prettier formats | `package.json`, ADR-006 |
 | Nocturne design system ported verbatim (`src/design/nocturne.css` is never edited, no Tailwind) | Section 9, product and design decisions |
 | Last two versions of evergreen Chrome, Firefox, Safari and Edge | AGENTS.md |
 | Solo-maintained: every change goes through a branch and a PR with required CI checks, Conventional Commit titles | AGENTS.md, [runbook](runbook.md) |

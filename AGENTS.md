@@ -106,20 +106,15 @@ Milestones are retired: the closed `M0`–`M3` remain only as historical record.
 
 ## Commands
 
+The standard scripts (`dev`, `build`, `typecheck`, `preview`, `lint`, `format`,
+`format:check`, `test:watch`, `test:verbose`) are in `package.json` and `README.md`; the
+block below lists the project-specific ones.
+
 ```
-pnpm dev                  # start the dev server
-pnpm build                # type-check (tsc -b) and production build
-pnpm typecheck            # type-check only (tsc -b), no bundling
-pnpm preview              # serve the production build locally
-pnpm lint                 # oxlint
 pnpm arch                 # steiger (FSD inside the UI) and dependency-cruiser (layer rules, `pnpm arch:layers`)
 pnpm specs:no-pending     # fails while any spec still carries @fail (ADR-010); runs in CI, not in the Stop hook
 pnpm arch:specs           # dependency-cruiser on specs/ (e2e driver code may not import src/, domain driver code only src/domain, ADR-010; the integration harness only adapters, outbound ports and domain, other integration code only port and domain types, ADR-011); separate from `pnpm arch`, but runs in CI and the Stop hook
-pnpm format               # prettier --write
-pnpm format:check         # prettier --check
 pnpm test                 # vitest run, summary output; includes the `domain` Gherkin specs
-pnpm test:watch           # vitest in watch mode
-pnpm test:verbose         # vitest run, every individual test name and result
 pnpm test:coverage        # vitest run --coverage; also enforces the `src/domain` 100% threshold below; includes the `domain` Gherkin specs
 pnpm test:e2e             # bddgen (ADR-010), then Playwright, real WebRTC via a local self-hosted relay (ADR-007); includes the integration Test Level (ADR-011)
 pnpm test:e2e:real-world  # same specs against production signaling (public Nostr relays)
@@ -156,40 +151,18 @@ one, loaded straight from the plugin root). In a desktop worktree session the pl
 come from the main checkout, so a change to one on the branch takes effect only after the
 merge (apart from scripts run through `pnpm`).
 
-- **`product-documentation` plugin** — two skills sharing one Definition of Good
-  (`references/definition-of-good.md`, owned entirely by this plugin, never in this file),
-  plus the script behind `pnpm docs:mermaid` (`scripts/mermaidCheck.ts`):
-  - **`/product-documentation:review`** — read-only documentation audit fanned out
-    across three parallel agents — `product-documentation:consistency-reviewer`
-    (accuracy against shipped code, plugin docs against plugin files, cross-reference
-    integrity, internal consistency — this is the one angle that reads this repo's own
-    docs/code as ground truth),
-    `product-documentation:quality-reviewer` (conformance to the plugin's own Definition
-    of Good), and `product-documentation:completeness-reviewer` (a diff-mode-only
-    content-inventory check catching requirement-bearing content silently dropped during
-    a merge/shorten/remove edit in docs or plugin prompts, since a broken-link check
-    alone can't see that). The skill merges and dedupes their findings before relay.
-    Diff mode runs all three;
-    `/product-documentation:review all` and a path run consistency + quality only (no
-    old-vs-new baseline exists outside a diff). This file's own "Concept docs" section
-    below is read only for where a doc belongs (the domain/technical split), never as a
-    source of what makes a doc good. Reports severity-ranked findings grouped as in
-    scope, pre-existing and ideas, asks where to track the latter two, and applies
-    nothing.
-  - **`product-documentation:authoring`** — not user-invocable; auto-loads before any
-    edit, however small, that adds or changes prose, tables or diagrams in `docs/`,
-    `README.md`, `AGENTS.md` or prose Markdown under `.claude/skills/`. Applies the
-    Definition of Good while drafting, and for a structural edit to existing content runs
-    the same clause-inventory check the completeness reviewer runs, showing
-    kept/paraphrased/dropped and waiting for an explicit go-ahead before applying the
-    edit — the same ask-don't-assume pattern ADR-010 already established for specs.
-- **`/pr-review-guide`** — builds the Review guide of the branch on request, for a reader who
-  wants to know where to look. The `pr-review-guide:reviewer` agent starts from the deterministic floor
-  (`pnpm review:floor`, see `docs/technical/pr-review-catalogue.md`), may raise the risk and name hot spots but
-  never lower the floor, and replies with one JSON answer (risk, categories, hot spots,
-  skim-only files, what each changed source file is for, what could not be verified). `pnpm review:guide` turns that into a page,
-  which is published as a private artifact. Changes no code. Its plugin also holds the floor
-  hook after `gh pr create` and the scripts behind `pnpm review:*`, and its manual in
+- **`product-documentation` plugin** — its skills share one Definition of Good
+  (`references/definition-of-good.md`, owned entirely by this plugin, never in this file);
+  it also holds the script behind `pnpm docs:mermaid` (`scripts/mermaidCheck.ts`). Load
+  `product-documentation:authoring` before any edit, however small, that adds or changes
+  prose, tables or diagrams in `docs/`, `README.md`, `AGENTS.md` or prose Markdown under
+  `.claude/skills/`; for a structural edit it shows a clause inventory and waits for an
+  explicit go-ahead before applying the edit. This file's own "Concept docs" section below
+  is read only for where a doc belongs (the domain/technical split), never as a source of
+  what makes a doc good.
+- **`/pr-review-guide`** — builds the Review guide of the branch on request, published as
+  a private artifact; changes no code. Its plugin also holds the floor hook after
+  `gh pr create` and the scripts behind `pnpm review:*`, and its manual in
   `.claude/skills/pr-review-guide/docs/` (start with its `README.md`).
 - **`/accessibility-review`** — read-only accessibility audit run in the
   `accessibility-review:reviewer` agent. Covers judgment calls oxlint's `jsx-a11y` plugin and
@@ -198,38 +171,19 @@ merge (apart from scripts run through `pnpm`).
   scope (see ADR-008). Defaults to the current diff; `/accessibility-review all` for a
   full audit, or pass a path. Groups its findings as in scope, pre-existing and ideas, and
   asks where to track the latter two.
-- **Hooks** (`.claude/settings.json` + `.claude/hooks/`):
-  - **Attribution block**<br>
-    A `PreToolUse` Bash block on Claude/Anthropic attribution trailers in commit messages
-    and PR bodies.
-  - **Write guard**<br>
-    A `PreToolUse` hard block on writes outside the repo (apart from `~/.claude`, the
-    `agiledojo-plugins` marketplace, the Obsidian inbox and the Claude scratchpad), on
-    paths containing `..`, on edits under any `.git`, `node_modules` and `.env` files, and
-    on edits to `nocturne.css`.
-  - **Per-file lint**<br>
-    A `PostToolUse` `oxlint` check of each edited file: surfaces output, never blocks.
-  - **Stop checks**<br>
-    A `Stop` hook running `pnpm lint` (including the `jsx-a11y` plugin), typecheck,
-    `pnpm arch`, `pnpm arch:specs`, `pnpm deadcode` and `pnpm test:coverage` at the end of
-    a turn. It skips every check when the working tree is the one of its last green run,
-    and runs only `pnpm lint` and `pnpm deadcode` when nothing but `docs/` or Markdown
-    changed since then (the PR review catalogue excepted). It blocks at most once per
-    stop: a retry that still fails is reported to the Developer instead. A spec written
-    before its implementation carries `@fail` (ADR-010), so the hook stays green while it
-    waits.
+- **Hooks** — configured in `.claude/settings.json`: an attribution block (inline in
+  `settings.json`), a write guard, a per-file `oxlint` check and the Stop hook. The last three
+  are scripts in `.claude/hooks/` (`stop-checks.sh` for the Stop hook), the source for what
+  each one does.
 
 Architecture review and code placement come from the **`react-webapp-architecture` plugin**
 (personal marketplace `agiledojo-plugins`, installed with `--scope local`; `.worktreeinclude`
 carries that setting into new worktrees). It brings its own standard (default layout, layer
 table, rules) and reads nothing of this repo but the code:
 
-- **`/react-webapp-architecture:review`** — read-only architecture audit run in the
-  plugin's `reviewer` agent. Covers judgment calls Steiger/dependency-cruiser can't make: layer
-  placement (domain / application / adapters / UI, store action vs use case), FSD slice
-  placement, public-API quality, slice cohesion, component/hook design smells,
-  cross-cutting composition placement. Defaults to the current diff; `all` for a full
-  audit, or pass a path.
+- **`/react-webapp-architecture:review`** — read-only architecture audit: layer and FSD
+  slice placement, public-API quality, slice cohesion and component/hook design smells.
+  Defaults to the current diff; `all` for a full audit, or pass a path.
 - **code-placement skill** — loaded automatically before creating a new file under `src/`
   or moving code between layers or slices.
 - **Exceptions** to the plugin's standard live at the code as
@@ -264,7 +218,7 @@ real-browser `@axe-core/playwright` e2e scans, and the deliberate, tracked
 
 ## Commit conventions
 
-- Do not add a `Co-Authored-By: Claude` (or similar AI co-author) trailer to commit messages in this repo.
+- Do not add a `Co-Authored-By: Claude` (or similar AI co-author) trailer to commit messages, or a Claude/Anthropic attribution footer to PR bodies, in this repo.
 - Prefer new commits over amending; one milestone/logical change per commit.
 
 ## Collaboration workflow (GitHub)
