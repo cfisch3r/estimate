@@ -31,40 +31,118 @@ code, and depends on it — never the reverse. Before making non-trivial changes
 
 **Technical**
 
-- `docs/technical/architecture.md` — the technical architecture in arc42 form: context view, layer and component views, crosscutting concepts, risks. Start here for where code belongs
-- `docs/technical/architecture-rules.md` — the architecture rules with what enforces each; cite them by name in reviews
-- `docs/technical/pr-review-catalogue.md` — the PR review catalogue: named categories of change with a minimum risk each, so a review can cite them by name (`wire-contract`, `domain-math`); the data block is read by `pnpm review:floor`; how the floor and the Review guide work is in the plugin's manual, `.claude/skills/pr-review-guide/docs/`
-- `docs/technical/adr/001-live-collaboration-architecture.md` — accepted decision on the peer-to-peer live-collaboration architecture
-- `docs/technical/adr/002-testing-strategy.md` — accepted decision on the layered test strategy: unit/component, plus a thin Playwright e2e layer since the real browser-connection behaviour that was this ADR's own trigger landed — see that ADR's 2026-09-07 and 2026-09-30 updates, and ADR-007 for the e2e layer's own design
-- `docs/technical/adr/007-e2e-dual-mode-signaling.md` — accepted decision on dual-mode signaling for the Playwright e2e suite: a locally self-hosted relay by default (blocking CI), production Nostr relays in a separate nightly/manual job
-- `docs/technical/adr/003-session-reliability-model.md` — accepted decision on who owns live-session state and what reconnect restores: facilitator-authoritative rounds, a values-free submission roster in the snapshot, acknowledged submissions with a kind-driven retry policy, stable client identity, and role-asymmetric link state. **Read before working on live-session reliability** (reconnect, snapshots, submission acknowledgement and retry, client identity, link state, a participant who never reaches the facilitator, and keeping estimate values away from participants before the reveal) — it is the design anchor for that work; the ADR's own status line tracks which elements have landed, rather than duplicating that list here.
-- `docs/technical/concepts/collaboration-mode.md` — Live mode technical concept: the components, join flow, participant estimate round, facilitator reveal / retry-round flow, the snapshot pull on connect and reconnect, moving between items, screen flow and stores. Implements `docs/domain/concepts/live-collaboration.md`
-- `docs/technical/concepts/peer-transport.md` — peer transport technical concept: the Trystero P2P network layer, the connection state machine, why connections drop, the wire actions and the trust boundary
-- `docs/technical/concepts/connection-diagnosis.md` — connection diagnosis technical concept: what each browser records about its live-session connections, the ways into the `/diagnosis` report, the attempt lifecycle, and what an entry may hold
-- `docs/technical/concepts/session-persistence.md` — session persistence technical concept: the
-  saved session in the domain, the session-file port and adapter, the save and open flows, the
-  version-1 file format, the file name and the rejection codes. Implements
-  `docs/domain/concepts/session-persistence.md`
-- `docs/technical/concepts/estimation-engine.md` — the estimation engine's detailed design (aggregation, the `Estimate` value type, bias guards). Implements `docs/domain/concepts/estimation-method.md`
-- `docs/technical/concepts/e2e-testing.md` — E2E testing technical concept: the Playwright/fixture/signaling component wiring, the dual-mode (local relay / real-world) build-and-run flows, and the spec-to-wire-action coverage map
-- `docs/technical/concepts/integration-testing.md` — integration testing technical concept: the steps/driver/harness wiring across the Node and browser sides, how drivers follow the ports, adding a port or a fault, the import rules
-- `docs/technical/runbook.md` — deployment & release runbook: the IONOS Deploy Now CD pipeline, the docs site's build and GitHub Pages deploy, secrets, troubleshooting, and versioning/release process
-- `docs/technical/adr/004-feature-sliced-design-architecture.md` — accepted decision on Feature-Sliced Design (FSD) as the enforced architecture: the adopted layer set (`app/pages/widgets/features/entities/shared`), the slice mapping, and the completed follow-ups (store decomposition, see ADR-005; advisory `pnpm metrics` hotspots instead of a metrics ratchet). The `react-webapp-architecture` plugin's code-placement skill has the day-to-day "which layer, then which slice does new code belong in" guidance; `steiger.config.ts` is the enforcement source of truth for layer/slice/public-API boundaries
-- `docs/technical/adr/005-session-store-decomposition.md` — accepted decision on splitting the monolithic session store into three per-concern stores (`session.ts`, `connection.ts`, `round.ts`, now in `src/application/stores`; navigation is out of scope — see ADR-006).
-- `docs/technical/adr/006-router-adoption.md` — accepted decision on replacing the hand-rolled `currentScreen`/`goToScreen` navigation state with `react-router`, resolving an FSD layer-direction conflict ADR-005 hit
-- `docs/technical/adr/008-accessibility-testing-strategy.md` — accepted decision on the three-layer automated accessibility stack (oxlint `jsx-a11y`, `jest-axe` component scans, real-browser `@axe-core/playwright` e2e scans) and the deliberate, tracked `color-contrast` exclusion
-- `docs/technical/adr/009-architecture-style-fsd-vs-hexagonal-core.md` — accepted decision to replace FSD-everywhere with a hexagonal core plus an FSD UI, staged in three steps, all done (stages 1 and 2 were the `src/domain/` and `src/adapters/` extractions; stage 3 was the `src/application/` extraction, 3a-3d; 3d split the UI-only `entities/session` slice into `entities/item` and `entities/estimate`; 3b-1 moved the store rules into `src/domain`, 3c split the provider (then `NetworkProvider`, now `LiveSessionProvider`) into a framework-free live-session controller plus a thin shell in `src/app`; that controller has since been split into the live link and two role components). It governs where non-UI code goes; ADR-004 and ADR-005 describe the pre-extraction layout (stores and use cases are now in `src/application`). Read it before proposing structural moves of non-UI code
-- `docs/technical/adr/010-spec-first-gherkin-specs.md` — accepted decision on spec-first development: a `specs/<concept>/<test level>/` tree of executable Gherkin specs (`playwright-bdd` for the `e2e` Test Level, `quickpickle` for the `domain` one), dependency-cruiser rules keeping `e2e` driver code out of `src/` and `domain` driver code on `src/domain` only, shared `e2e` driver code in `specs/shared/e2e/`, and the two asked-not-assumed workflow steps in [Picking the next task](#picking-the-next-task)
-- `docs/technical/adr/011-integration-test-level.md` — accepted decision on the `integration` Test Level: outbound adapters driven through their ports on a real-browser harness page, port drivers derived from the port types, browser-level fault injection only; replaces ADR-010's deferred `protocol` Test Level
-- `docs/technical/adr/012-docs-website.md` — accepted decision on the docs site: VitePress in the `site/` workspace package, built from `docs/` and `specs/` and published with GitHub Pages; spec pages generated from the `.feature` files, and a build that refuses a spec no doc links to, so **every new `.feature` file needs a link from the doc rule it checks**
+- `docs/technical/architecture.md` — the technical architecture in arc42 form: context
+  view, layer and component views, crosscutting concepts, risks. Start here for where code
+  belongs
+- `docs/technical/architecture-rules.md` — the architecture rules with what enforces each;
+  cite them by name in reviews
+- `docs/technical/pr-review-catalogue.md` — the PR review catalogue: named categories of
+  change with a minimum risk each, so a review can cite them by name (`wire-contract`,
+  `domain-math`); the data block is read by `pnpm review:floor`; how the floor and the
+  Review guide work is in the plugin's manual, `.claude/skills/pr-review-guide/docs/`
+- `docs/technical/concepts/collaboration-mode.md` — Live mode technical concept: the
+  components, join flow, participant estimate round, facilitator reveal / retry-round
+  flow, the snapshot pull on connect and reconnect, moving between items, screen flow and
+  stores. Implements `docs/domain/concepts/live-collaboration.md`
+- `docs/technical/concepts/peer-transport.md` — peer transport technical concept: the
+  Trystero P2P network layer, the connection state machine, why connections drop, the wire
+  actions and the trust boundary
+- `docs/technical/concepts/connection-diagnosis.md` — connection diagnosis technical
+  concept: what each browser records about its live-session connections, the ways into the
+  `/diagnosis` report, the attempt lifecycle, and what an entry may hold
+- `docs/technical/concepts/session-persistence.md` — session persistence technical
+  concept: the saved session in the domain, the session-file port and adapter, the save
+  and open flows, the version-1 file format, the file name and the rejection codes.
+  Implements `docs/domain/concepts/session-persistence.md`
+- `docs/technical/concepts/estimation-engine.md` — the estimation engine's detailed design
+  (aggregation, the `Estimate` value type, bias guards). Implements
+  `docs/domain/concepts/estimation-method.md`
+- `docs/technical/concepts/e2e-testing.md` — E2E testing technical concept: the
+  Playwright/fixture/signaling component wiring, the dual-mode (local relay / real-world)
+  build-and-run flows, and the spec-to-wire-action coverage map
+- `docs/technical/concepts/integration-testing.md` — integration testing technical
+  concept: the steps/driver/harness wiring across the Node and browser sides, how drivers
+  follow the ports, adding a port or a fault, the import rules
+- `docs/technical/runbook.md` — deployment & release runbook: the IONOS Deploy Now CD
+  pipeline, the docs site's build and GitHub Pages deploy, secrets, troubleshooting, and
+  versioning/release process
+- `docs/technical/adr/001-live-collaboration-architecture.md` — accepted decision on the
+  peer-to-peer live-collaboration architecture
+- `docs/technical/adr/002-testing-strategy.md` — accepted decision on the layered test
+  strategy: unit/component, plus a thin Playwright e2e layer since the real
+  browser-connection behaviour that was this ADR's own trigger landed — see that ADR's
+  2026-09-07 and 2026-09-30 updates, and ADR-007 for the e2e layer's own design
+- `docs/technical/adr/003-session-reliability-model.md` — accepted decision on who owns
+  live-session state and what reconnect restores: facilitator-authoritative rounds, a
+  values-free submission roster in the snapshot, acknowledged submissions with a
+  kind-driven retry policy, stable client identity, and role-asymmetric link state. **Read
+  before working on live-session reliability** (reconnect, snapshots, submission
+  acknowledgement and retry, client identity, link state, a participant who never reaches
+  the facilitator, and keeping estimate values away from participants before the reveal) —
+  it is the design anchor for that work; the ADR's own status line tracks which elements
+  have landed, rather than duplicating that list here.
+- `docs/technical/adr/004-feature-sliced-design-architecture.md` — accepted decision on
+  Feature-Sliced Design (FSD) as the enforced architecture: the adopted layer set
+  (`app/pages/widgets/features/entities/shared`) and the slice mapping. The
+  `react-webapp-architecture` plugin's code-placement skill has the day-to-day "which
+  layer, then which slice does new code belong in" guidance; `steiger.config.ts` is the
+  enforcement source of truth for layer/slice/public-API boundaries
+- `docs/technical/adr/005-session-store-decomposition.md` — accepted decision on splitting
+  the monolithic session store into three per-concern stores (`session.ts`,
+  `connection.ts`, `round.ts`, now in `src/application/stores`; navigation is out of scope
+  — see ADR-006).
+- `docs/technical/adr/006-router-adoption.md` — accepted decision on replacing the
+  hand-rolled `currentScreen`/`goToScreen` navigation state with `react-router`, resolving
+  an FSD layer-direction conflict ADR-005 hit
+- `docs/technical/adr/007-e2e-dual-mode-signaling.md` — accepted decision on dual-mode
+  signaling for the Playwright e2e suite: a locally self-hosted relay by default (blocking
+  CI), production Nostr relays in a separate nightly/manual job
+- `docs/technical/adr/008-accessibility-testing-strategy.md` — accepted decision on the
+  three-layer automated accessibility stack (oxlint `jsx-a11y`, `jest-axe` component
+  scans, real-browser `@axe-core/playwright` e2e scans) and the deliberate, tracked
+  `color-contrast` exclusion
+- `docs/technical/adr/009-architecture-style-fsd-vs-hexagonal-core.md` — accepted decision
+  to replace FSD-everywhere with a hexagonal core plus an FSD UI, staged in three steps,
+  all done. It governs where non-UI code goes; ADR-004 and ADR-005 describe the
+  pre-extraction layout (stores and use cases are now in `src/application`). Read it
+  before proposing structural moves of non-UI code
+- `docs/technical/adr/010-spec-first-gherkin-specs.md` — accepted decision on spec-first
+  development: a `specs/<concept>/<test level>/` tree of executable Gherkin specs
+  (`playwright-bdd` for the `e2e` Test Level, `quickpickle` for the `domain` one),
+  dependency-cruiser rules keeping `e2e` driver code out of `src/` and `domain` driver
+  code on `src/domain` only, shared `e2e` driver code in `specs/shared/e2e/`, and the two
+  asked-not-assumed workflow steps in [Picking the next task](#picking-the-next-task)
+- `docs/technical/adr/011-integration-test-level.md` — accepted decision on the
+  `integration` Test Level: outbound adapters driven through their ports on a real-browser
+  harness page, port drivers derived from the port types, browser-level fault injection
+  only; replaces ADR-010's deferred `protocol` Test Level
+- `docs/technical/adr/012-docs-website.md` — accepted decision on the docs site: VitePress
+  in the `site/` workspace package, built from `docs/` and `specs/` and published with
+  GitHub Pages; spec pages generated from the `.feature` files, and a build that refuses a
+  spec no doc links to, so **every new `.feature` file needs a link from the doc rule it
+  checks**
 
 **Shared**
 
-- `docs/glossary.md` — the vocabulary for architecture (layer, type, aggregate, entity, value object, inbound/outbound adapter, port, FSD slice/segment), review, testing, the story workflow and the domain concepts, and which words to avoid; use these terms and add new ones there
-- `design_handoff_estimate_app/` — the original design reference (Nocturne design system, clickable HTML prototype). Not production code to copy directly.
-- `design_handoffs/epic-0010-screen-design-review/` — the Epic-0010 redesign handoff; **supersedes the entry flow** of the original handoff (mode-selection screen + unified Workspace) and is the source of truth for the participant estimating and facilitator reveal flows.
-- `design_handoffs/design_handoff_uncertainty_range/` — the Phase Picker + guidance-aware Range Bar handoff for PRD §5's cone-of-uncertainty guard; high-fidelity design reference, not literal production code (see its README for known implementation deviations).
-- `design_handoffs/design_handoff_workspace_redesign/` — the merged-card/grouped-fields/adjacent-nav Workspace redesign handoff (single-user Workspace, facilitator live mode, participant estimate view); low-fidelity wireframe reference, not literal production code (see its README for the app's real Nocturne components and screen-by-screen spec).
+- `docs/glossary.md` — the vocabulary for architecture (layer, type, aggregate, entity,
+  value object, inbound/outbound adapter, port, FSD slice/segment), review, testing, the
+  story workflow and the domain concepts, and which words to avoid; use these terms and
+  add new ones there
+- `design_handoff_estimate_app/` — the original design reference (Nocturne design system,
+  clickable HTML prototype). Not production code to copy directly.
+- `design_handoffs/epic-0010-screen-design-review/` — the Epic-0010 redesign handoff;
+  **supersedes the entry flow** of the original handoff (mode-selection screen + unified
+  Workspace) and is the source of truth for the participant estimating and facilitator
+  reveal flows.
+- `design_handoffs/design_handoff_uncertainty_range/` — the Phase Picker + guidance-aware
+  Range Bar handoff for PRD §5's cone-of-uncertainty guard; high-fidelity design
+  reference, not literal production code (see its README for known implementation
+  deviations).
+- `design_handoffs/design_handoff_workspace_redesign/` — the
+  merged-card/grouped-fields/adjacent-nav Workspace redesign handoff (single-user
+  Workspace, facilitator live mode, participant estimate view); low-fidelity wireframe
+  reference, not literal production code (see its README for the app's real Nocturne
+  components and screen-by-screen spec).
 
 ## Picking the next task
 
@@ -166,10 +244,10 @@ Details that don't fit a cell:
 
 Run `pnpm build`, `pnpm lint`, `pnpm arch`, `pnpm arch:specs`, `pnpm specs:no-pending`, `pnpm format:check`,
 `pnpm test`, `pnpm test:coverage`, `pnpm deadcode`, `pnpm docs:build`, and `pnpm test:e2e` before considering
-any change complete. (`pnpm test:e2e:real-world` never gates a PR.) These
-also run as required checks in CI (`.github/workflows/ci.yml`) on every PR and push to
-`main` — running them locally first is a courtesy that catches failures before you push,
-not the only gate.
+any change complete. (`pnpm test:e2e:real-world` never gates a PR.) These also run as required
+checks in CI (`.github/workflows/ci.yml`) on every PR and push to `main` — running them
+locally first is a courtesy that catches failures before you push, not the only gate.
+`pnpm test` is the one exception: CI runs it as `pnpm test:coverage`.
 
 Project-owned Claude Code tooling lives in `.claude/` (versioned). The doc, PR review guide and
 accessibility reviews below are skills-directory plugins, one folder each in
@@ -182,7 +260,8 @@ one, loaded straight from the plugin root). In a desktop worktree session the pl
 come from the main checkout, so a change to one on the branch takes effect only after the
 merge (apart from scripts run through `pnpm`).
 
-- **`product-documentation` plugin** — its skills share one Definition of Good
+- **`product-documentation` plugin**<br>
+  Its skills share one Definition of Good
   (`references/definition-of-good.md`, owned entirely by this plugin, never in this file);
   it also holds the script behind `pnpm docs:mermaid` (`scripts/mermaidCheck.ts`). Load
   `product-documentation:authoring` before any edit, however small, that adds or changes
@@ -191,18 +270,21 @@ merge (apart from scripts run through `pnpm`).
   explicit go-ahead before applying the edit. This file's own "Concept docs" section below
   is read only for where a doc belongs (the domain/technical split), never as a source of
   what makes a doc good.
-- **`/pr-review-guide`** — builds the Review guide of the branch on request, published as
+- **`/pr-review-guide`**<br>
+  Builds the Review guide of the branch on request, published as
   a private artifact; changes no code. Its plugin also holds the floor hook after
   `gh pr create` and the scripts behind `pnpm review:*`, and its manual in
   `.claude/skills/pr-review-guide/docs/` (start with its `README.md`).
-- **`/accessibility-review`** — read-only accessibility audit run in the
+- **`/accessibility-review`**<br>
+  Read-only accessibility audit run in the
   `accessibility-review:reviewer` agent. Covers judgment calls oxlint's `jsx-a11y` plugin and
   the `jest-axe`/`@axe-core/playwright` scans can't make: ARIA pattern appropriateness,
   focus-order sanity, live-region needs, contrast judgment calls outside the e2e scan's
   scope (see ADR-008). Defaults to the current diff; `/accessibility-review all` for a
   full audit, or pass a path. Groups its findings as in scope, pre-existing and ideas, and
   asks where to track the latter two.
-- **Hooks** — configured in `.claude/settings.json`: an attribution block (inline in
+- **Hooks**<br>
+  Configured in `.claude/settings.json`: an attribution block (inline in
   `settings.json`), a write guard, a per-file `oxlint` check and the Stop hook. The last three
   are scripts in `.claude/hooks/` (`stop-checks.sh` for the Stop hook), the source for what
   each one does.
@@ -212,12 +294,15 @@ Architecture review and code placement come from the **`react-webapp-architectur
 carries that setting into new worktrees). It brings its own standard (default layout, layer
 table, rules) and reads nothing of this repo but the code:
 
-- **`/react-webapp-architecture:review`** — read-only architecture audit: layer and FSD
+- **`/react-webapp-architecture:review`**<br>
+  Read-only architecture audit: layer and FSD
   slice placement, public-API quality, slice cohesion and component/hook design smells.
   Defaults to the current diff; `all` for a full audit, or pass a path.
-- **code-placement skill** — loaded automatically before creating a new file under `src/`
+- **code-placement skill**<br>
+  Loaded automatically before creating a new file under `src/`
   or moving code between layers or slices.
-- **Exceptions** to the plugin's standard live at the code as
+- **Exceptions to the standard**<br>
+  They live at the code as
   `// architecture-exception: <rule-name> — <reason>` comments (for example the round store's
   `patchItem` access), not in a doc.
 
@@ -227,12 +312,18 @@ run it.
 
 ## Code conventions
 
-- **TypeScript strict mode** (`strict: true`, `noUncheckedIndexedAccess: true`) — don't loosen these.
-- **Domain types with invariants are self-validating value types, not bare interfaces.** If a type has a constraint between its fields (e.g. an ordering, a required relationship), it should only be constructible through a factory that enforces the constraint, so illegal states can't be represented — see `src/domain/estimate/estimate.ts`'s `createEstimate()` for the pattern (a `Result`-returning factory plus a compile-time-only phantom brand, so the type stays plain, JSON-transparent data). Don't reintroduce a bare structurally-typed interface for a concept that has a real invariant.
-- **`src/domain` (including `domain/estimate`, formerly `/calc`) is pure and framework-free** — no React, no I/O, no network/storage imports. Functions there should be thoroughly unit-tested (100% coverage — statements, branches, functions, and lines — is enforced in CI via `pnpm test:coverage`'s `vite.config.ts` threshold; `testHelpers.ts` and `testFixtures.ts` are excluded from that threshold wholesale, since their only untested content is deliberately-untested defensive-throw branches; dependency-cruiser forbids the domain from importing anything outside itself and oxlint forbids I/O globals). `pnpm deadcode` (knip) also runs in CI to catch exported-but-uncalled code anywhere in `src/` before it can hide from that threshold behind a barrel re-export, and `pnpm arch` (Steiger and dependency-cruiser) catches FSD and layer boundary violations — see ADR-004.
-- **Nocturne's `src/design/nocturne.css` is a verbatim, unmodified port** of the design system's canonical stylesheet — don't edit it to add app-specific styling. New composed patterns built from Nocturne primitives (e.g. `radio-tile.css`) live in their own file instead, so `nocturne.css` stays a clean diff against its source if the design system is ever re-pulled.
-- Guard/validation functions return structured results (`{fired, deviationPct}`, `{ok, value/error}`) rather than throwing or returning bare booleans, so callers can access the reasoning, not just the verdict.
-- **A test asserting a callback fired in response to one simulated user action should assert `toHaveBeenCalledTimes(1)` alongside `toHaveBeenCalledWith(...)`, not the latter alone.** `toHaveBeenCalledWith` passes whether the callback fired once correctly or twice (once right, once wrong) — it can't tell a clean single fire apart from a double-fire bug (e.g. a click handler that also triggers a parent's pointerdown listener via bubbling). See `PhasePicker.test.tsx`'s step-dot/nudge-arrow tests for the pattern.
+- **Strict TypeScript**<br>
+  `strict: true` and `noUncheckedIndexedAccess: true` — don't loosen these.
+- **Self-validating value types**<br>
+  Domain types with invariants use them, not bare interfaces. If a type has a constraint between its fields (e.g. an ordering, a required relationship), it should only be constructible through a factory that enforces the constraint, so illegal states can't be represented — see `src/domain/estimate/estimate.ts`'s `createEstimate()` for the pattern (a `Result`-returning factory plus a compile-time-only phantom brand, so the type stays plain, JSON-transparent data). Don't reintroduce a bare structurally-typed interface for a concept that has a real invariant.
+- **Pure domain**<br>
+  `src/domain` (including `domain/estimate`, formerly `/calc`) is pure and framework-free — no React, no I/O, no network/storage imports. Functions there should be thoroughly unit-tested (100% coverage — statements, branches, functions, and lines — is enforced in CI via `pnpm test:coverage`'s `vite.config.ts` threshold; `testHelpers.ts` and `testFixtures.ts` are excluded from that threshold wholesale, since their only untested content is deliberately-untested defensive-throw branches; dependency-cruiser forbids the domain from importing anything outside itself and oxlint forbids I/O globals). `pnpm deadcode` (knip) also runs in CI to catch exported-but-uncalled code anywhere in `src/` before it can hide from that threshold behind a barrel re-export, and `pnpm arch` (Steiger and dependency-cruiser) catches FSD and layer boundary violations — see ADR-004.
+- **Nocturne is verbatim**<br>
+  Nocturne's `src/design/nocturne.css` is a verbatim, unmodified port of the design system's canonical stylesheet — don't edit it to add app-specific styling. New composed patterns built from Nocturne primitives (e.g. `radio-tile.css`) live in their own file instead, so `nocturne.css` stays a clean diff against its source if the design system is ever re-pulled.
+- **Structured guard results**<br>
+  Guard/validation functions return structured results (`{fired, deviationPct}`, `{ok, value/error}`) rather than throwing or returning bare booleans, so callers can access the reasoning, not just the verdict.
+- **Single-fire assertions**<br>
+  A test asserting a callback fired in response to one simulated user action should assert `toHaveBeenCalledTimes(1)` alongside `toHaveBeenCalledWith(...)`, not the latter alone. `toHaveBeenCalledWith` passes whether the callback fired once correctly or twice (once right, once wrong) — it can't tell a clean single fire apart from a double-fire bug (e.g. a click handler that also triggers a parent's pointerdown listener via bubbling). See `PhasePicker.test.tsx`'s step-dot/nudge-arrow tests for the pattern.
 
 ## Accessibility & browser support
 
@@ -241,7 +332,8 @@ real-browser `@axe-core/playwright` e2e scans, and the deliberate, tracked
 `color-contrast` exclusion) is documented in
 [ADR-008](docs/technical/adr/008-accessibility-testing-strategy.md).
 
-- **Supported browsers**: the last 2 versions of evergreen Chrome, Firefox, Safari,
+- **Supported browsers**<br>
+  The last 2 versions of evergreen Chrome, Firefox, Safari,
   and Edge. No IE11 or other legacy-engine support — Vite's own defaults already
   target modern JS, so this is a statement of intent for manual QA and bug triage
   (e.g. "does this reproduce on the oldest browser we claim to support"), not a
@@ -254,7 +346,7 @@ real-browser `@axe-core/playwright` e2e scans, and the deliberate, tracked
 
 ## Collaboration workflow (GitHub)
 
-Repo is solo-maintained (Christian + Claude Code, no other human collaborators). As of 2026-09-18:
+Repo is solo-maintained (the Developer + Claude Code, no other human collaborators). As of 2026-09-18:
 
 - **All changes**<br>
   Every change, from a one-line typo fix to a full issue, goes through a branch + PR. `main`'s branch protection requires the `ci-passed` and PR-title-lint status checks with `enforce_admins` on, so direct pushes are rejected outright. A trivial/no-issue change can use any descriptive branch name and skip `Closes #n`.
@@ -278,7 +370,7 @@ Repo is solo-maintained (Christian + Claude Code, no other human collaborators).
   Apply confirmed in-scope fixes, code and doc alike, as follow-up commits on the same
   branch; track pre-existing findings and follow-ups where the review's relay asks.
 - **Code review skill**<br>
-  Medium by default and higher for anything touching `src/domain`, `adapters`, `src/application` (the former `/network` and `/state`); never low, which makes one pass over source hunks and skips tests and docs. Always pass the target: without it the skill picks its own diff command, and on a pushed branch `git diff @{upstream}...HEAD` is empty ([anthropics/claude-code#63048](https://github.com/anthropics/claude-code/issues/63048)). If it answers `(none)` or finds nothing within seconds, check in its transcript that it read a non-empty diff, and rerun with the target if not. The skill is built into Claude Code and is not versioned here.
+  Medium by default and higher for anything touching `src/domain`, `adapters`, `src/application` (the former `/network` and `/state`); never low, which makes one pass over source hunks and skips tests and docs. Always pass the target: without it the skill picks its own diff command, and on a pushed branch `git diff @{upstream}...HEAD` is empty. If it answers `(none)` or finds nothing within seconds, check in its transcript that it read a non-empty diff, and rerun with the target if not. The skill is built into Claude Code and is not versioned here.
 - **Automated feedback**<br>
   Before asking about the merge, read what GitHub itself says about the PR, wait until the checks have finished (CodeQL and the other bots comment only after a push), and treat each item as a review finding: fix it as a follow-up commit, or answer it with the reason. A green `ci-passed` does not mean there is nothing to read.
   ```sh

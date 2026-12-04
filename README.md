@@ -50,7 +50,8 @@ Run `pnpm build`, `pnpm lint`, `pnpm arch`, `pnpm arch:specs`, `pnpm specs:no-pe
 `pnpm format:check`, `pnpm test`, `pnpm test:coverage`, `pnpm deadcode`, and `pnpm docs:build` before
 considering any change complete (AGENTS.md has the authoritative list). These also run as
 required checks in CI (`.github/workflows/ci.yml`) on every PR and push to `main` — `pnpm test:e2e` does
-too (needs `pnpm exec playwright install --with-deps chromium` once beforehand).
+too (needs `pnpm exec playwright install --with-deps chromium` once beforehand). `pnpm test`
+is the one exception: CI runs it as `pnpm test:coverage`.
 `pnpm test:e2e:real-world` only runs on a nightly schedule and manual dispatch
 (`.github/workflows/e2e-real-world.yml`); it never gates a PR.
 
