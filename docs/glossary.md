@@ -25,7 +25,7 @@ guessing.
 | **State store** | A Zustand store that holds the current in-process state (session, round, connection). Its actions only change that store's own state, usually by calling a pure domain rule (`set(state => rule(state, input))`). | |
 | **Store action vs use case** | The test: does the code reach outside one store? If it reads or writes another store, calls a port, or triggers an effect (network, id generation), it is a use case; stores do not reach into each other; the one sanctioned exception is the round store reading the session's items and active item and writing items through `patchItem` (ADR-005), marked by an `architecture-exception` comment in `stores/round.ts`. If it only transforms its own store's state, it is a store action that calls a domain rule. The UI may call a few trivial field setters on the store directly; everything else goes through a use case. | |
 | **Layer view** / **component view** | The two kinds of diagram in ADR-009: layers and their dependencies, and the boxes inside each layer. | |
-| **Lane** | Only the name of a Mermaid subgraph in our diagram convention (AGENTS.md). Never used for architecture itself. | |
+| **Lane** | Only the name of a Mermaid subgraph in our diagram convention (the product-documentation plugin's `references/definition-of-good.md`). Never used for architecture itself. | |
 
 ## Review
 
