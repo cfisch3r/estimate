@@ -251,7 +251,7 @@ the scanner or review that enforces each, are in [architecture-rules.md](archite
 | Facilitator moves between items, participants follow | [collaboration-mode](concepts/collaboration-mode.md): moving between items |
 | Connection states and what a participant is told | [peer-transport](concepts/peer-transport.md): connection state machine |
 | End-to-end flows under test | [e2e-testing](concepts/e2e-testing.md) |
-| Single-user estimate and finalize | The same use cases without the live link: `finalizeEstimate` aggregates one estimate with the shared engine |
+| Manual-mode estimate and finalize | The same use cases without the live link: `finalizeEstimate` aggregates one estimate with the shared engine |
 
 ## 7. Deployment view
 
@@ -376,7 +376,7 @@ Product and design decisions that have no ADR:
 | Decision | Reason |
 |---|---|
 | No authentication, open links | Consistent with local-first. Anyone with a link can join, so a link is access |
-| No mode switching mid-session | If the live connection fails, the facilitator starts a fresh single-user session |
+| No mode switching mid-session | If the live connection fails, the facilitator starts a fresh Manual-mode session |
 | Estimation unit is set per session (hours, days or weeks), not per item | Resolves the PRD example (days) against the prototype (weeks). A native `<select>` in the Workspace sidebar |
 | Nudge styling for the symmetric-range and false-precision guards uses the plain `.card-meta` caption | No distinct pattern exists in Nocturne, a design pass is a fast-follow |
 | Nocturne is ported as-is, no Tailwind | Its values are hand-tuned (non-round spacing, OKLCH ramps), a second config would drift from `nocturne.css` |

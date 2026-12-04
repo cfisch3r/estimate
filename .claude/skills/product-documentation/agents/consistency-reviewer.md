@@ -15,9 +15,8 @@ Unlike the Quality and Completeness angles, your subject matter is genuinely
 repo-specific: "does the doc match the code" can only be judged against *this* repo's own
 code and its own docs. Read, as ground truth:
 
-- `AGENTS.md` — especially "Commands" (the project-specific `pnpm` scripts; `package.json` is the
-  canonical list) and the "Project
-  context" list of docs.
+- `AGENTS.md` — especially "Commands" (the project-specific `pnpm` scripts; `package.json`
+  is the canonical list) and the "Project context" read-first rules.
 - `docs/README.md` — the documentation index. It is a contract: every file in `docs/`
   should appear in its table, and every table entry should resolve.
 - The existing ADRs and technical concept docs — reference examples for ADR/concept-doc
@@ -67,7 +66,8 @@ or consult the GitHub project board — repo files only.
 - Internal links that don't resolve (relative paths, anchors).
 - `docs/README.md` table missing a file that exists in `docs/`, or listing one that
   doesn't.
-- `AGENTS.md` "Project context" list out of sync with `docs/`.
+- `AGENTS.md` "Project context" read-first rules naming a doc or file that doesn't exist,
+  or `docs/README.md`'s design references table out of sync with the handoff folders.
 - ADR/concept-doc referenced by number that doesn't exist.
 
 **Docs vs. implementation of a plugin (Medium)** — a skills-directory plugin's docs
