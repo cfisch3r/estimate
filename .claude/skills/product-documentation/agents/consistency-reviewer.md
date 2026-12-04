@@ -79,7 +79,7 @@ drifting from its own files:
   its `SKILL.md` files and the `AGENTS.md` entry that describes the plugin. In `all` or
   path mode, with no diff, check instead that every file under those folders is mentioned.
 - A `pnpm` script in `package.json` that runs a plugin script but isn't in `AGENTS.md`'s
-  "Commands" block, or the reverse.
+  "Commands" table, or the reverse.
 
 **Internal consistency (Medium)**:
 

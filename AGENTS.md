@@ -37,7 +37,7 @@ code, and depends on it — never the reverse. Before making non-trivial changes
 - `docs/technical/adr/001-live-collaboration-architecture.md` — accepted decision on the peer-to-peer live-collaboration architecture
 - `docs/technical/adr/002-testing-strategy.md` — accepted decision on the layered test strategy: unit/component, plus a thin Playwright e2e layer since the real browser-connection behaviour that was this ADR's own trigger landed — see that ADR's 2026-09-07 and 2026-09-30 updates, and ADR-007 for the e2e layer's own design
 - `docs/technical/adr/007-e2e-dual-mode-signaling.md` — accepted decision on dual-mode signaling for the Playwright e2e suite: a locally self-hosted relay by default (blocking CI), production Nostr relays in a separate nightly/manual job
-- `docs/technical/adr/003-session-reliability-model.md` — accepted decision on who owns live-session state and what reconnect restores: facilitator-authoritative rounds, a values-free submission roster in the snapshot, acknowledged submissions with a kind-driven retry policy, stable client identity, and role-asymmetric link state. **Read before working on live-session reliability** (reconnect, snapshots, submission acknowledgement and retry, client identity, link state) — it is the design anchor for that work; the ADR's own status line tracks which elements have landed, rather than duplicating that list here.
+- `docs/technical/adr/003-session-reliability-model.md` — accepted decision on who owns live-session state and what reconnect restores: facilitator-authoritative rounds, a values-free submission roster in the snapshot, acknowledged submissions with a kind-driven retry policy, stable client identity, and role-asymmetric link state. **Read before working on live-session reliability** (reconnect, snapshots, submission acknowledgement and retry, client identity, link state, a participant who never reaches the facilitator, and keeping estimate values away from participants before the reveal) — it is the design anchor for that work; the ADR's own status line tracks which elements have landed, rather than duplicating that list here.
 - `docs/technical/concepts/collaboration-mode.md` — Live mode technical concept: the components, join flow, participant estimate round, facilitator reveal / retry-round flow, the snapshot pull on connect and reconnect, moving between items, screen flow and stores. Implements `docs/domain/concepts/live-collaboration.md`
 - `docs/technical/concepts/peer-transport.md` — peer transport technical concept: the Trystero P2P network layer, the connection state machine, why connections drop, the wire actions and the trust boundary
 - `docs/technical/concepts/connection-diagnosis.md` — connection diagnosis technical concept: what each browser records about its live-session connections, the ways into the `/diagnosis` report, the attempt lifecycle, and what an entry may hold
@@ -116,21 +116,21 @@ table below lists the project-specific ones.
 | `pnpm specs:no-pending` | Fails while any spec still carries `@fail` | CI (not the Stop hook) | ADR-010 |
 | `pnpm arch:specs` | dependency-cruiser on `specs/`; separate from `pnpm arch` | CI, Stop hook | ADR-010, ADR-011 |
 | `pnpm test` | Vitest run, summary output; includes the `domain` Gherkin specs | local | |
-| `pnpm test:coverage` | Vitest with coverage; enforces the `src/domain` 100% threshold below; includes the `domain` Gherkin specs | CI, Stop hook | |
-| `pnpm test:e2e` | bddgen, then Playwright with real WebRTC via a local self-hosted relay; includes the integration Test Level | CI | ADR-007, ADR-010, ADR-011 |
-| `pnpm test:e2e:real-world` | Same specs against production signaling (public Nostr relays) | nightly, manual | |
+| `pnpm test:coverage` | Vitest with coverage; enforces the `src/domain` 100% threshold below | CI, Stop hook | |
+| `pnpm test:e2e` | bddgen, then Playwright with real WebRTC via a local self-hosted relay | CI | ADR-007, ADR-010, ADR-011 |
+| `pnpm test:e2e:real-world` | Same specs against production signaling (public Nostr relays) | nightly, manual | ADR-007 |
 | `pnpm test:e2e:ui` | Playwright UI mode, for local debugging | local | |
 | `pnpm test:integration` | bddgen, then the integration Test Level only (Playwright projects `*-integration`) | local | ADR-011 |
 | `pnpm test:specs` | Every executable Gherkin spec: the domain level in Vitest, then the e2e and integration levels | local | ADR-010 |
 | `pnpm deadcode` | knip: unused exports, files and dependencies | CI, Stop hook | |
 | `pnpm docs:dev` | The docs site (`site/`) with live reload, under `/estimate/` | local | ADR-012 |
-| `pnpm docs:build` | Builds the docs site; fails on a spec no doc links to, or a broken link | CI | |
-| `pnpm docs:preview` | Serves the built docs site locally | local | |
-| `pnpm docs:mermaid` | Parses every Mermaid block in the changed Markdown files with GitHub's Mermaid major version, and flags the GitHub gotchas | local | |
+| `pnpm docs:build` | Builds the docs site; fails on a spec no doc links to, or a broken link | CI, docs-site deploy | ADR-012 |
+| `pnpm docs:preview` | Serves the built docs site locally | local | ADR-012 |
+| `pnpm docs:mermaid` | Parses changed Mermaid blocks and flags GitHub gotchas | local, doc review and authoring skills | |
 | `pnpm metrics` | Advisory complexity/size hotspots in the diff; never gates | local | |
-| `pnpm review:floor` | Minimum review risk of the branch plus working tree, from `docs/technical/pr-review-catalogue.md`; prints JSON | after `gh pr create` (hook) | |
-| `pnpm review:guide` | Renders the Review guide page; prints HTML | local | |
-| `pnpm review:signals` | Evidence for the Review guide's risk reviewer on the branch plus working tree; prints JSON | local | |
+| `pnpm review:floor` | Minimum review risk of the branch plus working tree, from `docs/technical/pr-review-catalogue.md`; prints JSON | after `gh pr create` (hook), by hand | |
+| `pnpm review:guide` | Renders the Review guide page; prints HTML | `/pr-review-guide` | |
+| `pnpm review:signals` | Evidence for the Review guide's risk reviewer on the branch plus working tree; prints JSON | `/pr-review-guide` | |
 
 Details that don't fit a cell:
 
@@ -140,12 +140,17 @@ Details that don't fit a cell:
   e2e driver code may not import `src/`, and domain driver code only `src/domain`
   (ADR-010); the integration harness only adapters, outbound ports and domain, and other
   integration code only port and domain types (ADR-011).
+- **`pnpm test:coverage`**<br>
+  Includes the `domain` Gherkin specs.
+- **`pnpm test:e2e`**<br>
+  Includes the integration Test Level.
 - **`pnpm test:specs`**<br>
   Uses the Playwright projects `*-bdd` and `*-integration`, and runs both runners even if
   the first fails.
 - **`pnpm docs:mermaid`**<br>
-  Comes with the product-documentation plugin; `pnpm docs:mermaid <file>...` checks given
-  files.
+  Parses every Mermaid block in the changed Markdown files with GitHub's Mermaid major
+  version. Comes with the product-documentation plugin; `pnpm docs:mermaid <file>...`
+  checks given files.
 - **`pnpm metrics`**<br>
   `pnpm metrics all` covers all of `src/`.
 - **`pnpm review:floor`**<br>
@@ -161,8 +166,7 @@ Details that don't fit a cell:
 
 Run `pnpm build`, `pnpm lint`, `pnpm arch`, `pnpm arch:specs`, `pnpm specs:no-pending`, `pnpm format:check`,
 `pnpm test`, `pnpm test:coverage`, `pnpm deadcode`, `pnpm docs:build`, and `pnpm test:e2e` before considering
-any change complete. (`pnpm test:e2e:real-world` is not part of that list — it runs nightly and on
-manual dispatch only, never gates a PR.) These
+any change complete. (`pnpm test:e2e:real-world` never gates a PR.) These
 also run as required checks in CI (`.github/workflows/ci.yml`) on every PR and push to
 `main` — running them locally first is a courtesy that catches failures before you push,
 not the only gate.
