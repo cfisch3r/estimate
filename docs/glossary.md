@@ -1,10 +1,10 @@
 # Glossary
 
-The words we use for architecture, review, testing, the story workflow and the domain
-concepts in this repo, and what they mean here. It is not a general dictionary: where a
-word has several meanings in the wider world (layer, entity, model), this page says which
-one we use. When you meet a new word in a discussion or a doc, add it here instead of
-guessing.
+The words we use for structure, review, the story workflow, testing, Feature-Sliced
+Design, the domain concepts and the live-session transport in this repo, and what they mean
+here. It is not a general dictionary: where a word has several meanings in the wider world
+(layer, entity, model), this page says which one we use. When you meet a new word in a
+discussion or a doc, add it here instead of guessing.
 
 ## Structure
 
@@ -28,7 +28,7 @@ guessing.
 | **Lane** | Only the name of a Mermaid subgraph in our diagram convention. | "lane" for any part of the architecture |
 | **Type** | A TypeScript type or interface in the code. | "shape", "model" (FSD's `model` segment is exempt) |
 | **Aggregate** | A cluster of data changed together as one unit, with one root: here the session. | |
-| **Entity** | In the DDD sense: something with its own identity that changes over time, such as an item. | "entity" for the folder `src/entities` (say FSD entities layer) |
+| **Entity** | In the DDD sense: something with its own identity that changes over time, such as an item or a round. | "entity" for the folder `src/entities` (say FSD entities layer) |
 | **Value object** | A value with no identity, compared by content and validated on creation, such as `Estimate`. | |
 
 Details that don't fit a cell:
@@ -70,8 +70,8 @@ Details that don't fit a cell:
   What it does:
   [collaboration-mode](technical/concepts/collaboration-mode.md#component-responsibilities).
 - **Role component**<br>
-  In `src/application/useCases`. Not the port's role's sessions (`FacilitatorSession`,
-  `ParticipantSession`), which the role components open. What each does:
+  In `src/application/useCases`. Not a role's session (`FacilitatorSession`, `ParticipantSession`),
+  which the role components open. What each does:
   [collaboration-mode](technical/concepts/collaboration-mode.md#component-responsibilities).
 - **Use case**<br>
   Straight-line code: read state, call a domain decision, write state, trigger an effect.
@@ -231,8 +231,10 @@ These words belong to FSD only. They do not describe the target layers above.
 | **Segment** | A purpose-named folder inside a slice: `model`, `api`, `lib`, `ui`. | "model" for the DDD domain model |
 | **Public API** | The barrel file (`index.ts`) of a slice; the only thing other slices may import. | |
 
-[ADR-004](technical/adr/004-feature-sliced-design-architecture.md) and ADR-005 are accepted
-history and use "slice" in their own sense. They are not rewritten.
+Accepted ADRs are history and are not rewritten:
+[ADR-004](technical/adr/004-feature-sliced-design-architecture.md) and ADR-005 use "slice"
+and "shape" in their own sense, and ADR-004, ADR-005, ADR-008 and ADR-009 say
+"single-user" for Manual mode.
 
 ## Domain concepts
 
