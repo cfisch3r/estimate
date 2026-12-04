@@ -58,9 +58,11 @@ complete, are in [AGENTS.md's Commands section](AGENTS.md#commands).
 
 ## Docs
 
-- [docs/README.md](docs/README.md) — the documentation index: domain docs (what EstiMate does), technical docs (how it's built), and shared vocabulary
-- [The docs site](docs/technical/runbook.md#docs-site) — the same docs and the specs, rendered for reading and published from `main` with GitHub Pages ([ADR-012](docs/technical/adr/012-docs-website.md))
-- [AGENTS.md](AGENTS.md) — conventions for AI coding agents working in this repo
+| Doc | What it covers |
+|---|---|
+| [docs/README.md](docs/README.md) | The doc index: domain docs, technical docs and the glossary |
+| [The docs site](docs/technical/runbook.md#docs-site) | The same docs and the specs, published from `main` with GitHub Pages |
+| [AGENTS.md](AGENTS.md) | Conventions for AI coding agents working in this repo |
 
 ## License
 

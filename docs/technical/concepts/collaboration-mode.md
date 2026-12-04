@@ -156,7 +156,7 @@ flowchart TD
 
 | Component | Responsibility |
 |---|---|
-| **ModeSelect**<br>«React Component» | Entry screen: start single-user, start collaborative, join, or load a saved session. A loaded session shows its card with Discard and is continued from the two start rows; Join and Load are hidden then. A running session is sent back to its own screen: a joined participant to the estimate screen, a started session to the Workspace. |
+| **ModeSelect**<br>«React Component» | Entry screen: start Manual mode, start Live mode, join, or load a saved session. A loaded session shows its card with Discard and is continued from the two start rows; Join and Load are hidden then. A running session is sent back to its own screen: a joined participant to the estimate screen, a started session to the Workspace. |
 | **JoinSession**<br>«React Component» | Collects the session code and a required name, normalises the code, joins, and moves on once the facilitator is reached. |
 | **ParticipantEstimateView**<br>«React Component» | The participant's round, driven by `liveRound`: lobby, estimate form, waiting, already estimated, revealed. Submits the participant's estimate, and lets them **revise** it while waiting, until the reveal. Its heading shows the session name with the code, or the code alone until a name arrives. |
 | **Workspace**<br>«React Component» | The working screen for both modes. In Live mode it adds the session-code strip and connection status, and a facilitator gets the reveal panel (Reveal, Retry, Finalize; Update or Reopen once finalized) instead of estimate inputs. Marks the session started when it opens, so a reload counts as a running session. |
@@ -239,7 +239,7 @@ sequenceDiagram
     participant PEV as ParticipantEstimateView<br/>[React Component]
   end
 
-  MS->>CS: Start collaborative: new session code, role facilitator
+  MS->>CS: Start collaborative estimation: new session code, role facilitator
   MS->>FR: open with the code
   FR->>FL: open as facilitator
   FL->>FA: open the session as facilitator
@@ -497,8 +497,8 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
   [*] --> mode_select
-  mode_select --> workspace : "Start collaborative" · mode=live · role=facilitator
-  mode_select --> workspace : "Start single-user" · mode=manual
+  mode_select --> workspace : "Start collaborative estimation" · mode=live · role=facilitator
+  mode_select --> workspace : "Start single-user mode" · mode=manual
   mode_select --> join : "Join a collaborative session"
   join --> estimate : Join · role=participant
   estimate --> mode_select : Leave
@@ -547,7 +547,7 @@ useSessionStore:            # application/stores/session.ts, only what Live mode
   started: boolean                       # a mode is running; mode selection sends a started session back to the Workspace
   unit: EstimationUnit                   # a participant takes the facilitator's from every snapshot
   Item:
-    submissions: Estimate[]              # facilitator only: this round's; cleared by Retry; empty in single-user mode
+    submissions: Estimate[]              # facilitator only: this round's; cleared by Retry; empty in Manual mode
     revealed: boolean                    # facilitator only: Reveal sets it, Retry clears it
     round: number                        # facilitator only: Retry bumps it; travels in the snapshot
     finalResult: AggregateResult | null  # the agreed range, stored on Finalize

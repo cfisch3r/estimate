@@ -31,7 +31,7 @@ flowchart TD
     More -->|no| Summary["7 Session summary"]
 ```
 
-1. **Start Live mode** — the facilitator picks "Start collaborative" and immediately gets a
+1. **Start Live mode** — the facilitator picks "Start collaborative estimation" and immediately gets a
    shareable session code; the session name and items are added afterwards, and can keep changing
    mid-session
 2. **Join** — a participant enters the code and their name (named, not anonymous — enables
@@ -69,7 +69,7 @@ flowchart LR
     More -->|no| Summary["4 Session summary"]
 ```
 
-1. **Start Manual mode** — the facilitator picks "Start single-user" and lands on the Workspace,
+1. **Start Manual mode** — the facilitator picks "Start single-user mode" and lands on the Workspace,
    where the session name and items are added
 2. **Enter values** — the facilitator types the group's agreed Best Case, Most Likely and
    Worst Case for the item (a single set of values, no per-participant breakdown); the
