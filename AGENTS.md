@@ -39,11 +39,13 @@ must be read first:
   original `design_handoff_estimate_app/` (mode-selection screen + unified Workspace) and is
   the source of truth for the participant estimating and facilitator reveal flows. Every
   handoff is a design reference, not production code to copy directly; `docs/README.md` lists
-  them all.
+  them all with their fidelity. Before building from one, read its README's Fidelity section
+  and any known implementation deviations.
 
 ## Picking the next task
 
-Solid boxes are always done; dashed boxes are optional steps, offered every time.
+Solid boxes are always done; dashed boxes are optional steps, offered every time. Edge
+numbers give the order; a declined optional step is passed straight through.
 
 ```mermaid
 flowchart LR
@@ -60,12 +62,18 @@ flowchart LR
   class design,spec skipped
 ```
 
-The Developer names the next issue directly — there is no automated backlog-walking. The
-**EstiMate Roadmap** GitHub Project board is being retired, milestones are retired (the
-closed `M0`–`M3` remain only as historical record), and whether `epic`-labeled issues keep
-being used at all is undecided; don't assume any of them when reasoning about priority. If
-asked to start "the next issue" or "the next task" without a number, ask the Developer
-which one — never guess from issue order, labels, or the board.
+The Developer names the next issue directly — there is no automated backlog-walking. Don't
+assume any of the following when reasoning about priority:
+
+- **Roadmap board**<br>
+  The **EstiMate Roadmap** GitHub Project board is being retired.
+- **Milestones**<br>
+  Retired: the closed `M0`–`M3` remain only as historical record.
+- **Epic labels**<br>
+  Whether `epic`-labeled issues keep being used at all is undecided.
+- **No issue number given**<br>
+  Asked to start "the next issue" or "the next task" without a number, ask the Developer
+  which one — never guess from issue order, labels, or the board.
 
 When told to start an issue, **fetch it and stop**: summarise the issue body, flag
 ambiguities, superseding design handoffs, and scope questions, then wait for an explicit
@@ -144,6 +152,8 @@ Details that don't fit a cell:
   Includes the `domain` Gherkin specs.
 - **`pnpm test:e2e`**<br>
   Includes the integration Test Level.
+- **`pnpm test:e2e:real-world`**<br>
+  Runs nightly and on manual dispatch in `.github/workflows/e2e-real-world.yml`.
 - **`pnpm test:specs`**<br>
   Uses the Playwright projects `*-bdd` and `*-integration`, and runs both runners even if
   the first fails.
@@ -384,12 +394,16 @@ diagram conventions, table/YAML structure, terminology, the proven-doc-elements
 catalogue) lives entirely in the `product-documentation` plugin's
 `.claude/skills/product-documentation/references/definition-of-good.md`, not here.
 
-- **Domain concept docs** (`docs/domain/concepts/`) and the PRD (`docs/domain/prd.md`)<br>
-  `docs/domain/` and `docs/technical/` are two different models of the same system, not two
-  depths of the same thing. Domain docs describe what EstiMate does — process, information
-  model, rules — independent of how it's built.
-- **Technical concept/architecture docs** (`docs/technical/concepts/`)<br>
-  Describe how the domain model is realized in code, and depend on it — never the reverse.
+`docs/domain/` and `docs/technical/` are two different models of the same system, not two
+depths of the same thing:
+
+- **Domain docs**<br>
+  The domain concept docs (`docs/domain/concepts/`) and the PRD (`docs/domain/prd.md`)
+  describe what EstiMate does — process, information model, rules — independent of how
+  it's built.
+- **Technical docs**<br>
+  The technical concept and architecture docs (`docs/technical/concepts/`) describe how the
+  domain model is realized in code, and depend on it — never the reverse.
 
 For this repo, "the source" in the rubric's naming rule means the real type or const in
 `src/`: a YAML info model's or a table's field names must match it.
