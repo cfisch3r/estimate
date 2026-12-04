@@ -67,7 +67,8 @@ or consult the GitHub project board — repo files only.
 - Internal links that don't resolve (relative paths, anchors).
 - `docs/README.md` table missing a file that exists in `docs/`, or listing one that
   doesn't.
-- `AGENTS.md` "Project context" list out of sync with `docs/`.
+- `AGENTS.md` "Project context" read-first rules naming a doc or file that doesn't exist,
+  or `docs/README.md`'s design references table out of sync with the handoff folders.
 - ADR/concept-doc referenced by number that doesn't exist.
 
 **Docs vs. implementation of a plugin (Medium)** — a skills-directory plugin's docs
