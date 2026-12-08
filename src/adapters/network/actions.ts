@@ -9,10 +9,7 @@ import type { RosterEntry, SessionSnapshot, SnapshotItem } from '../../domain/ty
  *  from being recorded against whatever item became active next. */
 interface EstimateMessage {
   itemId: string
-  /** The round this submission was made for. A missing value (an older peer's
-   *  message) bypasses the facilitator's round check rather than
-   *  being treated as a mismatch — see `unwrapEstimateMessage`. */
-  round?: number
+  round: number
   estimate: Estimate
 }
 
@@ -93,7 +90,7 @@ export interface IncomingEstimate {
   itemId: string
   estimate: Estimate
   peerId: string
-  round: number | undefined
+  round: number
 }
 
 function createSubscribable<T extends unknown[]>() {
@@ -181,35 +178,24 @@ function isValidSnapshotShape(data: unknown): data is SessionSnapshot {
   )
 }
 
-/** The inbound estimate message: `{ itemId, estimate }`. The estimate itself is
- *  re-validated separately through `parseWireEstimate`; this only checks the
- *  envelope. */
-function hasEstimateEnvelope(
+/** The inbound estimate message, checked before it reaches the domain; the
+ *  estimate itself is re-validated through `parseWireEstimate`. */
+function parseEstimateMessage(
   data: unknown,
-): data is { itemId: string; estimate: unknown; round?: unknown } {
-  if (typeof data !== 'object' || data === null) return false
+): { ok: true; value: Omit<IncomingEstimate, 'peerId'> } | { ok: false; error: string } {
+  if (typeof data !== 'object' || data === null)
+    return { ok: false, error: 'not an object' }
   const message = data as Record<string, unknown>
-  return typeof message.itemId === 'string' && message.itemId.length > 0
-}
-
-/** An older peer sends the bare `Estimate` with no `{ itemId }` envelope. Same
- *  mid-deploy tolerance the `syncState` handler gives `unit` / `revealed`: unwrap
- *  it and surface an empty `itemId`, which the domain records against the current
- *  round. A missing/non-number `round` surfaces as `undefined`, which the
- *  facilitator's round check treats as "no round to compare" rather than a
- *  mismatch. */
-function unwrapEstimateMessage(data: unknown): {
-  itemId: string
-  payload: unknown
-  round: number | undefined
-} {
-  return hasEstimateEnvelope(data)
-    ? {
-        itemId: data.itemId,
-        payload: data.estimate,
-        round: typeof data.round === 'number' ? data.round : undefined,
-      }
-    : { itemId: '', payload: data, round: undefined }
+  if (typeof message.itemId !== 'string' || message.itemId.length === 0) {
+    return { ok: false, error: 'missing item id' }
+  }
+  if (typeof message.round !== 'number') return { ok: false, error: 'missing round' }
+  const estimate = parseWireEstimate(message.estimate)
+  if (!estimate.ok) return { ok: false, error: estimate.error }
+  return {
+    ok: true,
+    value: { itemId: message.itemId, round: message.round, estimate: estimate.value },
+  }
 }
 
 /** Shared by the `syncState` push (`onMessage`) and the `requestSnapshot` pull
@@ -307,8 +293,7 @@ export function createTypedActions(room: ActionRoom): TypedActions {
     onAnnounce: announceSubscribable.subscribe,
     takeEstimates: (take) => {
       submitEstimateAction.onRequest((data, { peerId }) => {
-        const { itemId, payload, round } = unwrapEstimateMessage(data)
-        const result = parseWireEstimate(payload)
+        const result = parseEstimateMessage(data)
         if (!result.ok) {
           // Thrown from onRequest, this becomes the sender's rejection (a generic/
           // "rejected" kind) rather than a silently dropped message — our own
@@ -317,7 +302,7 @@ export function createTypedActions(room: ActionRoom): TypedActions {
           // vanishes with no failure the sender can see.
           throw new Error(`Malformed incoming estimate: ${result.error}`)
         }
-        take({ itemId, estimate: result.value, peerId, round })
+        take({ ...result.value, peerId })
         return { ok: true }
       })
     },

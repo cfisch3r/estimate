@@ -51,18 +51,16 @@ describe('acceptRemoteEstimate', () => {
     expect(acceptRemoteEstimate(undefined, 'i1', incoming, 1)).toBeNull()
   })
 
-  it('records a legacy peer estimate with an empty itemId against the active round', () => {
-    expect(acceptRemoteEstimate(active, '', incoming, 1)).toEqual([
+  it('records an estimate for the active item and round', () => {
+    expect(acceptRemoteEstimate(active, 'i1', incoming, 1)).toEqual([
       estimateOf('a'),
       incoming,
     ])
   })
 
-  it('records an estimate from an older build that sends no round', () => {
-    expect(acceptRemoteEstimate(active, 'i1', incoming)).toEqual([
-      estimateOf('a'),
-      incoming,
-    ])
+  it('drops an estimate for another item or another round', () => {
+    expect(acceptRemoteEstimate(active, 'i2', incoming, 1)).toBeNull()
+    expect(acceptRemoteEstimate(active, 'i1', incoming, 0)).toBeNull()
   })
 })
 

@@ -59,20 +59,16 @@ export function acceptRemoteEstimate(
   active: Item | undefined,
   itemId: string,
   estimate: Estimate,
-  round?: number,
+  round: number,
 ): Estimate[] | null {
   if (
     !active ||
-    // An empty itemId is an older peer's bare estimate: record it against
-    // the active round rather than dropping it.
-    (itemId && itemId !== active.id) ||
+    itemId !== active.id ||
     active.revealed ||
     isFinalized(active) ||
     // A round mismatch means this submission belongs to a round the participant
-    // hasn't caught up past yet (a stale in-flight send from before a Retry). A
-    // missing `round` (older build) bypasses this check rather than being
-    // treated as stale.
-    (round !== undefined && round !== active.round)
+    // hasn't caught up past yet (a stale in-flight send from before a Retry).
+    round !== active.round
   ) {
     return null
   }

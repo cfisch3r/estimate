@@ -190,7 +190,7 @@ input and the domain, so the UI only ever sees validated estimates.
 
 | Action | Rejected unless | Repaired when missing or malformed |
 |---|---|---|
-| `submitEstimate` | The estimate passes the estimate's own validation. A failure rejects the request; our own clients never send one, so it means a bug | A message without a non-empty item id is read as a bare estimate under an empty item id, which the facilitator records against the active round, as older builds sent it. A missing round is left out, so an older build's submission skips the round check instead of counting as round 0 |
+| `submitEstimate` | It has a non-empty item id, a numeric round, and an estimate that passes the estimate's own validation. A failure rejects the request; our own clients never send one, so it means a bug | Nothing: builds from before 2026-09-15, which sent no item id or no round, are no longer accepted |
 | `syncState` | `currentItem` and `finalizedItemIds` have the right shape | `unit` → `days`, `revealed` → `false`, `round` → `0`, `finalResult` → `null` (a rule-breaking one is logged), `sessionName` → `''`, `submissions` → `[]` unless `revealed`. A malformed roster entry or submission is dropped on its own, not the whole snapshot |
 | `announce` | It has a non-empty participant id and a name that's non-empty after trimming | The name is trimmed and cut to 80 characters |
 

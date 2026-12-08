@@ -82,9 +82,9 @@ describe('applyRemoteEstimate', () => {
     seedActiveItem()
     const round = useRoundStore.getState()
 
-    round.applyRemoteEstimate('i1', makeEstimate({ participantId: 'a' }))
-    round.applyRemoteEstimate('i1', makeEstimate({ participantId: 'a', worst: 9 }))
-    round.applyRemoteEstimate('i1', makeEstimate({ participantId: 'b' }))
+    round.applyRemoteEstimate('i1', makeEstimate({ participantId: 'a' }), 0)
+    round.applyRemoteEstimate('i1', makeEstimate({ participantId: 'a', worst: 9 }), 0)
+    round.applyRemoteEstimate('i1', makeEstimate({ participantId: 'b' }), 0)
 
     const { submissions } = useSessionStore.getState().items[0]!
     expect(submissions).toHaveLength(2)
@@ -95,7 +95,7 @@ describe('applyRemoteEstimate', () => {
     seedActiveItem()
     useRoundStore
       .getState()
-      .applyRemoteEstimate('a-finalized-item', makeEstimate({ participantId: 'a' }))
+      .applyRemoteEstimate('a-finalized-item', makeEstimate({ participantId: 'a' }), 0)
     expect(useSessionStore.getState().items[0]!.submissions).toHaveLength(0)
   })
 
@@ -103,13 +103,13 @@ describe('applyRemoteEstimate', () => {
     seedActiveItem({ revealed: true })
     useRoundStore
       .getState()
-      .applyRemoteEstimate('i1', makeEstimate({ participantId: 'a' }))
+      .applyRemoteEstimate('i1', makeEstimate({ participantId: 'a' }), 0)
     expect(useSessionStore.getState().items[0]!.submissions).toHaveLength(0)
   })
 
   it('is a no-op when no item is active', () => {
     useSessionStore.setState({ items: [], activeItemId: null })
-    useRoundStore.getState().applyRemoteEstimate('i1', makeEstimate())
+    useRoundStore.getState().applyRemoteEstimate('i1', makeEstimate(), 0)
     expect(useSessionStore.getState().items).toEqual([])
   })
 
@@ -126,14 +126,6 @@ describe('applyRemoteEstimate', () => {
     useRoundStore
       .getState()
       .applyRemoteEstimate('i1', makeEstimate({ participantId: 'a' }), 2)
-    expect(useSessionStore.getState().items[0]!.submissions).toHaveLength(1)
-  })
-
-  it('records a submission with no round at all (older build) rather than treating it as stale', () => {
-    seedActiveItem({ round: 2 })
-    useRoundStore
-      .getState()
-      .applyRemoteEstimate('i1', makeEstimate({ participantId: 'a' }))
     expect(useSessionStore.getState().items[0]!.submissions).toHaveLength(1)
   })
 })
