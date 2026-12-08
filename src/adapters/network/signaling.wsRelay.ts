@@ -7,11 +7,8 @@ import {
 
 /** Test-only signaling strategy: a locally self-hosted relay
  *  (`e2e/relay-server.mjs`) instead of public Nostr relays, so Playwright's
- *  real-WebRTC specs don't depend on third-party infrastructure. `session.ts`
- *  loads this via a guarded dynamic `import()` only when
- *  `import.meta.env.MODE === 'e2e'`; in every other build that call is dead
- *  code, so this module (and `@trystero-p2p/ws-relay`) never reaches the
- *  bundle — confirmed by bundle inspection, see ADR-007. */
+ *  real-WebRTC specs don't depend on third-party infrastructure. Kept out of
+ *  production builds: ADR-007. */
 
 // Checked at module load, not per join: this module only exists in a
 // `--mode e2e` build, so a missing URL is a build misconfiguration. Failing

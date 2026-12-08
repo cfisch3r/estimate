@@ -11,13 +11,9 @@ export interface RetryOptions {
 const defaultDelay = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms))
 
-/** Applies ADR-003's "Acknowledged submissions" retry table to any Trystero
- *  `request(...)` call: only a `timeout` (link alive, facilitator didn't answer)
- *  is worth retrying. `disconnected` and `aborted` reject instantly rather than
- *  waiting out a timeout, so retrying into them can't ever succeed — it would
- *  only spend the 5s ICE-teardown budget a reconnect needs instead. Any other
- *  kind (a thrown handler, or none registered) surfaces after the one attempt
- *  that already happened. */
+/** Applies ADR-003's "Acknowledged submissions" retry table to a Trystero
+ *  `request(...)` call: only a `timeout` is retried; any other kind surfaces
+ *  after the one attempt that already happened. */
 export async function withKindDrivenRetry<T>(
   attempt: () => Promise<T>,
   options: RetryOptions = {},

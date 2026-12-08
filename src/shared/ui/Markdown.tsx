@@ -17,16 +17,10 @@ marked.setOptions({ breaks: true })
 /** Renders facilitator-authored markdown (currently only `description`) as
  *  sanitized HTML. Used both in the participant view and in the facilitator's
  *  own preview toggle, so what the facilitator sees while authoring is exactly
- *  what participants receive.
+ *  what participants receive. `className` styles the scrolling box.
  *
- *  Three nested elements, not one: an outer `markdown-wrap` (just a
- *  positioning context), the scrollable `markdown-box` (`className` — e.g.
- *  `markdown-preview` — styles this one), and the inner `markdown` div with
- *  the actual HTML. The "more content this way" hints have to live in the
- *  outer wrap, *not* inside the scrolling box: an absolutely positioned
- *  element scrolls right along with its scrolling containing block, so
- *  inside `markdown-box` they would drift through the content as the box
- *  scrolls instead of staying pinned to the visible edge. */
+ *  The "more content this way" hints sit in an outer wrap, outside the scrolling
+ *  box, so they stay pinned to the visible edge instead of scrolling with it. */
 export function Markdown({ content, className }: MarkdownProps) {
   const html = useMemo(() => {
     const parsed = marked.parse(content, { async: false })
