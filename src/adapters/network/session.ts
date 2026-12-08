@@ -37,10 +37,9 @@ export interface JoinSessionOptions {
   rtcPolyfill?: typeof RTCPeerConnection
 }
 
-/** The join failures: the room errors that mean the join itself failed, so they
- *  mark the session `disconnected`. Their text is the library's own, so the
- *  diagnosis keeps it. Every other room error is recorded by its code only and
- *  changes nothing else. */
+/** The join failures: the room errors that mark the session `disconnected`.
+ *  Their text is the library's own, so the diagnosis keeps it. Every other room
+ *  error is recorded by its code only and changes nothing else. */
 const JOIN_FAILURES: ReadonlySet<RoomErrorCode> = new Set<RoomErrorCode>([
   'peer-connect-failed',
   'decrypt-failed',

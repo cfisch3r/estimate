@@ -191,11 +191,12 @@ function hasEstimateEnvelope(
   return typeof message.itemId === 'string' && message.itemId.length > 0
 }
 
-/** An older peer sends the bare `Estimate` with no `{ itemId }` envelope. Same mid-deploy tolerance the `syncState` handler gives
- *  `unit` / `revealed`: unwrap it and surface an empty `itemId`, which the domain
- *  records against the current round. A missing/non-number
- *  `round` surfaces as `undefined`, which the facilitator's round check treats
- *  as "no round to compare" rather than a mismatch. */
+/** An older peer sends the bare `Estimate` with no `{ itemId }` envelope. Same
+ *  mid-deploy tolerance the `syncState` handler gives `unit` / `revealed`: unwrap
+ *  it and surface an empty `itemId`, which the domain records against the current
+ *  round. A missing/non-number `round` surfaces as `undefined`, which the
+ *  facilitator's round check treats as "no round to compare" rather than a
+ *  mismatch. */
 function unwrapEstimateMessage(data: unknown): {
   itemId: string
   payload: unknown

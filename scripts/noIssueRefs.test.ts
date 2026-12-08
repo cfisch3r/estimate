@@ -23,15 +23,25 @@ describe('comments:no-issue-refs', () => {
   it.each([
     '// fixed in #12',
     '  // see (#229) for the diagnosis',
-    ' *  issue #7 sent bare estimates',
     '/* #74 */',
     'const b = 2 // regression from #9',
     '// a pre-#8 peer',
+    '{/* see #12 */}',
+    'const x = 1 /* see #5 */',
   ])('refuses %s', (line) => {
     const run = runWith(line)
     expect(run.status).toBe(1)
     expect(run.stderr).toContain('example.ts:2')
   })
+
+  it.each(['/**\n *  issue #7 sent bare estimates\n */', '/*\n   see #5\n*/'])(
+    'refuses a reference inside a multi-line block comment: %s',
+    (block) => {
+      const run = runWith(block)
+      expect(run.status).toBe(1)
+      expect(run.stderr).toContain('example.ts:3')
+    },
+  )
 
   it.each([
     'specs/concept/e2e/steps.ts',
@@ -48,6 +58,8 @@ describe('comments:no-issue-refs', () => {
     '// a hex colour like #fff',
     '// the HTML entity &#123;',
     '// no reference here',
+    "const glob = 'src/**/*.ts'\nconst c = '#1'",
+    "/* a */ const c = '#1'",
   ])('accepts %s', (line) => {
     expect(runWith(line).status).toBe(0)
   })
