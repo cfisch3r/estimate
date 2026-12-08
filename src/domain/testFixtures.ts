@@ -11,7 +11,7 @@ import type { Item, RoundReveal } from './types'
 /** Overrides for a fixture typed by `RoundReveal`: other fields freely, and the
  *  reveal state only as a whole arm. */
 export type RevealOverrides<T extends RoundReveal> = Partial<Omit<T, keyof RoundReveal>> &
-  (RoundReveal | Record<never, never>)
+  (RoundReveal | { revealed?: never; submissions?: never })
 
 export function estimateOf(
   participantId: string,

@@ -572,9 +572,9 @@ useRoundStore:              # application/stores/round.ts
     item: { id, title, description }     # the facilitator's active item
     roster: RosterEntry[]                # values-free: who is in and who has submitted
     revealed: boolean
+    submissions: Estimate[]              # the frozen set; always [] unless revealed (one type, RoundReveal)
     round: number                        # a new round on the same item drops mySubmission
     mySubmission: Estimate | null        # this participant's own; kept only within its item and round
-    submissions: Estimate[]              # the frozen set; always [] unless revealed (RoundReveal)
     finalResult: AggregateResult | null
 ```
 

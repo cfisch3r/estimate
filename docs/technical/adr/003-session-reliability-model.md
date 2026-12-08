@@ -12,6 +12,8 @@ Stable client identity has landed (#50): `participantId` is a per-browser id per
 `items[]` is the sole source of truth, `SessionSnapshot` carries a values-free `roster`,
 `reveal`/`roundReset` are gone from the wire protocol, and a peer pulls the snapshot itself
 on connect/reconnect via `requestSnapshot` rather than the facilitator pushing one.
+`LiveRound` and `SessionSnapshot` now type the reveal state as one union (`RoundReveal`), so
+estimate values before the reveal can't be represented.
 Acknowledged submissions with a kind-driven retry policy has also landed (#61):
 `submitEstimate` is a targeted request/response to the facilitator's peerId, both it and
 `requestSnapshot` retry only a `timeout` failure (kind-driven, via the shared

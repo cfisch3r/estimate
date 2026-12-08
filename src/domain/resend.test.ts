@@ -30,7 +30,7 @@ describe('needsResend', () => {
 
   it('is false with no round, after reveal, or before I have submitted', () => {
     expect(needsResend(null, 'me')).toBe(false)
-    expect(needsResend(round({ revealed: true }), 'me')).toBe(false)
+    expect(needsResend(round({ revealed: true, submissions: [] }), 'me')).toBe(false)
     expect(needsResend(round({ mySubmission: null }), 'me')).toBe(false)
   })
 })

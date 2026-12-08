@@ -39,8 +39,8 @@ export type LiveRound = RoundReveal & {
 
 /** A round's estimate values, which exist only once it is revealed (ADR-003,
  *  "Single owner"). Before that the empty array stays on the wire, so the
- *  snapshot's JSON shape is unchanged for older peers. Build it with
- *  `roundReveal()`. */
+ *  snapshot's JSON shape is unchanged for older peers. `roundReveal()` narrows
+ *  from a bare boolean. */
 export type RoundReveal =
   { revealed: false; submissions: [] } | { revealed: true; submissions: Estimate[] }
 

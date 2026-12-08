@@ -148,11 +148,15 @@ describe('adoptSnapshot', () => {
   it('drops the own submission when a retry was missed along with the reveal', () => {
     const previous = roundOf({
       revealed: false,
+      submissions: [],
       round: 0,
       mySubmission: estimateOf('me'),
       finalResult: null,
     })
-    const next = adoptSnapshot(previous, snapshotOf({ revealed: true, round: 2 }))
+    const next = adoptSnapshot(
+      previous,
+      snapshotOf({ revealed: true, submissions: [], round: 2 }),
+    )
     expect(next).toMatchObject({ revealed: true, round: 2, mySubmission: null })
   })
 })
