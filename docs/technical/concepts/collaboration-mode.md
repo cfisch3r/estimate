@@ -574,7 +574,7 @@ useRoundStore:              # application/stores/round.ts
     revealed: boolean
     round: number                        # a new round on the same item drops mySubmission
     mySubmission: Estimate | null        # this participant's own; kept only within its item and round
-    submissions: Estimate[]              # the frozen set, only once revealed
+    submissions: Estimate[]              # the frozen set; always [] unless revealed (RoundReveal)
     finalResult: AggregateResult | null
 ```
 

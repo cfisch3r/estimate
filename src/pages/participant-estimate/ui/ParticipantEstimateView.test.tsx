@@ -17,6 +17,7 @@ import {
 } from '../../../application/testing'
 import { ROUTES } from '../../../shared/lib/routes'
 import { aggregateOf } from '../../../domain/testFixtures'
+import type { LiveRound } from '../../../domain/types'
 
 function mine(best: number, likely: number, worst: number): Estimate {
   const result = createEstimate({ participantId: 'me-123', best, likely, worst })
@@ -427,7 +428,7 @@ describe('ParticipantEstimateView', () => {
     useRoundStore.setState({
       liveRound: {
         item,
-        submissions: [estimate({ participantId: 'me-123' })],
+        submissions: [],
         revealed: false,
         round: 0,
         roster: [{ participantId: 'me-123', submitted: true, connected: true }],
@@ -564,7 +565,7 @@ describe('ParticipantEstimateView', () => {
 
   describe('accessibility', () => {
     const roster = [{ participantId: 'me-123', submitted: false, connected: true }]
-    const estimating = {
+    const estimating: LiveRound = {
       item,
       submissions: [],
       revealed: false,
@@ -573,8 +574,8 @@ describe('ParticipantEstimateView', () => {
       mySubmission: null,
       finalResult: null,
     }
-    const waiting = { ...estimating, mySubmission: mine(2, 4, 8) }
-    const revealed = {
+    const waiting: LiveRound = { ...estimating, mySubmission: mine(2, 4, 8) }
+    const revealed: LiveRound = {
       ...waiting,
       revealed: true,
       submissions: [estimate({ participantId: 'me-123' })],

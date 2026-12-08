@@ -173,7 +173,7 @@ SessionSnapshot:                # what syncState and the requestSnapshot reply c
   round: number
   roster: { participantId, submitted, connected }[]  # values-free
   finalResult: AggregateResult | null  # the active item's; may travel before a reveal, it holds no one's own values
-  submissions: Estimate[]              # the frozen set, only once revealed
+  submissions: Estimate[]              # the frozen set; always [] unless revealed (RoundReveal)
 ```
 
 **Timeouts and failures**<br>

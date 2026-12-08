@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { createJoinSession, joinAsFacilitator, joinAsParticipant } from './session'
 import type { DiagnosticsLog } from '../../application/ports/outbound/diagnosticsLog'
 import type { DiagnosticEvent } from '../../domain/diagnosis/types'
+import type { SessionSnapshot } from '../../domain/types'
 import { createEstimate } from '../../domain/estimate'
 
 const { joinRoomMock, fakeRoom } = vi.hoisted(() => {
@@ -95,7 +96,7 @@ function roomFails(failure: { code: string; message: string; peerId?: string }) 
   onError(failure)
 }
 
-const snapshot = {
+const snapshot: SessionSnapshot = {
   currentItem: null,
   sessionName: '',
   unit: 'days' as const,

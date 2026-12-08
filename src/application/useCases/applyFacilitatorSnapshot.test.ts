@@ -3,6 +3,7 @@ import { createEstimate, estimateErrorText, type Estimate } from '../../domain/e
 import { useConnectionStore } from '../stores/connection'
 import { useRoundStore } from '../stores/round'
 import { useSessionStore } from '../stores/session'
+import { roundReveal } from '../../domain/round'
 import { applyFacilitatorSnapshot } from './applyFacilitatorSnapshot'
 
 function mine(best: number, likely: number, worst: number): Estimate {
@@ -287,10 +288,9 @@ describe('applyFacilitatorSnapshot: session fields', () => {
   const base = {
     currentItem: snapshotItem,
     unit: 'weeks' as const,
-    revealed: false,
+    ...roundReveal(false, []),
     round: 0,
     roster: [],
-    submissions: [],
     finalizedItemIds: [],
     finalResult: null,
   }

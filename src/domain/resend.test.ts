@@ -1,3 +1,4 @@
+import type { RevealOverrides } from './testFixtures'
 import { describe, expect, it } from 'vitest'
 import { createEstimate, estimateErrorText, type Estimate } from './estimate'
 import { needsResend, roundKey } from './resend'
@@ -9,7 +10,7 @@ function mine(best: number, likely: number, worst: number): Estimate {
   return result.value
 }
 
-function round(overrides: Partial<LiveRound> = {}): LiveRound {
+function round(overrides: RevealOverrides<LiveRound> = {}): LiveRound {
   return {
     item: { id: 'i', title: 'T', description: '' },
     submissions: [],

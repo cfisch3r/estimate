@@ -23,13 +23,8 @@ export interface Item {
 /** What a participant client knows about the round the facilitator is running —
  *  populated from the facilitator's broadcast syncState / estimate / reveal
  *  messages. Facilitator clients don't use this; they hold the full `items` list. */
-export interface LiveRound {
+export type LiveRound = RoundReveal & {
   item: { id: string; title: string; description: string }
-  /** The frozen submission set, populated only once `revealed` is true — see
-   *  `SessionSnapshot.submissions`. Empty pre-reveal; use `roster` instead to
-   *  render who has submitted. */
-  submissions: Estimate[]
-  revealed: boolean
   /** The facilitator's round number for this item, mirrored from the snapshot. */
   round: number
   /** Who's in and who has submitted this round, with no estimate values
@@ -41,6 +36,13 @@ export interface LiveRound {
   /** The item's agreed result, mirrored from the snapshot; null while pending. */
   finalResult: AggregateResult | null
 }
+
+/** A round's estimate values, which exist only once it is revealed (ADR-003,
+ *  "Single owner"). Before that the empty array stays on the wire, so the
+ *  snapshot's JSON shape is unchanged for older peers. Build it with
+ *  `roundReveal()`. */
+export type RoundReveal =
+  { revealed: false; submissions: [] } | { revealed: true; submissions: Estimate[] }
 
 /** A values-free roster row for the current round (ADR-003, "Single owner").
  *  One structure, two renderings: the facilitator's participant panel and the
@@ -63,7 +65,7 @@ export interface SnapshotItem {
 /** The facilitator's authoritative round state, as broadcast to (or pulled by)
  *  participants (ADR-003). Built by `buildSessionSnapshot`, applied by
  *  `applyFacilitatorSnapshot`; the wire adapter (`adapters/network/actions.ts`) only carries it. */
-export interface SessionSnapshot {
+export type SessionSnapshot = RoundReveal & {
   currentItem: SnapshotItem | null
   /** The facilitator's session name, so a participant's kicker can show it next to
    *  the join code. Tolerated as missing
@@ -72,10 +74,6 @@ export interface SessionSnapshot {
   /** The unit the facilitator is estimating in, so participant forms and bars
    *  label values with the session's unit rather than their local default. */
   unit: EstimationUnit
-  /** Whether the facilitator has revealed the current round. Lets a peer that
-   *  joins or reconnects mid-reveal land straight on the revealed view instead
-   *  of a dead estimate form. */
-  revealed: boolean
   /** The active item's round number, bumped by Retry. Lets a participant that
    *  reconnects after missing both a Reveal and a Retry tell the rounds apart
    *  from the snapshot alone (ADR-003, "Versioned rounds"). */
@@ -84,10 +82,6 @@ export interface SessionSnapshot {
    *  Drives a participant's "N of M submitted" line and the facilitator's
    *  panel alike. */
   roster: RosterEntry[]
-  /** The frozen submission set, populated only once `revealed` is true —
-   *  pre-reveal this stays empty, since values must not reach participants
-   *  before the reveal (ADR-003). */
-  submissions: Estimate[]
   finalizedItemIds: string[]
   /** The active item's agreed result, or null while it is pending (or nothing
    *  is active). It is the group's result, never one person's values, so it

@@ -4,10 +4,25 @@ import {
   acceptRemoteEstimate,
   adoptSnapshot,
   recordOwnSubmission,
+  roundReveal,
   upsertByParticipant,
 } from './round'
-import { aggregateOf, estimateOf, itemOf } from './testFixtures'
+import { aggregateOf, estimateOf, itemOf, type RevealOverrides } from './testFixtures'
 import type { LiveRound, SessionSnapshot } from './types'
+
+describe('roundReveal', () => {
+  it('keeps the submissions of a revealed round', () => {
+    const submissions = [estimateOf('a')]
+    expect(roundReveal(true, submissions)).toEqual({ revealed: true, submissions })
+  })
+
+  it('drops the submissions of a round not revealed yet', () => {
+    expect(roundReveal(false, [estimateOf('a')])).toEqual({
+      revealed: false,
+      submissions: [],
+    })
+  })
+})
 
 describe('upsertByParticipant', () => {
   it('does not mutate its input', () => {
@@ -66,13 +81,13 @@ describe('recordOwnSubmission', () => {
     expect(recordOwnSubmission(null, estimateOf('me'))).toBeNull()
   })
 
-  it('records the estimate as the own submission and in the list', () => {
+  it('records the estimate as the own submission only, keeping the round unrevealed', () => {
     const mine = estimateOf('me')
     expect(recordOwnSubmission(round, mine)).toEqual({
       ...round,
       mySubmission: mine,
       finalResult: null,
-      submissions: [mine],
+      submissions: [],
     })
   })
 
@@ -81,13 +96,13 @@ describe('recordOwnSubmission', () => {
     const revised = estimateOf('me', 4, 5, 6)
     const after = recordOwnSubmission(recordOwnSubmission(round, first), revised)
     expect(after?.mySubmission).toEqual(revised)
-    expect(after?.submissions).toEqual([revised])
+    expect(after?.submissions).toEqual([])
   })
 })
 
 const currentItem = { id: 'i1', title: 'Retry queue', description: 'backoff' }
 
-function snapshotOf(overrides: Partial<SessionSnapshot> = {}): SessionSnapshot {
+function snapshotOf(overrides: RevealOverrides<SessionSnapshot> = {}): SessionSnapshot {
   return {
     currentItem,
     sessionName: 'Sprint 42',
@@ -102,7 +117,7 @@ function snapshotOf(overrides: Partial<SessionSnapshot> = {}): SessionSnapshot {
   }
 }
 
-function roundOf(overrides: Partial<LiveRound> = {}): LiveRound {
+function roundOf(overrides: RevealOverrides<LiveRound> = {}): LiveRound {
   return {
     item: currentItem,
     submissions: [],
@@ -124,12 +139,10 @@ describe('adoptSnapshot', () => {
     expect(next?.finalResult).toBeNull()
   })
 
-  it('holds no estimate values pre-reveal, whatever the snapshot carries', () => {
-    const next = adoptSnapshot(
-      null,
-      snapshotOf({ revealed: false, submissions: [estimateOf('a')] }),
-    )
-    expect(next?.submissions).toEqual([])
+  it("takes the revealed round's submissions from the snapshot", () => {
+    const submissions = [estimateOf('a')]
+    const next = adoptSnapshot(null, snapshotOf({ revealed: true, submissions }))
+    expect(next).toMatchObject({ revealed: true, submissions })
   })
 
   it('drops the own submission when a retry was missed along with the reveal', () => {

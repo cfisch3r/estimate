@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createTypedActions, MAX_ANNOUNCE_NAME_LENGTH, type ActionRoom } from './actions'
 import { computeCI90, createEstimate } from '../../domain/estimate'
+import type { SessionSnapshot } from '../../domain/types'
 
 /** A fake message action. `deliver` is the handler the code under test
  *  subscribed with `onMessage`, so a test calls it as an incoming message. */
@@ -210,7 +211,7 @@ describe('createTypedActions', () => {
   it('sends a snapshot through the syncState action', () => {
     const { room, actionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
-    const snapshot = {
+    const snapshot: SessionSnapshot = {
       currentItem: item,
       sessionName: 'Sprint 42',
       unit: 'weeks' as const,
@@ -262,6 +263,7 @@ describe('createTypedActions', () => {
       {
         currentItem: item,
         unit: 'days',
+        revealed: true,
         round: 1,
         submissions: [
           { participantId: 'a', best: 1, likely: 2, worst: 3 },
@@ -278,7 +280,7 @@ describe('createTypedActions', () => {
         currentItem: item,
         sessionName: '',
         unit: 'days',
-        revealed: false,
+        revealed: true,
         round: 1,
         roster: [],
         submissions: [{ participantId: 'a', best: 1, likely: 2, worst: 3 }],
@@ -299,6 +301,7 @@ describe('createTypedActions', () => {
       {
         currentItem: item,
         unit: 'days',
+        revealed: true,
         round: 1,
         submissions: [null, { participantId: 'a', best: 1, likely: 2, worst: 3 }],
         finalizedItemIds: ['item-0'],
@@ -312,13 +315,39 @@ describe('createTypedActions', () => {
         currentItem: item,
         sessionName: '',
         unit: 'days',
-        revealed: false,
+        revealed: true,
         round: 1,
         roster: [],
         submissions: [{ participantId: 'a', best: 1, likely: 2, worst: 3 }],
         finalizedItemIds: ['item-0'],
         finalResult: null,
       },
+      'peer-1',
+    )
+  })
+
+  it('drops the estimates of a snapshot that is not revealed yet', () => {
+    const { room, actionsByName } = makeFakeRoom()
+    const actions = createTypedActions(room)
+    const cb = vi.fn()
+    actions.onSyncState(cb)
+
+    actionsByName.syncState!.deliver?.(
+      {
+        currentItem: item,
+        unit: 'days',
+        revealed: false,
+        round: 1,
+        submissions: [{ participantId: 'a', best: 1, likely: 2, worst: 3 }],
+        finalizedItemIds: [],
+        finalResult: null,
+      },
+      { peerId: 'peer-1' },
+    )
+
+    expect(cb).toHaveBeenCalledTimes(1)
+    expect(cb).toHaveBeenCalledWith(
+      expect.objectContaining({ revealed: false, submissions: [] }),
       'peer-1',
     )
   })
@@ -553,7 +582,7 @@ describe('createTypedActions', () => {
   it('requests a snapshot from the given peer through the requestSnapshot action', async () => {
     const { room, requestActionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
-    const snapshot = {
+    const snapshot: SessionSnapshot = {
       currentItem: null,
       sessionName: '',
       unit: 'days' as const,
@@ -614,7 +643,7 @@ describe('createTypedActions', () => {
   it('answers a requestSnapshot pull through the installed answer', () => {
     const { room, requestActionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
-    const snapshot = {
+    const snapshot: SessionSnapshot = {
       currentItem: null,
       sessionName: '',
       unit: 'days' as const,
