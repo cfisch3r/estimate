@@ -240,20 +240,31 @@ table, rules) and reads nothing of this repo but the code:
   They live at the code as `// architecture-exception: <rule-name> — <reason>` comments (for
   example the round store's `patchItem` access), not in a doc.
 
-Where the plugin isn't installed (a fresh clone, a cloud session, another agent), say so in
-the PR instead of skipping the architecture review silently, and ask the Developer to run
-it.
+Clean-code review comes from the **`clean-code` plugin** (same marketplace, installed the
+same way). It also brings its own standard (named rules for value types, states in types
+and comments) and reads nothing of this repo but the code:
+
+- **`/clean-code:review`**<br>
+  Read-only clean-code audit: constrained primitives that should be self-validating types,
+  states written as comments instead of types, and comments that restate code, carry
+  history or issue numbers, hold long rationale or copy UI wording. Defaults to the current
+  diff; `all` for a full audit, or pass a path.
+- **writing skill**<br>
+  Loaded automatically before writing or changing source code, including tests.
+
+Where either plugin isn't installed (a fresh clone, a cloud session, another agent), say so
+in the PR instead of skipping its review silently, and ask the Developer to run it.
 
 ## Code conventions
 
 - **Strict TypeScript**<br>
   `strict: true` and `noUncheckedIndexedAccess: true` — don't loosen these.
-- **Self-validating value types**<br>
-  A domain type with a constraint between its fields (an ordering, a required relationship)
-  is constructible only through a factory that enforces it, never as a bare structurally
-  typed interface. The pattern is `createEstimate()` in `src/domain/estimate/estimate.ts`: a
-  `Result`-returning factory plus a compile-time-only phantom brand, so the type stays
-  plain, JSON-transparent data. Why: illegal states can't be represented.
+- **Clean code**<br>
+  The `clean-code` plugin holds the standard: a comment says only a local, non-obvious
+  why, and constraints and states live in types (its `self-validating-types` and
+  `type-over-comment` rules). This repo's reference example is `createEstimate()` in
+  `src/domain/estimate/estimate.ts`: a `Result`-returning factory plus a compile-time-only
+  phantom brand, so the type stays plain, JSON-transparent data.
 - **Pure domain**<br>
   `src/domain` is pure and framework-free: no React, no I/O, no network/storage imports.
   dependency-cruiser forbids it from importing anything outside itself and oxlint forbids I/O
@@ -343,6 +354,7 @@ Repo is solo-maintained (the Developer + Claude Code, no other human collaborato
   |---|---|---|---|
   | Code review | anything | `code-review` skill, `medium origin/main...HEAD` | an independent pass over the diff |
   | Architecture | `src/` | `/react-webapp-architecture:review` | layer and FSD slice placement, design judgment calls |
+  | Clean code | `src/`, `specs/` | `/clean-code:review` | comments and value types against the plugin's standard |
   | Security | `src/`, dependencies, workflows, hooks and scripts | `/security-review` | this app's own threats |
   | Accessibility | interactive `src/` UI, visual styling or DOM structure | `/accessibility-review` | ARIA patterns, focus order, live regions, contrast (ADR-008) |
   | Docs | `docs/`, `README.md`, `AGENTS.md`, `.claude/skills/`, module structure, `package.json` scripts | `/product-documentation:review` | the diff (its default) |
