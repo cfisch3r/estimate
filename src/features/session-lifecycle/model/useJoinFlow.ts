@@ -22,12 +22,8 @@ export function useJoinFlow() {
   const [attempt, setAttempt] = useState(0)
 
   const connecting = connectionStatus === 'connecting'
-  // A participant's connectionStatus only reaches 'connected' once the
-  // facilitator's own link is confirmed, so 'connecting' held past the
-  // same self-healing grace used for a mid-session drop means the facilitator
-  // was never reached, not just "still setting up". A join failure
-  // ('disconnected') escalates immediately; it isn't the kind of blip the
-  // grace period exists to absorb.
+  // When a join counts as failed: peer-transport.md, "Connection state
+  // machine" and "What the participant is told".
   //
   // `attempt` forces the grace timer to restart on Retry: a rejoin tears down
   // and reconnects while connectionStatus stays 'connecting' throughout, so

@@ -502,6 +502,8 @@ stateDiagram-v2
   mode_select --> join : "Join a collaborative session"
   join --> estimate : Join · role=participant
   estimate --> mode_select : Leave
+  estimate --> mode_select : no live session
+  estimate --> workspace : role=facilitator
   workspace --> summary : Summary
   summary --> workspace : Back to item
 ```
@@ -519,6 +521,9 @@ Each state is a route ([ADR-006](../adr/006-router-adoption.md)):
 | Connection diagnosis, outside the screen flow ([connection-diagnosis](connection-diagnosis.md)) | `/diagnosis` |
 | anything else | redirects to `/` |
 
+- **Guards** — Workspace, Participant estimate, Mode selection and Join check on mount
+  whether the current role and session belong there, all through `screenAccessFor` (`src/domain/screenAccess.ts`).
+  The diagram draws only the Participant estimate's two redirects.
 - **Reveal** is not a screen of its own: it's a state of the Workspace.
 - **State ids** are written `mode_select` and so on, because Mermaid state ids can't contain `-` or `/`.
 - **Save and Load** are actions, not screens: Save sits in the Header on the Workspace and

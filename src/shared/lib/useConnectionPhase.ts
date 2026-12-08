@@ -5,13 +5,8 @@ import { useLayoutEffect, useState } from 'react'
  *  `lost` is one it evidently hasn't. */
 export type ConnectionPhase = 'ok' | 'reconnecting' | 'lost'
 
-/** Trystero rebuilds a dropped link on its own: every peer re-announces to the
- *  signalling relays every ~5.3s (`announceIntervalMs`), and a peer that hears an
- *  announce from someone it isn't connected to builds a fresh connection. Most
- *  drops therefore heal in 5–10s without anyone doing anything.
- *
- *  So raising "connection lost" the instant a link goes cries wolf through a blip
- *  that is already fixing itself. Hold the alarm for this long first. */
+/** How long a dropped link may heal itself before the participant is told it's
+ *  lost: peer-transport.md, "What the participant is told". */
 export const RECONNECT_GRACE_MS = 15_000
 
 /** Holds a dropped connection at `reconnecting` until the self-healing window has

@@ -14,15 +14,9 @@ import type { DiagnosticEvent } from '../../domain/diagnosis/types'
 import { FACILITATOR_PARTICIPANT_ID } from '../../domain/participantId'
 import type { SessionSnapshot } from '../../domain/types'
 
-/** Resolved once, at module init, via top-level await — not inside each join.
- *  A dynamic `import()` behind a build-time-constant condition is the pattern the
- *  wider ecosystem uses to keep test/dev-only code out of a production bundle
- *  (e.g. Mock Service Worker's own guarded-dynamic-import setup): once Vite inlines
- *  `import.meta.env.MODE` as a literal, an unreached `import()` call is ordinary
- *  dead code, so Rollup never emits that chunk — confirmed by bundle inspection,
- *  see ADR-007. Resolving it once here (rather than per join) keeps
- *  joining synchronous, so opening a live session through the live link stays
- *  synchronous too. */
+/** Resolved once at module init, not per join, so joining (and opening a live
+ *  session through the live link) stays synchronous. Why a guarded dynamic
+ *  import keeps the relay out of production builds: ADR-007. */
 const { joinSignalingRoom } =
   import.meta.env.MODE === 'e2e'
     ? await import('./signaling.wsRelay')
@@ -151,13 +145,9 @@ function noFacilitator(): Error {
 
 /** A participant's session. It takes the facilitator's peer from the announce
  *  that carries the facilitator's participant id, hands on only that peer's
- *  snapshots, and sends estimates and snapshot requests only to it. Never a
- *  broadcast: an estimate on every peer's wire is what targeting prevents
- *  (ADR-003, "Single owner"). The first peer to announce the facilitator's id
- *  stays the facilitator while it is connected; a later claimant takes over
- *  only once every earlier one has left, as a facilitator that reloads does.
- *  The announce is still the only evidence, so a claimant that comes first
- *  wins, as the trust boundary in the peer-transport concept says. */
+ *  snapshots, and sends estimates and snapshot requests only to it, never as a
+ *  broadcast (ADR-003, "Single owner"). Which peer counts as the facilitator:
+ *  peer-transport.md, "Trust boundary". */
 export function joinAsParticipant(
   sessionId: string,
   options: JoinSessionOptions = {},

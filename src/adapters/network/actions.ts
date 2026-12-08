@@ -285,10 +285,8 @@ export function createTypedActions(room: ActionRoom): TypedActions {
   })
 
   return {
-    // 800ms, not 1000ms: worst case is 3 attempts plus 500ms/1500ms backoff
-    // (ADR-003, "Acknowledged submissions") — at 1000ms/attempt that's exactly
-    // Trystero's 5s ICE-teardown window with no margin for the network latency
-    // each attempt still has to spend before it can time out at all.
+    // 800ms keeps three attempts plus backoff inside Trystero's 5 s ICE
+    // teardown (ADR-003, "Acknowledged submissions").
     sendEstimate: (itemId, estimate, round, target) =>
       submitEstimateAction
         .request({ itemId, estimate, round }, { target, timeoutMs: 800 })

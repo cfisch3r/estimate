@@ -82,11 +82,10 @@ export const UNCERTAINTY_LEVELS = [
 
 export type UncertaintyLevel = (typeof UNCERTAINTY_LEVELS)[number]
 
-/** Cone-of-uncertainty guidance table (PRD §5). `lowMult`/`highMult` are both
- *  anchored to Best Case, not Most Likely: `guidanceHigh = bestCase * (highMult /
- *  lowMult)`. The ratio itself is deliberately not a stored field here — always
- *  derive it as highMult/lowMult so a rounded display value can't drift from the
- *  exact division. */
+/** Cone-of-uncertainty guidance table (PRD §5); both multipliers are anchored
+ *  to Best Case (estimation-method.md, "Cone-of-uncertainty guidance levels"). Derive the ratio as highMult/lowMult
+ *  rather than storing it, so a rounded display value can't drift from the exact
+ *  division. */
 export const UNCERTAINTY_GUIDANCE: Record<
   UncertaintyLevel,
   { label: string; agileEquivalent: string; lowMult: number; highMult: number }

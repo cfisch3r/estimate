@@ -3,21 +3,15 @@ import { useConnectionStore as connectionStore, type ConnectionState } from './c
 import { useRoundStore as roundStore, type RoundStore } from './round'
 import { useSessionStore as sessionStore, type SessionStore } from './session'
 
-/** What the application barrel exposes of the stores to the UI.
- *
- *  The UI may read state with selectors (and `getState` / `subscribe`) and may
- *  call the trivial field setters of the session store below. It cannot write
- *  state any other way: the views have no `setState`, and every action that
- *  carries a rule (`useItemActions`, `useRevealActions`, `useJoinLiveSession`, ...)
- *  or that the live link and the role components own is absent from the types, so calling one is a
- *  compile error. The lint rule that limits the UI to the application barrel
- *  stops it importing the full stores instead. This keeps the
- *  facilitator-authoritative model (ADR-003) the only path by which remote state
- *  changes the local one.
+/** What the application barrel exposes of the stores to the UI: selectors,
+ *  `getState` / `subscribe` and the session store's trivial field setters. The
+ *  views have no `setState`, and every rule-bearing action, or one the live link
+ *  and the role components own, is absent from the types, so calling one is a
+ *  compile error (`ui-reads-views`, ADR-009). That keeps the facilitator's
+ *  snapshots the only way remote state changes the local one (ADR-003).
  *
  *  Use cases, the live link and the role components import the full stores from
- *  `./stores`; tests
- *  that seed state use `application/testing`. */
+ *  `./stores`; tests that seed state use `application/testing`. */
 export type ReadOnlyStore<T> = {
   (): T
   <U>(selector: (state: T) => U): U

@@ -59,14 +59,9 @@ function clampLikelyLabelPct(pct: number, worstPct: number): number {
   return result
 }
 
-/** McConnell's formula treats (worst-best)/3 as the distribution's standard
- *  deviation and adds 1.28 of it — the 90th-percentile z-score — on top of "most
- *  likely," assuming most likely sits closer to best than to worst (the usual
- *  positive skew for software tasks). If most likely sits close to worst instead,
- *  that offset can push past worst case: not a formula bug, but the formula
- *  flagging that most likely is too high for the declared spread to support a P90
- *  point inside it. That number isn't meaningful to show on the bar at that point,
- *  so the marker/callout are hidden and this note takes their place. */
+/** Shown instead of the 90% marker when the 90% Confidence Interval reaches or
+ *  passes Worst Case; why: estimation-method.md, "When the confidence interval
+ *  reaches Worst". */
 function Ci90ExceedsWorstWarning() {
   return (
     <GuardNote>

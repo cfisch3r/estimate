@@ -52,9 +52,18 @@ stateDiagram-v2
         AlreadyEstimated --> Submitting : facilitator reopens item
     }
 
+    ParticipantEstimateView --> ModeSelection : no live session<br/>(e.g. after a reload)
+    ParticipantEstimateView --> Workspace : the facilitator's own session
+
     Workspace --> SessionSummary : open summary, or move on from the last item
     SessionSummary --> [*]
 ```
+
+**Screens that redirect**<br>
+Workspace, Participant Estimate View, Mode selection and Join Session each check on opening
+whether the participant or facilitator belongs there, by one shared access rule. The diagram draws only the Participant
+Estimate View's redirects; the others catch the browser's Back button around a running
+session.
 
 ## Screens
 
