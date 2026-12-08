@@ -362,7 +362,7 @@ describe('Workspace — live facilitator reveal flow', () => {
     expect(screen.getByText('Participants')).toBeInTheDocument()
   })
 
-  it('hides Retry and shows Update/Reopen for an already-finalized item (re-open is a separate confirm flow, #36)', () => {
+  it('hides Retry and shows Update/Reopen for an already-finalized item (re-open is a separate confirm flow)', () => {
     setupRound({
       revealed: true,
       finalResult: aggregateOf(1, 2, 3),

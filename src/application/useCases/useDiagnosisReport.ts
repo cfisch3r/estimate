@@ -20,7 +20,7 @@ export interface DiagnosisReport {
   clear: () => void
 }
 
-/** Read the connection diagnosis and hand it over (issue #229). The tester sends
+/** Read the connection diagnosis and hand it over. The tester sends
  *  the downloaded file to the organiser directly; nothing is uploaded. */
 export function useDiagnosisReport(appVersion: string): DiagnosisReport {
   const log = useDiagnosticsLog()

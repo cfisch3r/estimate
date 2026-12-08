@@ -123,10 +123,9 @@ describe('JoinSession', () => {
     expect(screen.getByRole('link', { name: /Show diagnosis/ })).toBeInTheDocument()
   })
 
-  // #9: a participant's connectionStatus now stays 'connecting' until the
-  // facilitator's own link is confirmed (#62), so a join that never reaches
-  // the facilitator looks identical to one that's still in progress until the
-  // same self-healing grace used for a mid-session drop rules out a blip.
+  // A participant's connectionStatus stays 'connecting' until the facilitator's
+  // own link is confirmed, so a join that never reaches the facilitator looks
+  // like one still in progress until the self-healing grace rules out a blip.
   it('stays on the spinner for a connecting join within the grace window', () => {
     vi.useFakeTimers()
     try {

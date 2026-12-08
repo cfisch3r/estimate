@@ -13,6 +13,7 @@
     "arch:layers": "depcruise src --config .dependency-cruiser.cjs",
     "arch:specs": "depcruise specs --config .dependency-cruiser.specs.cjs",
     "specs:no-pending": "node scripts/noPendingSpecs.mjs",
+    "comments:no-issue-refs": "node scripts/noIssueRefs.mjs",
     "preview": "vite preview",
     "docs:dev": "pnpm --filter estimate-docs dev",
     "docs:build": "pnpm --filter estimate-docs build",

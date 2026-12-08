@@ -13,9 +13,8 @@ interface EstimatingPanelProps {
 }
 
 export function EstimatingPanel({ round, unit, kicker, onSubmit }: EstimatingPanelProps) {
-  // The roster (from the facilitator's snapshot) is the authoritative "who's
-  // estimating" list — it replaces deriving the denominator from `peerCount`,
-  // which is only correct while the full peer-to-peer mesh is intact.
+  // The roster, not `peerCount`: the peer count is only right while the full
+  // peer-to-peer mesh is intact.
   const totalEstimators = Math.max(round.roster.length, 1)
   const submitted = round.roster.filter((entry) => entry.submitted).length
   const statusLine = `${submitted} of ${totalEstimators} teammate${

@@ -8,7 +8,7 @@ export interface Item {
   finalResult: AggregateResult | null
   /** Live mode (facilitator side): participant submissions received for the
    *  current round on this item, keyed by participantId (last write wins).
-   *  Always empty in single-user mode and after a Retry. */
+   *  Always empty in Manual mode and after a Retry. */
   submissions: Estimate[]
   /** Live mode (facilitator side): whether this round's estimates have been
    *  revealed — Workspace state 1d. Reset to false by Retry. */
@@ -65,8 +65,8 @@ export interface SnapshotItem {
  *  `applyFacilitatorSnapshot`; the wire adapter (`adapters/network/actions.ts`) only carries it. */
 export interface SessionSnapshot {
   currentItem: SnapshotItem | null
-  /** The facilitator's session name, so a participant's kicker can show "Sprint 42
-   *  estimates (7F QK 2M)" instead of the join code alone. Tolerated as missing
+  /** The facilitator's session name, so a participant's kicker can show it next to
+   *  the join code. Tolerated as missing
    *  (defaults to '') the same way `unit`/`revealed` are, for an older peer. */
   sessionName: string
   /** The unit the facilitator is estimating in, so participant forms and bars

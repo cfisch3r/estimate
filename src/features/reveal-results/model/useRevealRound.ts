@@ -12,7 +12,6 @@ interface RevealRound {
   finalize: () => ActionResult
   /** Finalize, and move on only if that worked. */
   finalizeAndAdvance: () => void
-  /** What the panel shows for this item. */
   view: RevealPanelView
 }
 

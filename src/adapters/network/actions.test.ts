@@ -137,7 +137,7 @@ describe('createTypedActions', () => {
     })
   })
 
-  it('accepts a bare estimate with no envelope (pre-#8 build) under an empty item id', () => {
+  it('accepts a bare estimate with no envelope (an older peer) under an empty item id', () => {
     const { room, requestActionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
     const cb = vi.fn()

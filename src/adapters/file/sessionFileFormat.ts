@@ -6,7 +6,6 @@ import type { SavedSession, SavedSessionInput } from '../../domain/savedSession'
 /** The only format version this build writes and reads. */
 const VERSION = 1
 
-/** A session file's MIME type: it is JSON. */
 export const SESSION_FILE_CONTENT_TYPE = 'application/json'
 
 /** The text of a version-1 session file for `session`. */

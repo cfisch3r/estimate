@@ -55,7 +55,6 @@ export interface SessionStore {
    *  Nothing is selected yet: starting a mode selects the first item still
    *  needing an estimate. */
   loadSession: (session: SavedSession, fileName: string) => void
-  /** Record `saved` as what the session's last save held. */
   markSaved: (saved: SavedSession) => void
 }
 

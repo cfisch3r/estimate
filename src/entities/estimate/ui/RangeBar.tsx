@@ -11,8 +11,7 @@ interface RangeBarProps {
   /** When set, the bar also shows the cone-of-uncertainty guidance ceiling (PRD
    *  §5) — the caller computes it (`bestCase * highMult/lowMult`, anchored to
    *  Best Case) once via `useThreePointDraft` and passes the number through, so the
-   *  formula lives in exactly one place. Omitted entirely, the bar renders exactly
-   *  as it always has. */
+   *  formula lives in exactly one place. Omitted, the bar shows no guidance. */
   guidance?: { guidanceHigh: number }
 }
 
@@ -304,9 +303,9 @@ function GuidedRangeBar({
   )
 }
 
-/** Worst case narrower than guidance: the track caps its rendered width at a fixed
- *  78%, with the remaining 22% shown as a compressed "ghost" segment out to the
- *  guidance ceiling — design handoff state 9a. */
+/** Worst case narrower than guidance: the track caps its rendered width at
+ *  `COMPRESSED_CAP`, with the rest shown as a compressed "ghost" segment out to
+ *  the guidance ceiling. */
 function CompressedRangeBar(props: GuidedRangeBarProps) {
   return <GuidedRangeBar {...props} compressed />
 }

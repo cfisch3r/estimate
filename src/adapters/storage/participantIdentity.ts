@@ -15,7 +15,7 @@ export function getOrCreateParticipantId(): string {
     return id
   } catch {
     // Storage blocked or unavailable (e.g. private browsing, locked-down browser
-    // settings) — fall back to the pre-existing per-join behaviour rather than
+    // settings) — fall back to a fresh id for this join rather than
     // failing the join outright.
     return crypto.randomUUID()
   }

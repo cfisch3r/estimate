@@ -25,8 +25,8 @@ marked.setOptions({ breaks: true })
  *  the actual HTML. The "more content this way" hints have to live in the
  *  outer wrap, *not* inside the scrolling box: an absolutely positioned
  *  element scrolls right along with its scrolling containing block, so
- *  putting them inside `markdown-box` made them drift through the content as
- *  the box scrolled instead of staying pinned to the visible edge. */
+ *  inside `markdown-box` they would drift through the content as the box
+ *  scrolls instead of staying pinned to the visible edge. */
 export function Markdown({ content, className }: MarkdownProps) {
   const html = useMemo(() => {
     const parsed = marked.parse(content, { async: false })

@@ -58,8 +58,6 @@ function App() {
                       <Route path={ROUTES.workspace} element={<Workspace />} />
                       <Route path={ROUTES.summary} element={<SessionSummary />} />
                       <Route path={ROUTES.diagnosis} element={<Diagnosis />} />
-                      {/* Anything else — an old bookmark such as the removed /history
-                    page, or a mistyped path — starts over at mode selection. */}
                       <Route
                         path="*"
                         element={<Navigate to={ROUTES.modeSelect} replace />}

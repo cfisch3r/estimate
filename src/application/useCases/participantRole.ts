@@ -8,7 +8,6 @@ import { applyFacilitatorSnapshot } from './applyFacilitatorSnapshot'
 import type { LiveLink, OpenLink, RoleOpening } from './liveLink'
 import { withKindDrivenRetry } from './retryPolicy'
 
-/** A participant's side of a live session. */
 export interface ParticipantRole {
   /** Open `code` as a participant, leaving whatever was open. */
   open(code: string): void

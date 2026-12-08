@@ -30,18 +30,16 @@ const { joinSignalingRoom } =
 
 export interface JoinSessionOptions {
   password?: string
-  /** Where the connection diagnosis records Trystero's facts (issue #229). */
+  /** Where the connection diagnosis records Trystero's facts. */
   diagnostics?: DiagnosticsLog
   /** The connection class Trystero builds its WebRTC connections from; the
    *  browser's own when unset. */
   rtcPolyfill?: typeof RTCPeerConnection
 }
 
-/** The join failures: the room errors that mark the session `disconnected`,
- *  the ones Trystero 0.26 reported as a join error, so the status the user sees
- *  is the same as before. Their text is the library's own, so the diagnosis
- *  keeps it. Every other room error is recorded by its code only and changes
- *  nothing else. */
+/** The join failures: the room errors that mark the session `disconnected`.
+ *  Their text is the library's own, so the diagnosis keeps it. Every other room
+ *  error is recorded by its code only and changes nothing else. */
 const JOIN_FAILURES: ReadonlySet<RoomErrorCode> = new Set<RoomErrorCode>([
   'peer-connect-failed',
   'decrypt-failed',

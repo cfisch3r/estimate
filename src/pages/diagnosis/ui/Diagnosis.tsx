@@ -11,8 +11,8 @@ const MESSAGES = {
 } as const
 
 /** `/diagnosis`: what the browser recorded about its live-session connections,
- *  for a tester to send to the organiser after something went wrong (issue
- *  #229). A technical tool, reached by URL, not a screen of the domain flow. */
+ *  for a tester to send to the organiser after something went wrong. A
+ *  technical tool, reached by URL, not a screen of the domain flow. */
 export function Diagnosis() {
   const { available, report, download, copy, clear } = useDiagnosisReport(__APP_VERSION__)
   // `count` gives every message a new node, so the same message said twice is
