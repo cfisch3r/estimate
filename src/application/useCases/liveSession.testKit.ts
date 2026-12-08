@@ -37,7 +37,7 @@ const SESSION_KEYS: (keyof SessionPatch)[] = [
 const CONNECTION_KEYS: (keyof ConnectionPatch)[] = [
   'mode',
   'role',
-  'sessionId',
+  'sessionCode',
   'myName',
   'participantId',
   'connectionStatus',
@@ -182,7 +182,7 @@ export function setUpLiveSession(): LiveSessionUnderTest {
     peerCount: 0,
     mode: 'manual',
     role: 'facilitator',
-    sessionId: null,
+    sessionCode: null,
     myName: null,
     participantId: '',
     items: [],

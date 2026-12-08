@@ -2,13 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   deriveConnectionStatus,
   facilitatorStart,
-  hasSessionCode,
   participantAnnounceFor,
   shouldBroadcastSnapshot,
   participantJoin,
 } from './connection'
 import type { ConnectionStatus, SessionRole } from './types'
-import { displayNameOf } from './testFixtures'
+import { displayNameOf, sessionCodeOf } from './testFixtures'
 
 const STATUSES: ConnectionStatus[] = ['connecting', 'connected', 'disconnected']
 
@@ -30,10 +29,10 @@ describe('deriveConnectionStatus', () => {
 
 describe('facilitatorStart', () => {
   it('enters a live facilitator session that is still connecting', () => {
-    expect(facilitatorStart('K7F9Q2')).toEqual({
+    expect(facilitatorStart(sessionCodeOf('K7F9Q2'))).toEqual({
       mode: 'live',
       role: 'facilitator',
-      sessionId: 'K7F9Q2',
+      sessionCode: sessionCodeOf('K7F9Q2'),
       myName: 'Facilitator',
       participantNames: { facilitator: 'Facilitator' },
       connectionStatus: 'connecting',
@@ -44,51 +43,40 @@ describe('facilitatorStart', () => {
 })
 
 describe('participantJoin', () => {
-  it('normalises the code and seeds the own name against the id', () => {
-    expect(participantJoin(' k7f9q2 ', displayNameOf('Sam'), 'p-1')).toEqual({
-      mode: 'live',
-      role: 'participant',
-      sessionId: 'K7F9Q2',
-      myName: 'Sam',
-      participantId: 'p-1',
-      participantNames: { 'p-1': 'Sam' },
-      connectionStatus: 'connecting',
-      hasEverConnected: false,
-      peerCount: 0,
-    })
-  })
-
-  it('joins nothing without a code', () => {
-    expect(participantJoin('  ', displayNameOf('Sam'), 'p-1')).toBeNull()
-  })
-})
-
-describe('hasSessionCode', () => {
-  it('needs a code that is not blank', () => {
-    expect(hasSessionCode(' k7f9q2 ')).toBe(true)
-    expect(hasSessionCode('  ')).toBe(false)
+  it('seeds the own name against the id', () => {
+    expect(participantJoin(sessionCodeOf('K7F9Q2'), displayNameOf('Sam'), 'p-1')).toEqual(
+      {
+        mode: 'live',
+        role: 'participant',
+        sessionCode: sessionCodeOf('K7F9Q2'),
+        myName: 'Sam',
+        participantId: 'p-1',
+        participantNames: { 'p-1': 'Sam' },
+        connectionStatus: 'connecting',
+        hasEverConnected: false,
+        peerCount: 0,
+      },
+    )
   })
 })
 
 describe('shouldBroadcastSnapshot', () => {
-  it('is true only for a facilitator hosting a live session with a code', () => {
-    expect(shouldBroadcastSnapshot('live', 'facilitator', 'K7F9Q2')).toBe(true)
+  it('is true only for a facilitator hosting a live session', () => {
+    expect(shouldBroadcastSnapshot('live', 'facilitator')).toBe(true)
   })
 
   it.each([
-    ['manual', 'facilitator', 'K7F9Q2'],
-    ['live', 'participant', 'K7F9Q2'],
-    ['live', 'facilitator', null],
-    ['live', 'facilitator', ''],
-  ] as const)('is false for mode %s, role %s, code %j', (mode, role, sessionId) => {
-    expect(shouldBroadcastSnapshot(mode, role, sessionId)).toBe(false)
+    ['manual', 'facilitator'],
+    ['live', 'participant'],
+  ] as const)('is false for mode %s, role %s', (mode, role) => {
+    expect(shouldBroadcastSnapshot(mode, role)).toBe(false)
   })
 })
 
 describe('participantAnnounceFor', () => {
   const participant = {
     mode: 'live',
-    sessionId: 'K7F9Q2',
+    sessionCode: sessionCodeOf('K7F9Q2'),
     role: 'participant',
     myName: displayNameOf('Sam'),
     participantId: 'p-1',
@@ -111,7 +99,7 @@ describe('participantAnnounceFor', () => {
     expect(
       participantAnnounceFor({
         mode: 'manual',
-        sessionId: null,
+        sessionCode: null,
         myName: null,
         role: 'participant',
         participantId: 'p-1',

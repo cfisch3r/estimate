@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { createEstimate } from '../../domain/estimate'
-import { estimateOf, displayNameOf } from '../../domain/testFixtures'
+import { estimateOf, displayNameOf, sessionCodeOf } from '../../domain/testFixtures'
 import { useConnectionStore } from '../stores/connection'
 import { useRoundStore } from '../stores/round'
 import {
@@ -35,7 +35,7 @@ describe('the participant role', () => {
       participantId: 'p-self',
       myName: displayNameOf('Sam Rivera'),
     })
-    participant.open('K7F9Q2')
+    participant.open(sessionCodeOf('K7F9Q2'))
 
     // Reaches a peer, but it isn't the facilitator yet.
     emitState({ status: 'connected', peerIds: ['peer-other'] })
@@ -51,7 +51,7 @@ describe('the participant role', () => {
       participantId: 'p-self',
       myName: displayNameOf('Sam Rivera'),
     })
-    participant.open('K7F9Q2')
+    participant.open(sessionCodeOf('K7F9Q2'))
 
     emitState({ status: 'connected', peerIds: ['peer-fac'] })
     expect(useConnectionStore.getState().connectionStatus).toBe('connecting')
@@ -68,7 +68,7 @@ describe('the participant role', () => {
       participantId: 'p-self',
       myName: displayNameOf('Sam Rivera'),
     })
-    participant.open('K7F9Q2')
+    participant.open(sessionCodeOf('K7F9Q2'))
 
     emitState({ status: 'connected', peerIds: ['peer-fac', 'peer-other'] })
     setFacilitator(true)
@@ -100,7 +100,7 @@ describe('the participant role', () => {
 
   it("takes the facilitator's snapshots into the store, including reveal and Retry via later snapshots", async () => {
     setSessionState({ mode: 'live', role: 'participant' })
-    participant.open('K7F9Q2')
+    participant.open(sessionCodeOf('K7F9Q2'))
 
     const item = { id: 'item-1', title: 'Retry queue', description: 'backoff' }
     emit('facilitatorSnapshot', {
@@ -148,7 +148,7 @@ describe('the participant role', () => {
   it('joins as a participant and listens only for what a participant takes', () => {
     setSessionState({ mode: 'live', role: 'participant' })
 
-    participant.open('K7F9Q2')
+    participant.open(sessionCodeOf('K7F9Q2'))
 
     expect(joinSessionMock.asParticipant).toHaveBeenCalledTimes(1)
     expect(joinSessionMock.asParticipant).toHaveBeenCalledWith('K7F9Q2')
@@ -165,7 +165,7 @@ describe('the participant role', () => {
       participantId: 'p-self',
       myName: displayNameOf('Sam Rivera'),
     })
-    participant.open('K7F9Q2')
+    participant.open(sessionCodeOf('K7F9Q2'))
 
     const snapshot = {
       currentItem: { id: 'i1', title: 'Retry queue', description: 'backoff' },
@@ -202,7 +202,7 @@ describe('the participant role', () => {
       participantId: 'p-self',
       myName: displayNameOf('Sam Rivera'),
     })
-    participant.open('K7F9Q2')
+    participant.open(sessionCodeOf('K7F9Q2'))
 
     setFacilitator(false)
     await flushMicrotasks()
@@ -217,7 +217,7 @@ describe('the participant role', () => {
       participantId: 'p-self',
       myName: displayNameOf('Sam Rivera'),
     })
-    participant.open('K7F9Q2')
+    participant.open(sessionCodeOf('K7F9Q2'))
     fakeSession.requestSnapshot.mockResolvedValue({
       currentItem: null,
       unit: 'days' as const,
@@ -256,7 +256,7 @@ describe('the participant role', () => {
       participantId: 'p-self',
       myName: displayNameOf('Sam Rivera'),
     })
-    participant.open('K7F9Q2')
+    participant.open(sessionCodeOf('K7F9Q2'))
     fakeSession.requestSnapshot.mockResolvedValue({
       currentItem: null,
       unit: 'days' as const,
@@ -296,7 +296,7 @@ describe('the participant role', () => {
   it('stops retrying a sendEstimate once the session it started on is left', async () => {
     vi.useFakeTimers()
     setSessionState({ mode: 'live', role: 'participant', participantId: 'p-self' })
-    participant.open('K7F9Q2')
+    participant.open(sessionCodeOf('K7F9Q2'))
     setFacilitator(true)
     await flushMicrotasks()
     const timeoutError = Object.assign(new Error('timed out'), { kind: 'timeout' })
@@ -314,7 +314,7 @@ describe('the participant role', () => {
   it('stops retrying a pull once the session it started on is left', async () => {
     vi.useFakeTimers()
     setSessionState({ mode: 'live', role: 'participant', participantId: 'p-self' })
-    participant.open('K7F9Q2')
+    participant.open(sessionCodeOf('K7F9Q2'))
     const timeoutError = Object.assign(new Error('timed out'), { kind: 'timeout' })
     fakeSession.requestSnapshot.mockRejectedValueOnce(timeoutError)
 
@@ -330,7 +330,7 @@ describe('the participant role', () => {
 
   it("doesn't apply a pulled snapshot that arrives after its session is left", async () => {
     setSessionState({ mode: 'live', role: 'participant', participantId: 'p-self' })
-    participant.open('K7F9Q2')
+    participant.open(sessionCodeOf('K7F9Q2'))
     let answer: (snapshot: unknown) => void = () => {}
     fakeSession.requestSnapshot.mockImplementationOnce(
       () => new Promise((resolve) => (answer = resolve)),
@@ -361,7 +361,7 @@ describe('the participant role', () => {
       participantId: 'p-self',
       myName: displayNameOf('Sam Rivera'),
     })
-    participant.open('K7F9Q2')
+    participant.open(sessionCodeOf('K7F9Q2'))
     fakeSession.requestSnapshot.mockResolvedValue({
       currentItem: null,
       unit: 'days' as const,
@@ -401,7 +401,7 @@ describe('the participant role', () => {
       participantId: 'p-self',
       myName: displayNameOf('Sam Rivera'),
     })
-    participant.open('K7F9Q2')
+    participant.open(sessionCodeOf('K7F9Q2'))
     fakeSession.requestSnapshot.mockResolvedValue({
       currentItem: { id: 'i1', title: 'Item', description: '' },
       unit: 'days' as const,
@@ -442,7 +442,7 @@ describe('the participant role', () => {
       participantId: 'p-self',
       myName: displayNameOf('Sam Rivera'),
     })
-    participant.open('K7F9Q2')
+    participant.open(sessionCodeOf('K7F9Q2'))
     fakeSession.requestSnapshot.mockResolvedValue({
       currentItem: { id: 'i1', title: 'Item', description: '' },
       unit: 'days' as const,
@@ -480,7 +480,7 @@ describe('the participant role', () => {
       participantId: 'p-self',
       myName: displayNameOf('Sam Rivera'),
     })
-    participant.open('K7F9Q2')
+    participant.open(sessionCodeOf('K7F9Q2'))
     fakeSession.requestSnapshot.mockResolvedValue({
       currentItem: { id: 'i1', title: 'Item', description: '' },
       unit: 'days' as const,
@@ -524,7 +524,7 @@ describe('the participant role', () => {
       participantId: 'p-self',
       myName: displayNameOf('Sam Rivera'),
     })
-    participant.open('K7F9Q2')
+    participant.open(sessionCodeOf('K7F9Q2'))
 
     emit('announce', { participantId: 'p-2', name: 'Jordan' }, 'peer-2')
     emit('peerLeave', 'peer-2')

@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react'
 import { useCloseWorkspace } from './useCloseWorkspace'
 import { savedSessionOf } from '../../domain/savedSession'
 import { useConnectionStore, useSessionStore } from '../stores'
+import { sessionCodeOf } from '../../domain/testFixtures'
 
 const { disconnectMock } = vi.hoisted(() => ({ disconnectMock: vi.fn() }))
 
@@ -25,7 +26,7 @@ beforeEach(() => {
 describe('useCloseWorkspace', () => {
   it('disconnects, resets the live session and clears the item list', () => {
     useSessionStore.getState().addItem('Story')
-    useConnectionStore.getState().startCollaborative('K7F9Q2')
+    useConnectionStore.getState().startCollaborative(sessionCodeOf('K7F9Q2'))
     const { result } = renderHook(() => useCloseWorkspace())
 
     act(() => result.current.closeWorkspace())
@@ -40,7 +41,7 @@ describe('useCloseWorkspace', () => {
     expect(result.current.confirmation).toBe('none')
 
     act(() => {
-      useConnectionStore.getState().startCollaborative('K7F9Q2')
+      useConnectionStore.getState().startCollaborative(sessionCodeOf('K7F9Q2'))
     })
     rerender()
     expect(result.current.confirmation).toBe('none')

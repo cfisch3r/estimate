@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useConnectionStore } from './connection'
 import { useSessionStore } from './session'
-import { displayNameOf } from '../../domain/testFixtures'
+import { displayNameOf, sessionCodeOf } from '../../domain/testFixtures'
 
 function resetStore() {
   localStorage.clear()
@@ -14,7 +14,7 @@ function resetStore() {
   useConnectionStore.setState({
     mode: 'manual',
     role: 'facilitator',
-    sessionId: null,
+    sessionCode: null,
     myName: null,
     participantId: '',
     connectionStatus: 'idle',
@@ -28,13 +28,13 @@ beforeEach(resetStore)
 
 describe('startCollaborative', () => {
   it('enters a live facilitator session with no items yet', () => {
-    useConnectionStore.getState().startCollaborative('K7F9Q2')
+    useConnectionStore.getState().startCollaborative(sessionCodeOf('K7F9Q2'))
 
     const state = useConnectionStore.getState()
     expect(state).toMatchObject({
       mode: 'live',
       role: 'facilitator',
-      sessionId: 'K7F9Q2',
+      sessionCode: sessionCodeOf('K7F9Q2'),
       connectionStatus: 'connecting',
     })
   })
@@ -42,13 +42,13 @@ describe('startCollaborative', () => {
   it('leaves the item selection to the session store', () => {
     useSessionStore.getState().addItem('First item')
     useSessionStore.getState().selectItem(null)
-    useConnectionStore.getState().startCollaborative('K7F9Q2')
+    useConnectionStore.getState().startCollaborative(sessionCodeOf('K7F9Q2'))
 
     expect(useSessionStore.getState().activeItemId).toBeNull()
   })
 
   it("seeds the facilitator's own display name", () => {
-    useConnectionStore.getState().startCollaborative('K7F9Q2')
+    useConnectionStore.getState().startCollaborative(sessionCodeOf('K7F9Q2'))
     expect(useConnectionStore.getState().participantNames).toEqual({
       facilitator: 'Facilitator',
     })
@@ -56,38 +56,31 @@ describe('startCollaborative', () => {
 })
 
 describe('joinLiveSession', () => {
-  it('ignores a blank code, reporting it did not proceed', () => {
-    expect(
-      useConnectionStore.getState().joinLiveSession('   ', displayNameOf('Sam'), 'p-1'),
-    ).toBeNull()
-    expect(useConnectionStore.getState().mode).toBe('manual')
-  })
-
-  it('enters a connecting participant session, normalising the code, and returns that code', () => {
-    expect(
-      useConnectionStore
-        .getState()
-        .joinLiveSession('  k7f9q2 ', displayNameOf('Sam Rivera'), 'p-1'),
-    ).toBe('K7F9Q2')
+  it('enters a connecting participant session', () => {
+    useConnectionStore
+      .getState()
+      .joinLiveSession(sessionCodeOf('K7F9Q2'), displayNameOf('Sam Rivera'), 'p-1')
 
     expect(useConnectionStore.getState()).toMatchObject({
       mode: 'live',
       role: 'participant',
-      sessionId: 'K7F9Q2',
+      sessionCode: sessionCodeOf('K7F9Q2'),
       myName: 'Sam Rivera',
       connectionStatus: 'connecting',
     })
   })
 
   it('stores the participant id it is given', () => {
-    useConnectionStore.getState().joinLiveSession('K7F9Q2', displayNameOf('Sam'), 'p-1')
+    useConnectionStore
+      .getState()
+      .joinLiveSession(sessionCodeOf('K7F9Q2'), displayNameOf('Sam'), 'p-1')
     expect(useConnectionStore.getState().participantId).toBe('p-1')
   })
 
   it("seeds the participant's own display name against their id", () => {
     useConnectionStore
       .getState()
-      .joinLiveSession('K7F9Q2', displayNameOf('Sam Rivera'), 'p-1')
+      .joinLiveSession(sessionCodeOf('K7F9Q2'), displayNameOf('Sam Rivera'), 'p-1')
     const { participantId, participantNames } = useConnectionStore.getState()
     expect(participantNames).toEqual({ [participantId]: 'Sam Rivera' })
   })
@@ -95,7 +88,9 @@ describe('joinLiveSession', () => {
 
 describe('leaveLiveSession', () => {
   it('resets every live field', () => {
-    useConnectionStore.getState().joinLiveSession('K7F9Q2', displayNameOf('Sam'), 'p-1')
+    useConnectionStore
+      .getState()
+      .joinLiveSession(sessionCodeOf('K7F9Q2'), displayNameOf('Sam'), 'p-1')
     useConnectionStore.getState().setConnectionStatus('connected')
     useConnectionStore.getState().setPeerCount(3)
 
@@ -104,7 +99,7 @@ describe('leaveLiveSession', () => {
     expect(useConnectionStore.getState()).toMatchObject({
       mode: 'manual',
       role: 'facilitator',
-      sessionId: null,
+      sessionCode: null,
       myName: null,
       participantId: '',
       connectionStatus: 'idle',
@@ -113,7 +108,9 @@ describe('leaveLiveSession', () => {
   })
 
   it('clears participantNames on leave', () => {
-    useConnectionStore.getState().joinLiveSession('K7F9Q2', displayNameOf('Sam'), 'p-1')
+    useConnectionStore
+      .getState()
+      .joinLiveSession(sessionCodeOf('K7F9Q2'), displayNameOf('Sam'), 'p-1')
     useConnectionStore.getState().applyParticipantName('peer-1', displayNameOf('Jordan'))
     useConnectionStore.getState().leaveLiveSession()
     expect(useConnectionStore.getState().participantNames).toEqual({})

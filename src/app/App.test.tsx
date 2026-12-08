@@ -34,7 +34,7 @@ function resetStore() {
   useConnectionStore.setState({
     mode: 'manual',
     role: 'facilitator',
-    sessionId: null,
+    sessionCode: null,
     myName: null,
     connectionStatus: 'idle',
     hasEverConnected: false,

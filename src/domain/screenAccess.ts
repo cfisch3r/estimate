@@ -5,7 +5,6 @@ import type { SessionMode, SessionRole } from './types'
 export type ScreenAccessState = {
   mode: SessionMode
   role: SessionRole
-  sessionId: string | null
   hasEverConnected: boolean
   started: boolean
 }
@@ -30,14 +29,14 @@ export function screenAccessFor(
   state: ScreenAccessState,
   screen: GuardedScreen,
 ): 'allow' | 'workspace' | 'estimate' | 'modeSelect' | 'join' {
-  const { mode, role, sessionId, hasEverConnected, started } = state
-  const joined = role === 'participant' && sessionId !== null
+  const { mode, role, hasEverConnected, started } = state
+  const joined = mode === 'live' && role === 'participant'
 
   switch (screen) {
     case 'workspace':
-      return mode === 'live' && role === 'participant' ? 'estimate' : 'allow'
+      return joined ? 'estimate' : 'allow'
     case 'estimate':
-      if (sessionId === null) return 'modeSelect'
+      if (mode !== 'live') return 'modeSelect'
       return role === 'facilitator' ? 'workspace' : 'allow'
     case 'modeSelect':
     case 'join':

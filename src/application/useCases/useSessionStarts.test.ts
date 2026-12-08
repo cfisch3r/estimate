@@ -41,14 +41,14 @@ describe('useStartCollaborativeSession', () => {
 
     act(() => result.current())
 
-    const { mode, role, sessionId } = useConnectionStore.getState()
+    const { mode, role, sessionCode } = useConnectionStore.getState()
     expect(mode).toBe('live')
     expect(role).toBe('facilitator')
-    expect(sessionId).toMatch(/^[0-9A-Z]{6}$/)
+    expect(sessionCode).toMatch(/^[0-9A-Z]{6}$/)
     expect(useSessionStore.getState().activeItemId).toBe(
       useSessionStore.getState().items[0]?.id,
     )
     expect(openMock).toHaveBeenCalledTimes(1)
-    expect(openMock).toHaveBeenCalledWith(sessionId)
+    expect(openMock).toHaveBeenCalledWith(sessionCode)
   })
 })

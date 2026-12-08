@@ -2,11 +2,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { LiveConnectionStatus } from '../../../domain/types'
 import { LiveSessionStrip } from './LiveSessionStrip'
+import { sessionCodeOf } from '../../../domain/testFixtures'
 
 function renderStrip(connectionStatus: LiveConnectionStatus, hasEverConnected = false) {
   render(
     <LiveSessionStrip
-      sessionId="K7F9Q2"
+      sessionCode={sessionCodeOf('K7F9Q2')}
       connectionStatus={connectionStatus}
       peerCount={0}
       hasEverConnected={hasEverConnected}

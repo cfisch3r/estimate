@@ -16,7 +16,7 @@ export function Workspace() {
   const unit = useSessionStore((s) => s.unit)
   const mode = useConnectionStore((s) => s.mode)
   const role = useConnectionStore((s) => s.role)
-  const sessionId = useConnectionStore((s) => s.sessionId)
+  const sessionCode = useConnectionStore((s) => s.sessionCode)
   const connectionStatus = useConnectionStore((s) => s.connectionStatus)
   const peerCount = useConnectionStore((s) => s.peerCount)
   const hasEverConnected = useConnectionStore((s) => s.hasEverConnected)
@@ -36,9 +36,9 @@ export function Workspace() {
       }}
     >
       <Card elevation="sm" className="workspace-card">
-        {mode === 'live' && sessionId && (
+        {mode === 'live' && sessionCode && (
           <LiveSessionStrip
-            sessionId={sessionId}
+            sessionCode={sessionCode}
             connectionStatus={connectionStatus}
             peerCount={peerCount}
             hasEverConnected={hasEverConnected}

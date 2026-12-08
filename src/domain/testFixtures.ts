@@ -7,6 +7,7 @@ import {
 } from './estimate'
 import type { AggregateResult, Estimate } from './estimate'
 import { createDisplayName, type DisplayName } from './displayName'
+import { parseSessionCode, type SessionCode } from './sessionCode'
 import type { Item, RoundReveal } from './types'
 
 /** Overrides for a fixture typed by `RoundReveal`: other fields freely, and the
@@ -59,4 +60,10 @@ export function displayNameOf(raw: string): DisplayName {
   const name = createDisplayName(raw)
   if (!name.ok) throw new Error(`displayNameOf: invalid name "${raw}"`)
   return name.value
+}
+
+export function sessionCodeOf(raw: string): SessionCode {
+  const code = parseSessionCode(raw)
+  if (!code.ok) throw new Error(`sessionCodeOf: invalid code "${raw}"`)
+  return code.value
 }

@@ -2,6 +2,7 @@ import type { JSHandle, Page } from '@playwright/test'
 import type { DiagnosticsLog } from '../../../src/application/ports/outbound/diagnosticsLog'
 import type { FileDownloadApi } from '../../../src/application/ports/outbound/fileDownload'
 import type { JoinSession } from '../../../src/application/ports/outbound/networkTransport'
+import type { SessionCode } from '../../../src/domain/sessionCode'
 import type { ParticipantIdentityApi } from '../../../src/application/ports/outbound/participantIdentity'
 import type { SessionFileApi } from '../../../src/application/ports/outbound/sessionFiles'
 
@@ -182,7 +183,7 @@ export function remoteHandle<Port>(handle: JSHandle<Port>): Remote<Port> {
 export async function joinInPage<Role extends keyof JoinSession>(
   page: Page,
   role: Role,
-  sessionId: string,
+  sessionCode: SessionCode,
 ): Promise<JSHandle<ReturnType<JoinSession[Role]>>> {
   return page.evaluateHandle(
     ([joinAs, code]) => {
@@ -194,6 +195,6 @@ export async function joinInPage<Role extends keyof JoinSession>(
       }
       return join(code) as ReturnType<JoinSession[Role]>
     },
-    [role, sessionId] as const,
+    [role, sessionCode] as const,
   ) as Promise<JSHandle<ReturnType<JoinSession[Role]>>>
 }

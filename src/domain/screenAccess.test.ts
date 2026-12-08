@@ -6,14 +6,20 @@ describe('screenAccessFor', () => {
   const state = (overrides: Partial<ScreenAccessState> = {}): ScreenAccessState => ({
     mode: 'manual',
     role: 'facilitator',
-    sessionId: null,
     hasEverConnected: false,
     started: false,
     ...overrides,
   })
   const participant = (overrides: Partial<ScreenAccessState> = {}) =>
-    state({ mode: 'live', role: 'participant', sessionId: 'K7F9Q2', ...overrides })
-  const facilitator = state({ mode: 'live', sessionId: 'K7F9Q2', started: true })
+    state({
+      mode: 'live',
+      role: 'participant',
+      ...overrides,
+    })
+  const facilitator = state({
+    mode: 'live',
+    started: true,
+  })
 
   it.each([
     // Workspace: a live participant belongs on their estimate screen.

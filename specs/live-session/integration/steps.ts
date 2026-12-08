@@ -2,6 +2,7 @@ import { expect } from '@playwright/test'
 import type { CandidateKind, DiagnosticEntry } from '../../../src/domain/diagnosis/types'
 import type { DisplayName } from '../../../src/domain/displayName'
 import type { Estimate } from '../../../src/domain/estimate'
+import type { SessionCode } from '../../../src/domain/sessionCode'
 import type { LiveSession } from '../../../src/application/ports/outbound/networkTransport'
 import type { Listeners } from '../../shared/integration/remote'
 import type { SessionSnapshot } from '../../../src/domain/types'
@@ -37,8 +38,11 @@ type TabFixture = (browser: string, tab: string, options?: BrowserOptions) => Pr
 /** A fresh code per scenario and session name: the local relay is shared by
  *  every worker, so two scenarios must never meet in one room. Its value is
  *  incidental, so the feature never names it. */
-function sessionCode(state: ScenarioState, name: string): string {
-  state.sessionCodes[name] ??= Math.random().toString(36).slice(2, 8).toUpperCase()
+function sessionCode(state: ScenarioState, name: string): SessionCode {
+  state.sessionCodes[name] ??= Math.random()
+    .toString(36)
+    .slice(2, 8)
+    .toUpperCase() as SessionCode
   return state.sessionCodes[name]
 }
 

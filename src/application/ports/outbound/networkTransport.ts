@@ -1,3 +1,4 @@
+import type { SessionCode } from '../../../domain/sessionCode'
 import type { Estimate } from '../../../domain/estimate'
 import type {
   ConnectionStatus,
@@ -67,6 +68,6 @@ export interface ParticipantSession extends LiveSession {
 
 /** Opens the peer connection for a session code, shaped for the role. */
 export interface JoinSession {
-  asFacilitator(sessionId: string): FacilitatorSession
-  asParticipant(sessionId: string): ParticipantSession
+  asFacilitator(sessionCode: SessionCode): FacilitatorSession
+  asParticipant(sessionCode: SessionCode): ParticipantSession
 }

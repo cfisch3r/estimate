@@ -4,21 +4,25 @@ import {
 } from '../../../shared/lib/useConnectionPhase'
 import { useConnectionStore, useRoundStore, useSessionStore } from '../../../application'
 import { livePhaseOf } from '../../../domain/item'
+import type { SessionCode } from '../../../domain/sessionCode'
 import type { LiveRound } from '../../../domain/types'
 
-/** "{sessionName} ({sessionId})" once the facilitator's session name has
+/** "{sessionName} ({sessionCode})" once the facilitator's session name has
  *  reached this client (see the sync protocol's `sessionName` field) — falls
  *  back to the join code alone while it hasn't, e.g. an older facilitator, or
  *  the brief window before the first snapshot lands. */
-function formatSessionKicker(sessionName: string, sessionId: string | null): string {
+function formatSessionKicker(
+  sessionName: string,
+  sessionCode: SessionCode | null,
+): string {
   const trimmed = sessionName.trim()
-  return trimmed ? `${trimmed} (${sessionId})` : `Session ${sessionId}`
+  return trimmed ? `${trimmed} (${sessionCode})` : `Session ${sessionCode}`
 }
 
 /** The participant screen's read-model: which panel to show, plus the store
  *  values the panels share. Keeps the store fan-out out of the page component. */
 export function useParticipantRound() {
-  const sessionId = useConnectionStore((s) => s.sessionId)
+  const sessionCode = useConnectionStore((s) => s.sessionCode)
   const sessionName = useSessionStore((s) => s.sessionName)
   const myName = useConnectionStore((s) => s.myName)
   const connectionStatus = useConnectionStore((s) => s.connectionStatus)
@@ -38,7 +42,7 @@ export function useParticipantRound() {
 
   const shared = {
     unit,
-    kicker: formatSessionKicker(sessionName, sessionId),
+    kicker: formatSessionKicker(sessionName, sessionCode),
     connectionStatus,
     connectionPhase,
     participantId,

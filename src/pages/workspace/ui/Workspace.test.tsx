@@ -7,7 +7,7 @@ import { createEstimate, type Estimate } from '../../../domain/estimate'
 import { useSessionStore, useConnectionStore } from '../../../application/testing'
 import { ROUTES } from '../../../shared/lib/routes'
 import type { Item } from '../../../domain/types'
-import { aggregateOf, displayNameOf } from '../../../domain/testFixtures'
+import { aggregateOf, displayNameOf, sessionCodeOf } from '../../../domain/testFixtures'
 
 const { navigateMock } = vi.hoisted(() => ({ navigateMock: vi.fn() }))
 
@@ -61,7 +61,7 @@ function resetStore() {
   useConnectionStore.setState({
     mode: 'manual',
     role: 'facilitator',
-    sessionId: null,
+    sessionCode: null,
     connectionStatus: 'idle',
     peerCount: 0,
     hasEverConnected: false,
@@ -212,7 +212,7 @@ describe('Workspace', () => {
   })
 
   it('shows the live session-code strip in collaborative mode', () => {
-    useConnectionStore.setState({ mode: 'live', sessionId: 'K7F9Q2' })
+    useConnectionStore.setState({ mode: 'live', sessionCode: sessionCodeOf('K7F9Q2') })
     renderWorkspace()
 
     expect(screen.getByText('K7F9Q2')).toBeInTheDocument()
@@ -252,7 +252,7 @@ describe('Workspace', () => {
   it('tells "everyone left" apart from "nobody has joined yet" in the session strip', () => {
     useConnectionStore.setState({
       mode: 'live',
-      sessionId: 'K7F9Q2',
+      sessionCode: sessionCodeOf('K7F9Q2'),
       connectionStatus: 'connecting',
       peerCount: 0,
       hasEverConnected: true,
@@ -269,7 +269,7 @@ describe('Workspace — live facilitator reveal flow', () => {
     useConnectionStore.setState({
       mode: 'live',
       role: 'facilitator',
-      sessionId: 'K7F9Q2',
+      sessionCode: sessionCodeOf('K7F9Q2'),
       connectionStatus: 'connected',
       peerCount: 2,
       participantNames: {
@@ -423,7 +423,7 @@ describe('Workspace — live participant redirect', () => {
     useConnectionStore.setState({
       mode: 'live',
       role: 'participant',
-      sessionId: 'K7F9Q2',
+      sessionCode: sessionCodeOf('K7F9Q2'),
     })
     renderWorkspace()
 
@@ -435,7 +435,7 @@ describe('Workspace — live participant redirect', () => {
     useConnectionStore.setState({
       mode: 'live',
       role: 'facilitator',
-      sessionId: 'K7F9Q2',
+      sessionCode: sessionCodeOf('K7F9Q2'),
     })
     renderWorkspace()
 

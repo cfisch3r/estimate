@@ -41,7 +41,7 @@ describe('public store views', () => {
     expectTypeOf<keyof PublicConnectionStore>().toEqualTypeOf<
       | 'mode'
       | 'role'
-      | 'sessionId'
+      | 'sessionCode'
       | 'myName'
       | 'participantId'
       | 'connectionStatus'

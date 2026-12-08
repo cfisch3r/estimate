@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useReconnect } from './useReconnect'
 import { useConnectionStore } from '../stores'
+import { sessionCodeOf } from '../../domain/testFixtures'
 
 const { reopenMock } = vi.hoisted(() => ({ reopenMock: vi.fn() }))
 
@@ -15,7 +16,7 @@ beforeEach(() => {
 
 describe('useReconnect', () => {
   it('reopens the current session, in the role it was opened in', () => {
-    useConnectionStore.setState({ sessionId: 'K7F9Q2' })
+    useConnectionStore.setState({ sessionCode: sessionCodeOf('K7F9Q2') })
     const { result } = renderHook(() => useReconnect())
 
     expect(result.current.canReconnect).toBe(true)
@@ -26,7 +27,7 @@ describe('useReconnect', () => {
   })
 
   it('does nothing without a session to rejoin', () => {
-    useConnectionStore.setState({ sessionId: null })
+    useConnectionStore.setState({ mode: 'manual', sessionCode: null, myName: null })
     const { result } = renderHook(() => useReconnect())
 
     expect(result.current.canReconnect).toBe(false)
