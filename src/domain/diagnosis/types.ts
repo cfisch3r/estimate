@@ -1,6 +1,6 @@
 import type { LiveConnectionStatus, SessionRole } from '../types'
 
-// What the connection diagnosis records (issue #229). Plain data, so an entry
+// What the connection diagnosis records. Plain data, so an entry
 // survives `localStorage` and `page.evaluate` unchanged. No entry ever holds an
 // address, a name, an estimate value, an item title or a note.
 

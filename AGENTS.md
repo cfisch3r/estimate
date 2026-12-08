@@ -113,6 +113,7 @@ gate a change and the project-specific ones.
 |---|---|---|---|---|
 | `pnpm build` | Type-check (`tsc -b`) and production build | CI | ✓ | |
 | `pnpm lint` | oxlint, including the `jsx-a11y` plugin | CI, Stop hook | ✓ | ADR-008 |
+| `pnpm comments:no-issue-refs` | Fails on an issue number (`#123`) in a code comment | CI, Stop hook | ✓ | |
 | `pnpm format:check` | Prettier check | CI | ✓ | |
 | `pnpm arch` | Steiger (FSD inside the UI) and dependency-cruiser (layer rules) | CI, Stop hook | ✓ | ADR-004, ADR-009 |
 | `pnpm specs:no-pending` | Fails while any spec still carries `@fail` | CI (not the Stop hook) | ✓ | ADR-010 |

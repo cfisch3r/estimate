@@ -126,8 +126,9 @@ if [ "$docs_only" = true ]; then
   start_check "lint (oxlint)" lint pnpm lint
   start_check "dead code (knip)" deadcode pnpm deadcode
 else
-  slugs="lint typecheck arch arch-specs deadcode test"
+  slugs="lint issue-refs typecheck arch arch-specs deadcode test"
   start_check "lint (oxlint)" lint pnpm lint
+  start_check "issue numbers in comments" issue-refs pnpm comments:no-issue-refs
   start_check "typecheck (tsc -b)" typecheck pnpm typecheck
   start_check "architecture boundaries (steiger, dependency-cruiser)" arch pnpm arch
   start_check "specs/ decoupling (dependency-cruiser, ADR-010)" arch-specs pnpm arch:specs

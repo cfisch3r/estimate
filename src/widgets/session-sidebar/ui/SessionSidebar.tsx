@@ -14,9 +14,8 @@ interface SessionSidebarProps {
   /** Whether the active item's row is highlighted. SessionSummary turns this
    *  off — no single item is "current" on the summary page. */
   highlightActive?: boolean
-  /** The Workspace redesign's fixed-height, independently-scrolling item list —
-   *  scoped to Workspace only (the handoff didn't cover SessionSummary), so
-   *  SessionSummary opts out and keeps its original unbounded-height list. */
+  /** A fixed-height, independently scrolling item list. SessionSummary opts out
+   *  and keeps an unbounded-height list. */
   scrollableList?: boolean
 }
 

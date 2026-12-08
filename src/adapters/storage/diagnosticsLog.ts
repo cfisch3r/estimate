@@ -31,12 +31,13 @@ function isEntryList(value: unknown): value is DiagnosticEntry[] {
   return Array.isArray(value)
 }
 
-/** The diagnostics log in browser storage (issue #229). Recording must never get
+/** The diagnostics log in browser storage. Recording must never get
  *  in the way of the live session: every storage access is caught, and after
  *  the first failure the log stops recording and reports itself unavailable.
- *  A tab keeps at most 500 entries under its own key and a read keeps the
- *  newest 500 across tabs; a new tab removes the keys of tabs none of whose
- *  entries a read would keep, so old tabs don't fill the storage. */
+ *  A tab keeps at most `DIAGNOSTICS_CAP` entries under its own key and a read
+ *  keeps the newest `DIAGNOSTICS_CAP` across tabs; a new tab removes the keys of
+ *  tabs none of whose entries a read would keep, so old tabs don't fill the
+ *  storage. */
 export function createDiagnosticsLog(
   options: DiagnosticsLogOptions = {},
 ): DiagnosticsLog {

@@ -195,7 +195,7 @@ describe('revealRound / retryRound / finalizeLiveItem (facilitator)', () => {
     const finalized = aggregateOf(1, 2, 3)
     seed({ revealed: true, finalResult: finalized })
 
-    // retryRound also backs the confirm-guarded "Reopen item" control (#36) for an
+    // retryRound also backs the confirm-guarded "Reopen item" control for an
     // already-finalized item, so the stale range must not survive the reopen.
     useRoundStore.getState().retryRound('i1')
 

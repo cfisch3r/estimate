@@ -39,7 +39,7 @@ const FILL_SVG_HEIGHT = MIRROR_TOP + 90 - UPPER_CURVE_TOP
 
 const SNAP_TRANSITION_MS = 220
 
-/** Half of `.phase-picker-callout`'s `min-width` (130px) — the callout is
+/** Half of `.phase-picker-callout`'s `min-width` in the CSS — the callout is
  *  horizontally centered on the tick via `translateX(-50%)`, so left of this
  *  it would overflow the card's edge at the first/last phase. */
 const CALLOUT_HALF_WIDTH = 65

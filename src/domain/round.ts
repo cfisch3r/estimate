@@ -58,8 +58,8 @@ export function acceptRemoteEstimate(
 ): Estimate[] | null {
   if (
     !active ||
-    // An empty itemId is a pre-#8 peer's bare estimate — record it against
-    // the active round (legacy behaviour) rather than dropping it.
+    // An empty itemId is an older peer's bare estimate: record it against
+    // the active round rather than dropping it.
     (itemId && itemId !== active.id) ||
     active.revealed ||
     isFinalized(active) ||

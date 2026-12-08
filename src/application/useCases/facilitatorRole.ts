@@ -7,7 +7,6 @@ import { useRoundStore } from '../stores/round'
 import { useSessionStore } from '../stores/session'
 import type { LiveLink, RoleOpening } from './liveLink'
 
-/** The facilitator's side of a live session. */
 export interface FacilitatorRole {
   /** Open `code` as the facilitator, leaving whatever was open. */
   open(code: string): void

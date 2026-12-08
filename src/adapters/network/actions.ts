@@ -8,8 +8,8 @@ import type { RosterEntry, SessionSnapshot, SnapshotItem } from '../../domain/ty
  *  from being recorded against whatever item became active next. */
 interface EstimateMessage {
   itemId: string
-  /** The round this submission was made for. A missing value (older build, or a
-   *  bare pre-#8 estimate) bypasses the facilitator's round check rather than
+  /** The round this submission was made for. A missing value (an older peer's
+   *  message) bypasses the facilitator's round check rather than
    *  being treated as a mismatch — see `unwrapEstimateMessage`. */
   round?: number
   estimate: Estimate
@@ -108,9 +108,8 @@ function createSubscribable<T extends unknown[]>() {
   }
 }
 
-/** Every submission is validated through parseWireEstimate() before being kept —
- *  this is the "M5 must call createEstimate() on every incoming peer message"
- *  boundary check from the architecture doc, applied to snapshot payloads too. */
+/** Every submission is validated through parseWireEstimate() before being kept,
+ *  so snapshot payloads pass the same boundary check as a single peer message. */
 function sanitizeSubmissions(submissions: unknown): Estimate[] {
   if (!Array.isArray(submissions)) return []
   const sanitized: Estimate[] = []
@@ -192,10 +191,9 @@ function hasEstimateEnvelope(
   return typeof message.itemId === 'string' && message.itemId.length > 0
 }
 
-/** An older build (issue #7, already on `main`) sends the bare `Estimate` with no
- *  `{ itemId }` envelope. Same mid-deploy tolerance the `syncState` handler gives
- *  `unit` / `revealed`: unwrap it and surface an empty `itemId`, which the store
- *  treats as "the current round" — the pre-#8 behaviour. A missing/non-number
+/** An older peer sends the bare `Estimate` with no `{ itemId }` envelope. Same mid-deploy tolerance the `syncState` handler gives
+ *  `unit` / `revealed`: unwrap it and surface an empty `itemId`, which the domain
+ *  records against the current round. A missing/non-number
  *  `round` surfaces as `undefined`, which the facilitator's round check treats
  *  as "no round to compare" rather than a mismatch. */
 function unwrapEstimateMessage(data: unknown): {

@@ -20,7 +20,7 @@ function TestButton({
 }
 
 describe('useConfirmArm', () => {
-  it('confirms on a second click on the control itself (#74)', () => {
+  it('confirms on a second click on the control itself', () => {
     const onConfirm = vi.fn()
     render(<TestButton onConfirm={onConfirm} />)
     const button = screen.getByRole('button')
@@ -33,12 +33,10 @@ describe('useConfirmArm', () => {
     expect(onConfirm).toHaveBeenCalledOnce()
   })
 
-  it('does not disarm on the arming click bubbling to document (#74)', () => {
-    // Regression test for #74: the arming click's own event can still be
-    // bubbling toward `document` when the outside-click listener attaches,
-    // so a listener that disarms on ANY document click — without checking
-    // the click's target — immediately undoes the arm it just set. Simulate
-    // that same-event-reaches-document case directly, independent of timing.
+  it('does not disarm on the arming click bubbling to document', () => {
+    // The arming click's own event can still be bubbling toward `document` when
+    // the outside-click listener attaches. Simulate that case directly,
+    // independent of timing.
     const onConfirm = vi.fn()
     render(<TestButton onConfirm={onConfirm} />)
     const button = screen.getByRole('button')

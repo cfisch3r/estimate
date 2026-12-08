@@ -43,7 +43,7 @@ async function selectedPair(
 }
 
 /** An `RTCPeerConnection` that records what happens to it, for Trystero's
- *  `rtcPolyfill` option (issue #229). It records only once it has a remote
+ *  `rtcPolyfill` option. It records only once it has a remote
  *  description, because Trystero keeps spare offer connections that may never
  *  be used; it numbers those attempts in the order they begin, across every
  *  connection built from the returned class. Every recording is wrapped, so a

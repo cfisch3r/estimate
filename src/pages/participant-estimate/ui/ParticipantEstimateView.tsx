@@ -104,9 +104,6 @@ export function ParticipantEstimateView() {
         <VisuallyHidden>{announcement}</VisuallyHidden>
       </LiveRegion>
 
-      {/* A dropped link usually rebuilds itself within seconds, so the first
-       *  stage stays quiet and offers no action — there is nothing useful to do
-       *  yet. Only once that window passes is this a problem worth raising. */}
       <ConnectionNotices
         connectionPhase={connectionPhase}
         onReconnect={reconnect}

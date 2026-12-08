@@ -23,8 +23,8 @@ export async function newIsolatedPage(
  *  color-contrast is disabled: Nocturne's `.text-muted` token measures
  *  4.49:1 against the app background, just under AA's 4.5:1, and it's used
  *  throughout the app — but `nocturne.css` is a verbatim design-system port
- *  this codebase doesn't patch locally (see AGENTS.md). Tracked in #123;
- *  remove this exclusion once the token itself is fixed upstream. */
+ *  this codebase doesn't patch locally (see AGENTS.md and ADR-008).
+ *  Remove this exclusion once the token itself is fixed upstream. */
 export async function expectNoA11yViolations(page: Page): Promise<void> {
   const { violations } = await new AxeBuilder({ page })
     .disableRules(['color-contrast'])
