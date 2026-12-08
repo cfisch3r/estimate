@@ -26,6 +26,9 @@ export function ParticipantEstimateView() {
 
   let panel
   switch (round.view) {
+    case 'noSession':
+      panel = null
+      break
     case 'lobby':
       panel = (
         <LobbyPanel

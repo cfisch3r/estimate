@@ -5,7 +5,7 @@ import type { LiveConnectionStatus } from '../../../domain/types'
 
 interface LobbyPanelProps {
   kicker: string
-  myName: DisplayName | null
+  myName: DisplayName
   connectionStatus: LiveConnectionStatus
   connectionPhase: ConnectionPhase
 }
@@ -33,11 +33,7 @@ export function LobbyPanel({
     <Card elevation="sm">
       <CardKicker>{kicker}</CardKicker>
       <CardTitle as="h1">
-        {connectionStatus === 'connected'
-          ? myName
-            ? `You're in, ${myName}`
-            : "You're in"
-          : 'Connecting…'}
+        {connectionStatus === 'connected' ? `You're in, ${myName}` : 'Connecting…'}
       </CardTitle>
       <CardBody>
         {connectionStatus === 'connected'

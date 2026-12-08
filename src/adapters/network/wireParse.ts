@@ -9,6 +9,8 @@ import {
   type RawEstimateInput,
   type Result,
 } from '../../domain/estimate'
+import { createDisplayName } from '../../domain/displayName'
+import type { ParticipantAnnounce } from '../../domain/types'
 
 /** The wire layer's anti-corruption boundary for estimates: every estimate that
  *  crosses the network — an incoming peer message or a snapshot's frozen
@@ -62,4 +64,16 @@ function readFinalResult(input: unknown): ReturnType<typeof createAggregateResul
     max: max as number,
     ci90: ci90 as number,
   })
+}
+
+/** A peer's announce, or null when its participant id is blank or its name is
+ *  not a display name. A blank id is refused as `createEstimate()` refuses it,
+ *  so an announce can only key an entry a real submission could also key. */
+export function parseWireAnnounce(input: unknown): ParticipantAnnounce | null {
+  if (typeof input !== 'object' || input === null) return null
+  const { participantId, name } = input as Record<string, unknown>
+  if (typeof participantId !== 'string' || participantId.trim().length === 0) return null
+  if (typeof name !== 'string') return null
+  const displayName = createDisplayName(name)
+  return displayName.ok ? { participantId, name: displayName.value } : null
 }

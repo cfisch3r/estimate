@@ -2,20 +2,16 @@
 // that serves both roles, a way to seed the three stores, and the wiring under
 // test. A `.testKit.ts` file may be imported by test files only
 // (dependency-cruiser `test-kit-only-in-tests`).
-import type { DisplayName } from '../../domain/displayName'
 import { vi } from 'vitest'
 import type { EstimationUnit } from '../../domain/estimate'
-import type {
-  Item,
-  LiveConnectionStatus,
-  LiveRound,
-  SessionMode,
-  SessionRole,
-} from '../../domain/types'
+import type { Item, LiveRound } from '../../domain/types'
 import type { DiagnosticEvent } from '../../domain/diagnosis/types'
 import type { DiagnosticsLog } from '../ports/outbound/diagnosticsLog'
 import type { ConnectionState, JoinSession } from '../ports/outbound/networkTransport'
-import { useConnectionStore } from '../stores/connection'
+import {
+  useConnectionStore,
+  type ConnectionState as ConnectionFieldsState,
+} from '../stores/connection'
 import { useRoundStore } from '../stores/round'
 import { useSessionStore } from '../stores/session'
 import type { FacilitatorRole } from './facilitatorRole'
@@ -29,17 +25,7 @@ type SessionPatch = Partial<{
   items: Item[]
   activeItemId: string | null
 }>
-type ConnectionPatch = Partial<{
-  mode: SessionMode
-  role: SessionRole
-  sessionId: string | null
-  myName: DisplayName | null
-  participantId: string
-  connectionStatus: LiveConnectionStatus
-  hasEverConnected: boolean
-  peerCount: number
-  participantNames: Record<string, DisplayName>
-}>
+type ConnectionPatch = Partial<ConnectionFieldsState>
 type RoundPatch = Partial<{ liveRound: LiveRound | null }>
 
 const SESSION_KEYS: (keyof SessionPatch)[] = [

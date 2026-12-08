@@ -1,8 +1,4 @@
-import {
-  createDisplayName,
-  FACILITATOR_DISPLAY_NAME,
-  type DisplayName,
-} from './displayName'
+import { FACILITATOR_DISPLAY_NAME, type DisplayName } from './displayName'
 import { FACILITATOR_PARTICIPANT_ID } from './participantId'
 import type {
   ConnectionStatus,
@@ -11,6 +7,11 @@ import type {
   SessionMode,
   SessionRole,
 } from './types'
+
+/** Outside Live mode a client has no session and no name; in it, both. */
+export type SessionMembership =
+  | { mode: 'manual'; sessionId: null; myName: null }
+  | { mode: 'live'; sessionId: string; myName: DisplayName }
 
 /** For a participant, the link can report `'connected'` the instant it
  *  reaches ANY peer — including another participant, never the facilitator.
@@ -32,11 +33,8 @@ export function deriveConnectionStatus(
 
 /** The connection state a live-session start or join sets. Everything else about the
  *  connection (peer count, status transitions) is written as the link evolves. */
-export interface ConnectionEntry {
-  mode: SessionMode
+export type ConnectionEntry = Extract<SessionMembership, { mode: 'live' }> & {
   role: SessionRole
-  sessionId: string
-  myName: DisplayName
   participantNames: Record<string, DisplayName>
   connectionStatus: LiveConnectionStatus
   hasEverConnected: boolean
@@ -62,28 +60,26 @@ export function facilitatorStart(sessionCode: string): ConnectionEntry {
   }
 }
 
-/** Whether a join with this code and name can proceed. */
-export function canJoin(sessionCode: string, name: string): boolean {
-  return normalizeSessionCode(sessionCode).length > 0 && createDisplayName(name).ok
+export function hasSessionCode(sessionCode: string): boolean {
+  return normalizeSessionCode(sessionCode).length > 0
 }
 
 /** The connection state of a participant joining `sessionCode` as `name`, or
- *  `null` when the join can't proceed (see `canJoin`). */
+ *  `null` when there is no code. */
 export function participantJoin(
   sessionCode: string,
-  name: string,
+  name: DisplayName,
   participantId: string,
 ): (ConnectionEntry & { participantId: string }) | null {
   const code = normalizeSessionCode(sessionCode)
-  const displayName = createDisplayName(name)
-  if (code.length === 0 || !displayName.ok) return null
+  if (code.length === 0) return null
   return {
     mode: 'live',
     role: 'participant',
     sessionId: code,
-    myName: displayName.value,
+    myName: name,
     participantId,
-    participantNames: { [participantId]: displayName.value },
+    participantNames: { [participantId]: name },
     connectionStatus: 'connecting',
     hasEverConnected: false,
     peerCount: 0,
@@ -114,15 +110,12 @@ export function shouldBroadcastSnapshot(
 }
 
 /** Which `participantId -> display name` a client announces to its peers, or
- *  `null` when it has nothing to announce (not live, no name yet, or no id yet).
+ *  `null` when it has nothing to announce (not live, or no id yet).
  *  The facilitator announces under the reserved facilitator id. */
-export function participantAnnounceFor(connection: {
-  mode: SessionMode
-  role: SessionRole
-  myName: DisplayName | null
-  participantId: string
-}): ParticipantAnnounce | null {
-  if (connection.mode !== 'live' || connection.myName === null) return null
+export function participantAnnounceFor(
+  connection: SessionMembership & { role: SessionRole; participantId: string },
+): ParticipantAnnounce | null {
+  if (connection.mode !== 'live') return null
   const participantId =
     connection.role === 'facilitator'
       ? FACILITATOR_PARTICIPANT_ID

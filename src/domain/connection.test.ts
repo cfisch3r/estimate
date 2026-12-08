@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
-  canJoin,
   deriveConnectionStatus,
   facilitatorStart,
+  hasSessionCode,
   participantAnnounceFor,
   shouldBroadcastSnapshot,
   participantJoin,
@@ -44,8 +44,8 @@ describe('facilitatorStart', () => {
 })
 
 describe('participantJoin', () => {
-  it('normalises the code, trims the name and seeds the own name against the id', () => {
-    expect(participantJoin(' k7f9q2 ', '  Sam  ', 'p-1')).toEqual({
+  it('normalises the code and seeds the own name against the id', () => {
+    expect(participantJoin(' k7f9q2 ', displayNameOf('Sam'), 'p-1')).toEqual({
       mode: 'live',
       role: 'participant',
       sessionId: 'K7F9Q2',
@@ -58,17 +58,15 @@ describe('participantJoin', () => {
     })
   })
 
-  it('joins nothing without a code or a name', () => {
-    expect(participantJoin('  ', 'Sam', 'p-1')).toBeNull()
-    expect(participantJoin('K7F9Q2', '  ', 'p-1')).toBeNull()
+  it('joins nothing without a code', () => {
+    expect(participantJoin('  ', displayNameOf('Sam'), 'p-1')).toBeNull()
   })
 })
 
-describe('canJoin', () => {
-  it('needs both a code and a name', () => {
-    expect(canJoin('K7F9Q2', 'Sam')).toBe(true)
-    expect(canJoin('  ', 'Sam')).toBe(false)
-    expect(canJoin('K7F9Q2', '  ')).toBe(false)
+describe('hasSessionCode', () => {
+  it('needs a code that is not blank', () => {
+    expect(hasSessionCode(' k7f9q2 ')).toBe(true)
+    expect(hasSessionCode('  ')).toBe(false)
   })
 })
 
@@ -90,6 +88,7 @@ describe('shouldBroadcastSnapshot', () => {
 describe('participantAnnounceFor', () => {
   const participant = {
     mode: 'live',
+    sessionId: 'K7F9Q2',
     role: 'participant',
     myName: displayNameOf('Sam'),
     participantId: 'p-1',
@@ -108,9 +107,16 @@ describe('participantAnnounceFor', () => {
     ).toEqual({ participantId: 'facilitator', name: 'Sam' })
   })
 
-  it('announces nothing outside a live session, without a name, or without an id', () => {
-    expect(participantAnnounceFor({ ...participant, mode: 'manual' })).toBeNull()
-    expect(participantAnnounceFor({ ...participant, myName: null })).toBeNull()
+  it('announces nothing outside a live session or without an id', () => {
+    expect(
+      participantAnnounceFor({
+        mode: 'manual',
+        sessionId: null,
+        myName: null,
+        role: 'participant',
+        participantId: 'p-1',
+      }),
+    ).toBeNull()
     expect(participantAnnounceFor({ ...participant, participantId: '' })).toBeNull()
   })
 })

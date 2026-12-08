@@ -1,8 +1,12 @@
-import { createDisplayName } from '../../domain/displayName'
 import type { Estimate, Result } from '../../domain/estimate'
 import type { ParticipantAnnounce } from '../../domain/types'
 import { roundReveal } from '../../domain/round'
-import { parseWireEstimate, parseWireFinalResult, parseWireUnit } from './wireParse'
+import {
+  parseWireAnnounce,
+  parseWireEstimate,
+  parseWireFinalResult,
+  parseWireUnit,
+} from './wireParse'
 import type { RosterEntry, SessionSnapshot, SnapshotItem } from '../../domain/types'
 
 /** A participant's estimate plus the item it belongs to. The item id keeps a
@@ -151,20 +155,6 @@ function isValidSnapshotItem(value: unknown): value is SnapshotItem {
   )
 }
 
-function isValidAnnounce(
-  data: unknown,
-): data is Omit<ParticipantAnnounce, 'name'> & { name: string } {
-  if (typeof data !== 'object' || data === null) return false
-  const announce = data as Record<string, unknown>
-  return (
-    typeof announce.participantId === 'string' &&
-    // Match createEstimate()'s participantId check, so an announce can only ever
-    // key an entry that a real submission could also key.
-    announce.participantId.trim().length > 0 &&
-    typeof announce.name === 'string'
-  )
-}
-
 function isValidSnapshotShape(data: unknown): data is SessionSnapshot {
   if (typeof data !== 'object' || data === null) return false
   const snapshot = data as Record<string, unknown>
@@ -257,19 +247,12 @@ export function createTypedActions(room: ActionRoom): TypedActions {
   })
 
   announceAction.onMessage((data, { peerId }) => {
-    if (!isValidAnnounce(data)) {
+    const announce = parseWireAnnounce(data)
+    if (!announce) {
       console.warn('Dropping malformed incoming announce payload')
       return
     }
-    const name = createDisplayName(data.name)
-    if (!name.ok) {
-      console.warn('Dropping malformed incoming announce payload')
-      return
-    }
-    announceSubscribable.notify(
-      { participantId: data.participantId, name: name.value },
-      peerId,
-    )
+    announceSubscribable.notify(announce, peerId)
   })
 
   return {

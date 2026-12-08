@@ -4,15 +4,12 @@ import {
   participantJoin,
   withConnectionStatus,
 } from '../../domain/connection'
+import type { SessionMembership } from '../../domain/connection'
 import type { DisplayName } from '../../domain/displayName'
-import type { LiveConnectionStatus, SessionMode, SessionRole } from '../../domain/types'
+import type { LiveConnectionStatus, SessionRole } from '../../domain/types'
 
-export interface ConnectionStore {
-  mode: SessionMode
+interface ConnectionFields {
   role: SessionRole
-  sessionId: string | null
-  /** Null until a live session is started or joined. */
-  myName: DisplayName | null
   /** Stable per-browser id for this participant (persisted in `localStorage`, reused
    *  across joins/reconnects), used as the submission key. */
   participantId: string
@@ -26,7 +23,11 @@ export interface ConnectionStore {
    *  `participantId` submissions carry. Seeded with this client's own entry on
    *  join; filled from peers' `announce` messages. */
   participantNames: Record<string, DisplayName>
+}
 
+export type ConnectionState = SessionMembership & ConnectionFields
+
+interface ConnectionActions {
   setConnectionStatus: (status: LiveConnectionStatus) => void
   setPeerCount: (count: number) => void
   /** Record a peer's (or own) `participantId -> display name` mapping. */
@@ -40,25 +41,13 @@ export interface ConnectionStore {
    *  a no-op call, and opens the link with the code the store holds. */
   joinLiveSession: (
     sessionCode: string,
-    name: string,
+    name: DisplayName,
     participantId: string,
   ) => string | null
   leaveLiveSession: () => void
 }
 
-/** The connection fields that are state rather than actions. */
-export type ConnectionState = Pick<
-  ConnectionStore,
-  | 'mode'
-  | 'role'
-  | 'sessionId'
-  | 'myName'
-  | 'participantId'
-  | 'connectionStatus'
-  | 'hasEverConnected'
-  | 'peerCount'
-  | 'participantNames'
->
+export type ConnectionStore = ConnectionState & ConnectionActions
 
 const CONNECTION_DEFAULTS = {
   mode: 'manual',

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { CircleNotchIcon } from '@phosphor-icons/react/dist/csr/CircleNotch'
 import {
   Button,
@@ -10,29 +9,13 @@ import {
   Input,
   LiveRegion,
 } from '../../../shared/ui'
-import { canJoin } from '../../../domain/connection'
 import { MAX_DISPLAY_NAME_LENGTH } from '../../../domain/displayName'
 import { DiagnosisLink } from '../../../features/open-diagnosis'
-import {
-  useJoinFlow,
-  useLeaveLiveSession,
-  useRunningSessionGuard,
-} from '../../../features/session-lifecycle'
+import { useJoinForm } from '../model/useJoinForm'
 
 export function JoinSession() {
-  useRunningSessionGuard('join')
-  const { join, connecting, failed } = useJoinFlow()
-  const leave = useLeaveLiveSession()
-
-  const [code, setCode] = useState('')
-  const [name, setName] = useState('')
-
-  const canSubmit = canJoin(code, name)
-
-  function handleJoin() {
-    if (!canSubmit) return
-    join(code, name)
-  }
+  const { code, setCode, name, setName, canSubmit, submit, connecting, failed, leave } =
+    useJoinForm()
 
   return (
     <div
@@ -114,7 +97,7 @@ export function JoinSession() {
       <Button
         variant="primary"
         block
-        onClick={handleJoin}
+        onClick={submit}
         disabled={!canSubmit || (connecting && !failed)}
       >
         {failed ? 'Retry' : 'Join'}

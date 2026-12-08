@@ -8,6 +8,7 @@ import {
   withConnectionStatus,
 } from '../../../src/domain/connection'
 import type { ConnectionEntry } from '../../../src/domain/connection'
+import { createDisplayName } from '../../../src/domain/displayName'
 import { deliveryStateFor } from '../../../src/domain/delivery'
 import { aggregateEstimates } from '../../../src/domain/estimate'
 import type { ActionResult, Estimate, EstimationUnit } from '../../../src/domain/estimate'
@@ -1009,7 +1010,10 @@ Then('the facilitator is connecting', (world: QuickPickleWorld) => {
 When(
   'a participant joins with the code {string} and the name {string}',
   (world: QuickPickleWorld, code: string, name: string) => {
-    data(world).entry = participantJoin(code, name, 'participant-id')
+    const displayName = createDisplayName(name)
+    data(world).entry = displayName.ok
+      ? participantJoin(code, displayName.value, 'participant-id')
+      : null
   },
 )
 

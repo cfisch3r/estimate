@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { computeCI90 } from '../../domain/estimate'
-import { parseWireEstimate, parseWireFinalResult, parseWireUnit } from './wireParse'
+import {
+  parseWireAnnounce,
+  parseWireEstimate,
+  parseWireFinalResult,
+  parseWireUnit,
+} from './wireParse'
 
 describe('parseWireEstimate', () => {
   it('accepts a well-formed estimate', () => {
@@ -84,5 +89,25 @@ describe('parseWireFinalResult', () => {
       expect.stringContaining('minimum is above the maximum'),
     )
     warn.mockRestore()
+  })
+})
+
+describe('parseWireAnnounce', () => {
+  it('turns a peer name into a display name', () => {
+    expect(parseWireAnnounce({ participantId: 'p-2', name: '  Jordan  ' })).toEqual({
+      participantId: 'p-2',
+      name: 'Jordan',
+    })
+  })
+
+  it.each([
+    ['a non-object', null],
+    ['a missing name', { participantId: 'p-1' }],
+    ['a non-string name', { participantId: 'p-1', name: 42 }],
+    ['a blank name', { participantId: 'p-1', name: '   ' }],
+    ['a missing participant id', { name: 'Sam' }],
+    ['a blank participant id', { participantId: '   ', name: 'Sam' }],
+  ])('refuses %s', (_case, input) => {
+    expect(parseWireAnnounce(input)).toBeNull()
   })
 })
