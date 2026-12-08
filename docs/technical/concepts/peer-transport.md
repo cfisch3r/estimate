@@ -190,9 +190,13 @@ input and the domain, so the UI only ever sees validated estimates.
 
 | Action | Rejected unless | Repaired when missing or malformed |
 |---|---|---|
-| `submitEstimate` | It has a non-empty item id, a numeric round, and an estimate that passes the estimate's own validation. A failure rejects the request; our own clients never send one, so it means a bug | Nothing: builds from before 2026-09-15, which sent no item id or no round, are no longer accepted |
+| `submitEstimate` | It has a non-empty item id, a whole-number round and a valid estimate | — |
 | `syncState` | `currentItem` and `finalizedItemIds` have the right shape | `unit` → `days`, `revealed` → `false`, `round` → `0`, `finalResult` → `null` (a rule-breaking one is logged), `sessionName` → `''`, `submissions` → `[]` unless `revealed`. A malformed roster entry or submission is dropped on its own, not the whole snapshot |
 | `announce` | It has a non-empty participant id and a name that's non-empty after trimming | The name is trimmed and cut to 80 characters |
+
+**A rejected estimate**<br>
+The sender gets a `rejected` failure. A current client never sends such a message, so it
+means a bug, or a build from before 2026-09-15, when the item id and round became required.
 
 **Right sender**<br>
 Each role's session takes only its role's messages. A participant's session tracks the

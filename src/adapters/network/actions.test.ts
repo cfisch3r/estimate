@@ -128,6 +128,14 @@ describe('createTypedActions', () => {
       },
     ],
     [
+      'a round that is not a whole number',
+      {
+        itemId: 'item-1',
+        round: Number.NaN,
+        estimate: { participantId: 'b', best: 1, likely: 2, worst: 3 },
+      },
+    ],
+    [
       'an envelope with an empty item id',
       {
         itemId: '',

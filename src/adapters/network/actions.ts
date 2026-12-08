@@ -1,4 +1,4 @@
-import type { Estimate } from '../../domain/estimate'
+import type { Estimate, Result } from '../../domain/estimate'
 import type { ParticipantAnnounce } from '../../domain/types'
 import { roundReveal } from '../../domain/round'
 import { parseWireEstimate, parseWireFinalResult, parseWireUnit } from './wireParse'
@@ -178,23 +178,26 @@ function isValidSnapshotShape(data: unknown): data is SessionSnapshot {
   )
 }
 
-/** The inbound estimate message, checked before it reaches the domain; the
- *  estimate itself is re-validated through `parseWireEstimate`. */
-function parseEstimateMessage(
-  data: unknown,
-): { ok: true; value: Omit<IncomingEstimate, 'peerId'> } | { ok: false; error: string } {
+function parseEstimateMessage(data: unknown): Result<Omit<IncomingEstimate, 'peerId'>> {
   if (typeof data !== 'object' || data === null)
     return { ok: false, error: 'not an object' }
   const message = data as Record<string, unknown>
   if (typeof message.itemId !== 'string' || message.itemId.length === 0) {
     return { ok: false, error: 'missing item id' }
   }
-  if (typeof message.round !== 'number') return { ok: false, error: 'missing round' }
+  const { round } = message
+  if (typeof round !== 'number' || !Number.isInteger(round) || round < 0) {
+    return { ok: false, error: 'no whole-number round' }
+  }
   const estimate = parseWireEstimate(message.estimate)
   if (!estimate.ok) return { ok: false, error: estimate.error }
   return {
     ok: true,
-    value: { itemId: message.itemId, round: message.round, estimate: estimate.value },
+    value: {
+      itemId: message.itemId,
+      round,
+      estimate: estimate.value,
+    },
   }
 }
 
@@ -295,11 +298,7 @@ export function createTypedActions(room: ActionRoom): TypedActions {
       submitEstimateAction.onRequest((data, { peerId }) => {
         const result = parseEstimateMessage(data)
         if (!result.ok) {
-          // Thrown from onRequest, this becomes the sender's rejection (a generic/
-          // "rejected" kind) rather than a silently dropped message — our own
-          // outbound requests are always well-formed same-version traffic, so this
-          // only ever fires on a real bug, and surfacing it beats a submission that
-          // vanishes with no failure the sender can see.
+          // Thrown, it rejects back to the sender instead of vanishing unseen.
           throw new Error(`Malformed incoming estimate: ${result.error}`)
         }
         take({ ...result.value, peerId })
