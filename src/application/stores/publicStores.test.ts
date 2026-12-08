@@ -12,7 +12,7 @@ import {
 } from './publicStores'
 
 describe('public store views', () => {
-  it('are the same stores the use cases and the network bridge write to', () => {
+  it('are the same stores the use cases and the role components write to', () => {
     expect(useConnectionStore).toBe(internalConnection)
     expect(useRoundStore).toBe(internalRound)
     expect(useSessionStore).toBe(internalSession)

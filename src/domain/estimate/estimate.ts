@@ -20,15 +20,7 @@ export type ActionResult = { ok: true } | { ok: false; error: string }
 
 declare const EstimateBrand: unique symbol
 
-/** Only producible via createEstimate() — the single point where the best <= likely
- *  <= worst invariant is enforced, regardless of which adapter is constructing one
- *  (a form, an incoming Trystero peer message, a CSV import). This is the "port"
- *  every adapter must pass through before the rest of /calc — the domain core — ever
- *  sees an Estimate, so aggregateEstimates() and the guards can trust their input
- *  completely rather than re-checking it.
- *
- *  The brand is compile-time only: it adds no runtime property, so an Estimate
- *  stays plain, JSON-transparent data for network transport and IndexedDB storage. */
+/** Only producible via createEstimate(): best > 0 and best <= likely <= worst. */
 export type Estimate = RawEstimateInput & { readonly [EstimateBrand]: true }
 
 export type EstimateField = 'best' | 'likely' | 'worst'

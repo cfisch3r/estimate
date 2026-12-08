@@ -9,7 +9,7 @@ import { useSessionStore as sessionStore, type SessionStore } from './session'
  *  call the trivial field setters of the session store below. It cannot write
  *  state any other way: the views have no `setState`, and every action that
  *  carries a rule (`useItemActions`, `useRevealActions`, `useJoinLiveSession`, ...)
- *  or that the network bridge owns is absent from the types, so calling one is a
+ *  or that the role components own is absent from the types, so calling one is a
  *  compile error. The lint rule that limits the UI to the application barrel
  *  stops it importing the full stores instead. This keeps the
  *  facilitator-authoritative model (ADR-003) the only path by which remote state

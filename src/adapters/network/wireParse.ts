@@ -11,10 +11,9 @@ import {
 } from '../../domain/estimate'
 
 /** The wire layer's anti-corruption boundary for estimates: every estimate that
- *  crosses the network — an incoming peer message, a snapshot's frozen
- *  submissions, or the participant's own values rebuilt for a resend — becomes an
- *  `Estimate` only through `createEstimate()`, never by trusting the payload's
- *  shape.
+ *  crosses the network — an incoming peer message or a snapshot's frozen
+ *  submissions — becomes an `Estimate` only through `createEstimate()`, never by
+ *  trusting the payload's shape.
  *
  *  `createEstimate()` assumes a well-shaped `RawEstimateInput` (its form callers
  *  always build one) and throws on null/missing fields rather than returning a

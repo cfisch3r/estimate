@@ -5,7 +5,7 @@ import type {
   SessionSnapshot,
 } from '../../../domain/types'
 
-// The peer transport the live-session controller talks to. The application layer
+// The peer transport the live link and the role components talk to. The application layer
 // owns this interface; `adapters/network` implements it (ADR-009). No React here,
 // so adapters may import it.
 
