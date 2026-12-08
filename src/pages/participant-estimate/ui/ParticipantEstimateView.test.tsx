@@ -121,10 +121,6 @@ describe('ParticipantEstimateView', () => {
     }
   })
 
-  // Regression: `connect()` builds a fresh connection tracker, so a reconnect
-  // resets connectionStatus to 'connecting'. Keying the alarm off status alone
-  // made the banner vanish the moment Reconnect was pressed, leaving a failed
-  // rejoin looking like a healthy session that silently swallows estimates.
   it('keeps warning when a manual reconnect fails to find anyone', () => {
     vi.useFakeTimers()
     try {

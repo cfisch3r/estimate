@@ -13,7 +13,7 @@ export interface FacilitatorRow {
  *  submitted values (membership comes from `roundMemberIds`; labels from the
  *  shared `participantLabels` rule, so a peer reads the same here as on a
  *  participant's revealed list). Distinct from the values-free wire roster
- *  built by the session entity. */
+ *  built by `buildRoster`. */
 export function buildFacilitatorRows(
   item: Item,
   participantNames: Record<string, string>,

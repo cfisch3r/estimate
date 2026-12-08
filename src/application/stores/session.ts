@@ -123,9 +123,8 @@ export const useSessionStore = create<SessionStore>((set) => ({
 
 /** Merge a round outcome into item `id`. Module-level (not a store action) and
  *  consumed only by `round.ts`, so round mechanics stay out of this store's
- *  interface — see ADR-005, Option D. Scoped to round-owned fields, so it can't
- *  bypass `setItemTitle`/`setItemNotes`/`setItemDescription`'s validation of the
- *  content fields they own. */
+ *  interface — see ADR-005, Option D. Round-owned fields only, so it can't
+ *  bypass `setItemTitle`'s non-empty-title rule. */
 export function patchItem(
   id: string,
   patch: Partial<Pick<Item, 'finalResult' | 'revealed' | 'round' | 'submissions'>>,
