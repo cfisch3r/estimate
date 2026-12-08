@@ -50,12 +50,13 @@ flowchart TD
 | **Reveal** | **Outlier flag** | Each participant's estimate is compared with the others' estimates (not with the group range), and one that stands apart is flagged | Prompts discussion before finalizing; Live mode only | [bias-guards](../../../specs/estimation-method/domain/bias-guards.feature) |
 | **Finalize** | **Finalize** | The four values (min, expected, CI90, max) are locked for the item | | [final-result](../../../specs/estimation-method/domain/final-result.feature) |
 
-**When the 90% value passes Worst**<br>
+**When the confidence interval reaches Worst**<br>
 McConnell's formula takes (Worst − Best) / 3 as the standard deviation and adds 1.28 of it,
 the 90th-percentile z-score, to Likely. It assumes Likely sits nearer Best than Worst, the
-usual skew for software work. When Likely sits close to Worst, the 90% value can land past
-Worst: the formula signalling that Likely is too high for the spread to hold a 90% point.
-The range bar then hides the 90% marker and shows a note instead.
+usual skew for software work. When Likely sits close to Worst, the 90% Confidence Interval
+can reach or pass Worst: the formula signalling that Likely is too high for the spread to
+hold a 90% point. No 90% Confidence Interval is shown then; a note suggests lowering Likely
+or giving Worst more room.
 
 ## Information model
 

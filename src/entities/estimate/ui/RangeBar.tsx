@@ -59,8 +59,9 @@ function clampLikelyLabelPct(pct: number, worstPct: number): number {
   return result
 }
 
-/** Shown instead of the 90% marker when the 90% value passes Worst Case; why:
- *  estimation-method.md, "When the 90% value passes Worst". */
+/** Shown instead of the 90% marker when the 90% Confidence Interval reaches or
+ *  passes Worst Case; why: estimation-method.md, "When the confidence interval
+ *  reaches Worst". */
 function Ci90ExceedsWorstWarning() {
   return (
     <GuardNote>

@@ -83,7 +83,7 @@ export const UNCERTAINTY_LEVELS = [
 export type UncertaintyLevel = (typeof UNCERTAINTY_LEVELS)[number]
 
 /** Cone-of-uncertainty guidance table (PRD §5); both multipliers are anchored
- *  to Best Case (estimation-method.md). Derive the ratio as highMult/lowMult
+ *  to Best Case (estimation-method.md, "Cone-of-uncertainty guidance levels"). Derive the ratio as highMult/lowMult
  *  rather than storing it, so a rounded display value can't drift from the exact
  *  division. */
 export const UNCERTAINTY_GUIDANCE: Record<

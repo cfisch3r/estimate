@@ -52,12 +52,18 @@ stateDiagram-v2
         AlreadyEstimated --> Submitting : facilitator reopens item
     }
 
-    ParticipantEstimateView --> ModeSelection : no joined session (e.g. after a reload)
+    ParticipantEstimateView --> ModeSelection : no live session<br/>(e.g. after a reload)
     ParticipantEstimateView --> Workspace : the facilitator's own session
 
     Workspace --> SessionSummary : open summary, or move on from the last item
     SessionSummary --> [*]
 ```
+
+**Screens that redirect**<br>
+Workspace, Participant Estimate View, Mode selection and Join Session each check on opening
+whether the participant or facilitator belongs there, by one shared access rule. The diagram draws only the Participant
+Estimate View's redirects; the others catch the browser's Back button around a running
+session.
 
 ## Screens
 
@@ -66,5 +72,5 @@ stateDiagram-v2
 | **Mode selection** | ✓ | ✓ | Entry screen; no new session is set up here, but a saved one can be loaded. States shown in the diagram above: **Loaded** previews the session (name, item and finalized counts, unit) and hides Join and Load; **Rejected** says why the file can't be loaded. | — | "Start single-user mode" (Manual mode) · "Start collaborative estimation" (Live mode, generates a session code) · Join via code · Load a saved session · Discard a loaded one |
 | **Workspace** | ✓ | ✓ *(facilitator view)* | **Left:** editable session name, estimation unit, item list. **Right:** the active item's **estimation widget**, or an "add an item" prompt when nothing is selected. | A session-code strip above; the facilitator sees **participant submission status** and a **reveal control** instead of direct inputs; reveal shows the `AggregateResult` plus each participant's values. | Add / remove / reorder items (any time) · Rename item inline · Reveal round · Finalize item · Retry round · Reopen item · Save session |
 | **Join Session** | – | ✓ | **Name field**, connecting indicator while the peer connection establishes; a failed connection is reported and offers a retry. | — | Enter name · Join via code · Retry |
-| **Participant Estimate View** | – | ✓ | **Read-only item detail**; three number inputs (**Best/Likely/Worst**); its states are in the diagram above. Once revealed it mirrors the facilitator's `AggregateResult` (no finalize/retry controls). **Already estimated** shows the saved `AggregateResult` and no inputs. A reload loses the joined session, so the view sends the visitor back to Mode selection. | — | Submit |
+| **Participant Estimate View** | – | ✓ | **Read-only item detail**; three number inputs (**Best/Likely/Worst**); its states are in the diagram above. Once revealed it mirrors the facilitator's `AggregateResult` (no finalize/retry controls). **Already estimated** shows the saved `AggregateResult` and no inputs. | — | Submit |
 | **Session Summary / Report** | ✓ | ✓ | Every finalized item with its **min, expected and max** — same layout regardless of mode. | — | Save session |

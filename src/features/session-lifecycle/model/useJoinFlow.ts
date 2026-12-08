@@ -22,7 +22,8 @@ export function useJoinFlow() {
   const [attempt, setAttempt] = useState(0)
 
   const connecting = connectionStatus === 'connecting'
-  // When a join counts as failed: peer-transport.md, "What the participant is told".
+  // When a join counts as failed: peer-transport.md, "Connection state
+  // machine" and "What the participant is told".
   //
   // `attempt` forces the grace timer to restart on Retry: a rejoin tears down
   // and reconnects while connectionStatus stays 'connecting' throughout, so

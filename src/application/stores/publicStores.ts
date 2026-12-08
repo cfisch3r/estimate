@@ -7,7 +7,8 @@ import { useSessionStore as sessionStore, type SessionStore } from './session'
  *  `getState` / `subscribe` and the session store's trivial field setters. The
  *  views have no `setState`, and every rule-bearing action, or one the live link
  *  and the role components own, is absent from the types, so calling one is a
- *  compile error (`ui-reads-views`, ADR-005).
+ *  compile error (`ui-reads-views`, ADR-009). That keeps the facilitator's
+ *  snapshots the only way remote state changes the local one (ADR-003).
  *
  *  Use cases, the live link and the role components import the full stores from
  *  `./stores`; tests that seed state use `application/testing`. */
