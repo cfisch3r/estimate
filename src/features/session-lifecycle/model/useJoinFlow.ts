@@ -18,8 +18,8 @@ export function useJoinFlow() {
   // button led away and the entry-screen guard led back — is still this
   // client's own attempt, so it navigates onward once it connects.
   const [submitted, setSubmitted] = useState(() => {
-    const { role, sessionId } = useConnectionStore.getState()
-    return role === 'participant' && sessionId !== null
+    const { role, sessionCode } = useConnectionStore.getState()
+    return role === 'participant' && sessionCode !== null
   })
   const [attempt, setAttempt] = useState(0)
 

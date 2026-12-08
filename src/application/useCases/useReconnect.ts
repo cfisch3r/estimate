@@ -5,13 +5,13 @@ import { useLiveSession } from './useLiveSession'
  *  join failed, in the role it was opened in. `canReconnect` is false when
  *  there is no session to rejoin. */
 export function useReconnect(): { reconnect: () => void; canReconnect: boolean } {
-  const sessionId = useConnectionStore((s) => s.sessionId)
+  const sessionCode = useConnectionStore((s) => s.sessionCode)
   const { link } = useLiveSession()
 
   return {
     reconnect: () => {
-      if (sessionId) link.reopen(sessionId)
+      if (sessionCode) link.reopen(sessionCode)
     },
-    canReconnect: Boolean(sessionId),
+    canReconnect: Boolean(sessionCode),
   }
 }

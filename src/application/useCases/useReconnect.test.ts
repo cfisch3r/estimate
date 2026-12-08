@@ -16,7 +16,7 @@ beforeEach(() => {
 
 describe('useReconnect', () => {
   it('reopens the current session, in the role it was opened in', () => {
-    useConnectionStore.setState({ sessionId: sessionCodeOf('K7F9Q2') })
+    useConnectionStore.setState({ sessionCode: sessionCodeOf('K7F9Q2') })
     const { result } = renderHook(() => useReconnect())
 
     expect(result.current.canReconnect).toBe(true)
@@ -27,7 +27,7 @@ describe('useReconnect', () => {
   })
 
   it('does nothing without a session to rejoin', () => {
-    useConnectionStore.setState({ sessionId: null })
+    useConnectionStore.setState({ mode: 'manual', sessionCode: null, myName: null })
     const { result } = renderHook(() => useReconnect())
 
     expect(result.current.canReconnect).toBe(false)

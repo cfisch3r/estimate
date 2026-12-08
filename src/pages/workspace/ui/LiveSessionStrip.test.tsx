@@ -7,7 +7,7 @@ import { sessionCodeOf } from '../../../domain/testFixtures'
 function renderStrip(connectionStatus: LiveConnectionStatus, hasEverConnected = false) {
   render(
     <LiveSessionStrip
-      sessionId={sessionCodeOf('K7F9Q2')}
+      sessionCode={sessionCodeOf('K7F9Q2')}
       connectionStatus={connectionStatus}
       peerCount={0}
       hasEverConnected={hasEverConnected}

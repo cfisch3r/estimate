@@ -11,8 +11,8 @@ import type {
 
 /** Outside Live mode a client has no session and no name; in it, both. */
 export type SessionMembership =
-  | { mode: 'manual'; sessionId: null; myName: null }
-  | { mode: 'live'; sessionId: SessionCode; myName: DisplayName }
+  | { mode: 'manual'; sessionCode: null; myName: null }
+  | { mode: 'live'; sessionCode: SessionCode; myName: DisplayName }
 
 /** For a participant, the link can report `'connected'` the instant it
  *  reaches ANY peer — including another participant, never the facilitator.
@@ -47,7 +47,7 @@ export function facilitatorStart(sessionCode: SessionCode): ConnectionEntry {
   return {
     mode: 'live',
     role: 'facilitator',
-    sessionId: sessionCode,
+    sessionCode: sessionCode,
     myName: FACILITATOR_DISPLAY_NAME,
     participantNames: { [FACILITATOR_PARTICIPANT_ID]: FACILITATOR_DISPLAY_NAME },
     connectionStatus: 'connecting',
@@ -56,7 +56,6 @@ export function facilitatorStart(sessionCode: SessionCode): ConnectionEntry {
   }
 }
 
-/** The connection state of a participant joining `sessionCode` as `name`. */
 export function participantJoin(
   sessionCode: SessionCode,
   name: DisplayName,
@@ -65,7 +64,7 @@ export function participantJoin(
   return {
     mode: 'live',
     role: 'participant',
-    sessionId: sessionCode,
+    sessionCode: sessionCode,
     myName: name,
     participantId,
     participantNames: { [participantId]: name },
@@ -88,8 +87,6 @@ export function withConnectionStatus(
   }
 }
 
-/** The facilitator broadcasts the session snapshot only while it is hosting a
- *  live session. */
 export function shouldBroadcastSnapshot(mode: SessionMode, role: SessionRole): boolean {
   return mode === 'live' && role === 'facilitator'
 }

@@ -7,6 +7,7 @@ import type { DiagnosticsLog } from '../../../src/application/ports/outbound/dia
 import type { DiagnosticEntry } from '../../../src/domain/diagnosis/types'
 import type { Result } from '../../../src/domain/estimate'
 import type { SavedSession } from '../../../src/domain/savedSession'
+import type { SessionCode } from '../../../src/domain/sessionCode'
 import type { SessionSnapshot } from '../../../src/domain/types'
 import type { FileDownloadApi } from '../../../src/application/ports/outbound/fileDownload'
 import type {
@@ -63,8 +64,8 @@ export type JoinedSession =
 /** The network adapter, driven through its port: each join opens a session in
  *  the page, shaped for the role, and returns drivers for it. */
 export type NetworkDriver = {
-  asFacilitator(sessionId: string): Promise<Joined<FacilitatorSession>>
-  asParticipant(sessionId: string): Promise<Joined<ParticipantSession>>
+  asFacilitator(sessionCode: SessionCode): Promise<Joined<FacilitatorSession>>
+  asParticipant(sessionCode: SessionCode): Promise<Joined<ParticipantSession>>
 }
 
 /** One tab of one browser: tabs of the same browser share a context (and so
@@ -104,7 +105,7 @@ export type ScenarioState = {
   /** The file the last download step saved. */
   savedFile?: SavedFile
   /** Session codes by the name a scenario gives them ("the same", "one", …). */
-  sessionCodes: Record<string, string>
+  sessionCodes: Record<string, SessionCode>
   /** The open session of each tab, keyed `<browser>/<tab>`. */
   sessions: Record<string, JoinedSession>
   /** The WebRTC attempt the last "records a WebRTC attempt" step found. */
@@ -248,12 +249,12 @@ async function moveClockForward(page: Page, ms: number): Promise<void> {
 
 function networkDriver(page: Page): NetworkDriver {
   return {
-    async asFacilitator(sessionId) {
-      const handle = await joinInPage(page, 'asFacilitator', sessionId)
+    async asFacilitator(sessionCode) {
+      const handle = await joinInPage(page, 'asFacilitator', sessionCode)
       return { session: remoteHandle(handle), listeners: listenersOf(handle) }
     },
-    async asParticipant(sessionId) {
-      const handle = await joinInPage(page, 'asParticipant', sessionId)
+    async asParticipant(sessionCode) {
+      const handle = await joinInPage(page, 'asParticipant', sessionCode)
       return { session: remoteHandle(handle), listeners: listenersOf(handle) }
     },
   }

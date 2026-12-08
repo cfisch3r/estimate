@@ -45,7 +45,7 @@ describe('the facilitator role', () => {
     setSessionState({
       mode: 'live',
       role: 'facilitator',
-      sessionId: sessionCodeOf('K7F9Q2'),
+      sessionCode: sessionCodeOf('K7F9Q2'),
       items: [
         {
           id: 'i1',
@@ -74,7 +74,7 @@ describe('the facilitator role', () => {
     setSessionState({
       mode: 'live',
       role: 'facilitator',
-      sessionId: sessionCodeOf('K7F9Q2'),
+      sessionCode: sessionCodeOf('K7F9Q2'),
       items: [
         {
           id: 'i1',
@@ -110,7 +110,7 @@ describe('the facilitator role', () => {
     setSessionState({
       mode: 'live',
       role: 'facilitator',
-      sessionId: sessionCodeOf('K7F9Q2'),
+      sessionCode: sessionCodeOf('K7F9Q2'),
       items: [
         {
           id: 'i1',

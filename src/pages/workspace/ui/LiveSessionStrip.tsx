@@ -5,7 +5,7 @@ import type { SessionCode } from '../../../domain/sessionCode'
 import type { LiveConnectionStatus } from '../../../domain/types'
 
 interface LiveSessionStripProps {
-  sessionId: SessionCode
+  sessionCode: SessionCode
   connectionStatus: LiveConnectionStatus
   peerCount: number
   hasEverConnected: boolean
@@ -13,7 +13,7 @@ interface LiveSessionStripProps {
 }
 
 export function LiveSessionStrip({
-  sessionId,
+  sessionCode,
   connectionStatus,
   peerCount,
   hasEverConnected,
@@ -40,13 +40,15 @@ export function LiveSessionStrip({
   return (
     <div className="workspace-strip">
       <span className="text-muted">Session code</span>
-      <strong style={{ fontSize: '1.1rem', letterSpacing: '0.08em' }}>{sessionId}</strong>
+      <strong style={{ fontSize: '1.1rem', letterSpacing: '0.08em' }}>
+        {sessionCode}
+      </strong>
       <Button
         icon
         variant="ghost"
         aria-label="Copy session code"
         onClick={() => {
-          navigator.clipboard?.writeText(sessionId).catch(() => {})
+          navigator.clipboard?.writeText(sessionCode).catch(() => {})
         }}
       >
         <CopyIcon size={16} />

@@ -7,9 +7,9 @@ import { useConnectionStore, useSessionStore } from '../stores'
  *  connection and session stores' current state). Read once, at the moment a
  *  guard runs, not subscribed. */
 export function currentScreenAccess(screen: GuardedScreen) {
-  const { mode, role, sessionId, hasEverConnected } = useConnectionStore.getState()
+  const { mode, role, hasEverConnected } = useConnectionStore.getState()
   const { started } = useSessionStore.getState()
-  return screenAccessFor({ mode, role, sessionId, hasEverConnected, started }, screen)
+  return screenAccessFor({ mode, role, hasEverConnected, started }, screen)
 }
 
 /** Mark the session started if it isn't yet: for a Workspace reached without

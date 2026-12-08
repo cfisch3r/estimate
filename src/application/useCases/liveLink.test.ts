@@ -133,7 +133,7 @@ describe('opening and reopening', () => {
     setSessionState({
       mode: 'live',
       role: 'participant',
-      sessionId: sessionCodeOf('K7F9Q2'),
+      sessionCode: sessionCodeOf('K7F9Q2'),
     })
     participant.open(sessionCodeOf('K7F9Q2'))
     fakeSession.leave.mockClear()
@@ -149,7 +149,7 @@ describe('opening and reopening', () => {
     setSessionState({
       mode: 'live',
       role: 'participant',
-      sessionId: sessionCodeOf('K7F9Q2'),
+      sessionCode: sessionCodeOf('K7F9Q2'),
     })
     participant.open(sessionCodeOf('K7F9Q2'))
     joinSessionMock.asParticipant.mockClear()
@@ -169,7 +169,7 @@ describe('opening and reopening', () => {
     setSessionState({
       mode: 'live',
       role: 'facilitator',
-      sessionId: sessionCodeOf('K7F9Q2'),
+      sessionCode: sessionCodeOf('K7F9Q2'),
     })
     facilitator.open(sessionCodeOf('K7F9Q2'))
     link.leave()
@@ -184,7 +184,7 @@ describe('opening and reopening', () => {
     setSessionState({
       mode: 'live',
       role: 'participant',
-      sessionId: sessionCodeOf('K7F9Q2'),
+      sessionCode: sessionCodeOf('K7F9Q2'),
     })
     participant.open(sessionCodeOf('K7F9Q2'))
     setSessionState({ role: 'facilitator' })
@@ -205,7 +205,7 @@ describe('the connection diagnosis', () => {
     setSessionState({
       mode: 'live',
       role: 'participant',
-      sessionId: sessionCodeOf('K7F9Q2'),
+      sessionCode: sessionCodeOf('K7F9Q2'),
     })
 
     participant.open(sessionCodeOf('K7F9Q2'))
@@ -220,7 +220,7 @@ describe('the connection diagnosis', () => {
     setSessionState({
       mode: 'live',
       role: 'participant',
-      sessionId: sessionCodeOf('K7F9Q2'),
+      sessionCode: sessionCodeOf('K7F9Q2'),
     })
     participant.open(sessionCodeOf('K7F9Q2'))
 
@@ -235,7 +235,7 @@ describe('the connection diagnosis', () => {
     setSessionState({
       mode: 'live',
       role: 'facilitator',
-      sessionId: sessionCodeOf('K7F9Q2'),
+      sessionCode: sessionCodeOf('K7F9Q2'),
     })
     facilitator.open(sessionCodeOf('K7F9Q2'))
 
@@ -250,7 +250,7 @@ describe('the connection diagnosis', () => {
     setSessionState({
       mode: 'live',
       role: 'facilitator',
-      sessionId: sessionCodeOf('K7F9Q2'),
+      sessionCode: sessionCodeOf('K7F9Q2'),
     })
     facilitator.open(sessionCodeOf('K7F9Q2'))
 

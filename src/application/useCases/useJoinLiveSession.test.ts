@@ -23,7 +23,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 function resetStore() {
-  useConnectionStore.setState({ mode: 'manual', sessionId: null })
+  useConnectionStore.setState({ mode: 'manual', sessionCode: null })
   useRoundStore.setState({
     liveRound: {
       item: { id: 'stale-item', title: 'Stale', description: '' },
@@ -49,7 +49,7 @@ describe('useJoinLiveSession', () => {
 
     result.current(sessionCodeOf('K7F9Q2'), displayNameOf('Sam'))
 
-    expect(useConnectionStore.getState().sessionId).toBe('K7F9Q2')
+    expect(useConnectionStore.getState().sessionCode).toBe('K7F9Q2')
     expect(useRoundStore.getState().liveRound).toBeNull()
     expect(openMock).toHaveBeenCalledTimes(1)
     expect(openMock).toHaveBeenCalledWith('K7F9Q2')

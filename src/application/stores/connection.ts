@@ -49,7 +49,7 @@ export type ConnectionStore = ConnectionState & ConnectionActions
 const CONNECTION_DEFAULTS = {
   mode: 'manual',
   role: 'facilitator',
-  sessionId: null,
+  sessionCode: null,
   myName: null,
   participantId: '',
   connectionStatus: 'idle',

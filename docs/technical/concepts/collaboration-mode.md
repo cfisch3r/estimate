@@ -559,13 +559,13 @@ useSessionStore:            # application/stores/session.ts, only what Live mode
 useConnectionStore:         # application/stores/connection.ts
   mode: manual | live                    # set on mode selection
   role: facilitator | participant        # Join makes it participant
-  sessionId: string | null               # the 6-character code, also the Trystero room id
-  myName: string                         # required, never anonymous
+  sessionCode: SessionCode | null        # the 6-character code, also the Trystero room id; null exactly in Manual mode
+  myName: DisplayName | null             # required to join, never anonymous; null exactly in Manual mode
   participantId: string                  # stable per browser; the submission key, so a reconnect isn't counted twice
   connectionStatus: idle | connecting | connected | disconnected
   hasEverConnected: boolean              # latches on the first connected; tells a mid-session drop from a join still under way
   peerCount: number                      # connected peers, for the facilitator's strip
-  participantNames: Record<participantId, string>  # from announces; "Teammate N" until one arrives; reset on leave
+  participantNames: Record<participantId, DisplayName>  # from announces; "Teammate N" until one arrives; reset on leave
 useRoundStore:              # application/stores/round.ts
   liveRound: LiveRound | null            # participant only, taken from the facilitator's snapshots
   LiveRound:

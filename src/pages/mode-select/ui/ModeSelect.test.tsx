@@ -69,7 +69,7 @@ function resetStore() {
   useConnectionStore.setState({
     mode: 'manual',
     role: 'facilitator',
-    sessionId: null,
+    sessionCode: null,
     connectionStatus: 'idle',
     hasEverConnected: false,
     peerCount: 0,
@@ -97,7 +97,7 @@ describe('ModeSelect', () => {
     useConnectionStore.setState({
       mode: 'live',
       role: 'participant',
-      sessionId: sessionCodeOf('K7F9Q2'),
+      sessionCode: sessionCodeOf('K7F9Q2'),
       hasEverConnected: true,
     })
     renderModeSelect()
@@ -161,7 +161,7 @@ describe('ModeSelect', () => {
 
     const state = useConnectionStore.getState()
     expect(state.mode).toBe('live')
-    expect(state.sessionId).toBe('LIVECODE')
+    expect(state.sessionCode).toBe('LIVECODE')
     expect(connectMock).toHaveBeenCalledWith('LIVECODE')
     expect(navigateMock).toHaveBeenCalledTimes(1)
     expect(navigateMock).toHaveBeenCalledWith('/workspace')

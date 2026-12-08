@@ -32,7 +32,7 @@ export async function expectNoA11yViolations(page: Page): Promise<void> {
   expect(violations, JSON.stringify(violations, null, 2)).toEqual([])
 }
 
-/** `generateSessionCode()`'s alphabet (`application/useCases/sessionCode.ts`):
+/** `buildSessionCode()`'s alphabet (`domain/sessionCode.ts`):
  *  Crockford base32 minus the ambiguous 0/O/1/I/L/U. */
 const SESSION_CODE = /^[2-9A-HJKMNP-TV-Z]{6}$/
 

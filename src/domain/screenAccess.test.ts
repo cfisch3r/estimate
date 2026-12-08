@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { screenAccessFor } from './screenAccess'
 import type { ScreenAccessState } from './screenAccess'
-import { sessionCodeOf } from './testFixtures'
 
 describe('screenAccessFor', () => {
   const state = (overrides: Partial<ScreenAccessState> = {}): ScreenAccessState => ({
     mode: 'manual',
     role: 'facilitator',
-    sessionId: null,
     hasEverConnected: false,
     started: false,
     ...overrides,
@@ -16,12 +14,10 @@ describe('screenAccessFor', () => {
     state({
       mode: 'live',
       role: 'participant',
-      sessionId: sessionCodeOf('K7F9Q2'),
       ...overrides,
     })
   const facilitator = state({
     mode: 'live',
-    sessionId: sessionCodeOf('K7F9Q2'),
     started: true,
   })
 

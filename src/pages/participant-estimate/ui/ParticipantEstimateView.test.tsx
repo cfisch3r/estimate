@@ -73,7 +73,7 @@ beforeEach(() => {
   useConnectionStore.setState({
     mode: 'live',
     role: 'participant',
-    sessionId: sessionCodeOf('K7F9Q2'),
+    sessionCode: sessionCodeOf('K7F9Q2'),
     myName: displayNameOf('Sam'),
     participantId: 'me-123',
     connectionStatus: 'connected',
@@ -158,7 +158,7 @@ describe('ParticipantEstimateView', () => {
     expect(navigateMock).toHaveBeenCalledWith('/')
     expect(useConnectionStore.getState()).toMatchObject({
       mode: 'manual',
-      sessionId: null,
+      sessionCode: null,
     })
   })
 
@@ -787,7 +787,7 @@ describe('ParticipantEstimateView', () => {
 
 describe('ParticipantEstimateView — no-session redirect', () => {
   it('redirects to mode-select when there is no joined session', () => {
-    useConnectionStore.setState({ sessionId: null })
+    useConnectionStore.setState({ mode: 'manual', sessionCode: null, myName: null })
     renderView()
 
     expect(navigateMock).toHaveBeenCalledTimes(1)

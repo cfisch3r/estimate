@@ -18,15 +18,15 @@ import { ROUTES } from '../../../shared/lib/routes'
 export function useWorkspaceLiveRedirect() {
   const mode = useConnectionStore((s) => s.mode)
   const role = useConnectionStore((s) => s.role)
-  const sessionId = useConnectionStore((s) => s.sessionId)
+  const sessionCode = useConnectionStore((s) => s.sessionCode)
   const navigate = useNavigate()
   const markStarted = useMarkSessionStarted()
 
   useLayoutEffect(() => {
     const access = currentScreenAccess('workspace')
     if (access !== 'allow') navigate(ROUTES[access], { replace: true })
-    // mode/role/sessionId re-run the check when the connection changes.
-  }, [mode, role, sessionId, navigate])
+    // mode/role/sessionCode re-run the check when the connection changes.
+  }, [mode, role, sessionCode, navigate])
 
   useLayoutEffect(() => {
     // A Workspace reached without a start action (a reload, Forward, a typed

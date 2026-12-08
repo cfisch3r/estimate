@@ -84,7 +84,7 @@ describe('useStartCollaborative', () => {
 
     act(() => result.current.value())
 
-    const code = useConnectionStore.getState().sessionId
+    const code = useConnectionStore.getState().sessionCode
     expect(useConnectionStore.getState()).toMatchObject({
       mode: 'live',
       role: 'facilitator',
@@ -102,7 +102,7 @@ function seedLiveParticipant() {
   useConnectionStore.setState({
     mode: 'live',
     role: 'participant',
-    sessionId: sessionCodeOf('K7F9Q2'),
+    sessionCode: sessionCodeOf('K7F9Q2'),
     myName: displayNameOf('Sam'),
     participantId: 'p-1',
     connectionStatus: 'connecting',

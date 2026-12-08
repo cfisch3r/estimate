@@ -32,7 +32,7 @@ describe('facilitatorStart', () => {
     expect(facilitatorStart(sessionCodeOf('K7F9Q2'))).toEqual({
       mode: 'live',
       role: 'facilitator',
-      sessionId: sessionCodeOf('K7F9Q2'),
+      sessionCode: sessionCodeOf('K7F9Q2'),
       myName: 'Facilitator',
       participantNames: { facilitator: 'Facilitator' },
       connectionStatus: 'connecting',
@@ -48,7 +48,7 @@ describe('participantJoin', () => {
       {
         mode: 'live',
         role: 'participant',
-        sessionId: sessionCodeOf('K7F9Q2'),
+        sessionCode: sessionCodeOf('K7F9Q2'),
         myName: 'Sam',
         participantId: 'p-1',
         participantNames: { 'p-1': 'Sam' },
@@ -76,7 +76,7 @@ describe('shouldBroadcastSnapshot', () => {
 describe('participantAnnounceFor', () => {
   const participant = {
     mode: 'live',
-    sessionId: sessionCodeOf('K7F9Q2'),
+    sessionCode: sessionCodeOf('K7F9Q2'),
     role: 'participant',
     myName: displayNameOf('Sam'),
     participantId: 'p-1',
@@ -99,7 +99,7 @@ describe('participantAnnounceFor', () => {
     expect(
       participantAnnounceFor({
         mode: 'manual',
-        sessionId: null,
+        sessionCode: null,
         myName: null,
         role: 'participant',
         participantId: 'p-1',

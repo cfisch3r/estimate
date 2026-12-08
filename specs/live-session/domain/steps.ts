@@ -1002,7 +1002,7 @@ When(
 )
 
 Then("the session's code is {string}", (world: QuickPickleWorld, code: string) => {
-  expect(required(data(world), 'entry').sessionId).toBe(code)
+  expect(required(data(world), 'entry').sessionCode).toBe(code)
 })
 
 Then('the facilitator is named {string}', (world: QuickPickleWorld, name: string) => {
@@ -1029,7 +1029,7 @@ Then(
   'they join the session {string} as {string}',
   (world: QuickPickleWorld, code: string, name: string) => {
     const entry = required(data(world), 'entry')
-    expect(entry.sessionId).toBe(code)
+    expect(entry.sessionCode).toBe(code)
     expect(entry.myName).toBe(name)
   },
 )

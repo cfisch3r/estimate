@@ -14,7 +14,7 @@ function resetStore() {
   useConnectionStore.setState({
     mode: 'manual',
     role: 'facilitator',
-    sessionId: null,
+    sessionCode: null,
     myName: null,
     participantId: '',
     connectionStatus: 'idle',
@@ -34,7 +34,7 @@ describe('startCollaborative', () => {
     expect(state).toMatchObject({
       mode: 'live',
       role: 'facilitator',
-      sessionId: sessionCodeOf('K7F9Q2'),
+      sessionCode: sessionCodeOf('K7F9Q2'),
       connectionStatus: 'connecting',
     })
   })
@@ -64,7 +64,7 @@ describe('joinLiveSession', () => {
     expect(useConnectionStore.getState()).toMatchObject({
       mode: 'live',
       role: 'participant',
-      sessionId: sessionCodeOf('K7F9Q2'),
+      sessionCode: sessionCodeOf('K7F9Q2'),
       myName: 'Sam Rivera',
       connectionStatus: 'connecting',
     })
@@ -99,7 +99,7 @@ describe('leaveLiveSession', () => {
     expect(useConnectionStore.getState()).toMatchObject({
       mode: 'manual',
       role: 'facilitator',
-      sessionId: null,
+      sessionCode: null,
       myName: null,
       participantId: '',
       connectionStatus: 'idle',

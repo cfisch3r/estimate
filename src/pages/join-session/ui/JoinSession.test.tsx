@@ -49,7 +49,7 @@ function resetStore() {
   useConnectionStore.setState({
     mode: 'manual',
     role: 'facilitator',
-    sessionId: null,
+    sessionCode: null,
     myName: null,
     connectionStatus: 'idle',
     hasEverConnected: false,
@@ -96,7 +96,7 @@ describe('JoinSession', () => {
     expect(useConnectionStore.getState()).toMatchObject({
       mode: 'live',
       role: 'participant',
-      sessionId: sessionCodeOf('K7F9Q2'),
+      sessionCode: sessionCodeOf('K7F9Q2'),
       myName: 'Sam Rivera',
       connectionStatus: 'connecting',
     })
@@ -226,7 +226,7 @@ describe('JoinSession', () => {
     useConnectionStore.setState({
       mode: 'live',
       role: 'participant',
-      sessionId: sessionCodeOf('K7F9Q2'),
+      sessionCode: sessionCodeOf('K7F9Q2'),
       connectionStatus: 'connecting',
       hasEverConnected: false,
     })
