@@ -14,9 +14,9 @@ export const MAX_DISPLAY_NAME_LENGTH = 80
 export const FACILITATOR_DISPLAY_NAME = 'Facilitator' as DisplayName
 
 /** Trims `raw` and cuts it to the maximum length; refuses a name that is empty
- *  after trimming. */
+ *  after trimming. Cuts whole code points, so an emoji is never split in half. */
 export function createDisplayName(raw: string): Result<DisplayName, 'empty'> {
-  const name = raw.trim().slice(0, MAX_DISPLAY_NAME_LENGTH)
+  const name = Array.from(raw.trim()).slice(0, MAX_DISPLAY_NAME_LENGTH).join('')
   if (name.length === 0) return { ok: false, error: 'empty' }
   return { ok: true, value: name as DisplayName }
 }

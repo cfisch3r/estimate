@@ -17,4 +17,9 @@ describe('createDisplayName', () => {
       value: 'a'.repeat(MAX_DISPLAY_NAME_LENGTH),
     })
   })
+
+  it('cuts whole characters, never half an emoji', () => {
+    const atLimit = `${'a'.repeat(MAX_DISPLAY_NAME_LENGTH - 1)}🦊`
+    expect(createDisplayName(`${atLimit}🦊`)).toEqual({ ok: true, value: atLimit })
+  })
 })
