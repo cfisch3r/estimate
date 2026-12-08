@@ -2,6 +2,7 @@
 // that serves both roles, a way to seed the three stores, and the wiring under
 // test. A `.testKit.ts` file may be imported by test files only
 // (dependency-cruiser `test-kit-only-in-tests`).
+import type { DisplayName } from '../../domain/displayName'
 import { vi } from 'vitest'
 import type { EstimationUnit } from '../../domain/estimate'
 import type {
@@ -32,12 +33,12 @@ type ConnectionPatch = Partial<{
   mode: SessionMode
   role: SessionRole
   sessionId: string | null
-  myName: string
+  myName: DisplayName | null
   participantId: string
   connectionStatus: LiveConnectionStatus
   hasEverConnected: boolean
   peerCount: number
-  participantNames: Record<string, string>
+  participantNames: Record<string, DisplayName>
 }>
 type RoundPatch = Partial<{ liveRound: LiveRound | null }>
 
@@ -196,7 +197,7 @@ export function setUpLiveSession(): LiveSessionUnderTest {
     mode: 'manual',
     role: 'facilitator',
     sessionId: null,
-    myName: '',
+    myName: null,
     participantId: '',
     items: [],
     activeItemId: null,

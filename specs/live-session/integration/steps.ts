@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 import type { CandidateKind, DiagnosticEntry } from '../../../src/domain/diagnosis/types'
+import type { DisplayName } from '../../../src/domain/displayName'
 import type { Estimate } from '../../../src/domain/estimate'
 import type { LiveSession } from '../../../src/application/ports/outbound/networkTransport'
 import type { Listeners } from '../../shared/integration/remote'
@@ -527,7 +528,10 @@ async function announce(
   browser: string,
   participantId: string,
 ): Promise<void> {
-  await sessionOf(state, browser).sendAnnounce({ participantId, name: browser })
+  await sessionOf(state, browser).sendAnnounce({
+    participantId,
+    name: browser as DisplayName,
+  })
   state.lastAnnounce = participantId
 }
 
@@ -600,7 +604,10 @@ When(
   'browser {string} announces itself as the facilitator, sends a snapshot of the item {string}, then announces itself as a participant',
   async ({ state }, browser: string, title: string) => {
     const { session } = facilitatorOf(state, browser)
-    await session.sendAnnounce({ participantId: FACILITATOR, name: browser })
+    await session.sendAnnounce({
+      participantId: FACILITATOR,
+      name: browser as DisplayName,
+    })
     await session.sendSnapshot(snapshotOf(title))
     await announce(state, browser, browser.toLowerCase())
   },

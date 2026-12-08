@@ -35,7 +35,7 @@ function resetStore() {
     mode: 'manual',
     role: 'facilitator',
     sessionId: null,
-    myName: '',
+    myName: null,
     connectionStatus: 'idle',
     hasEverConnected: false,
     peerCount: 0,

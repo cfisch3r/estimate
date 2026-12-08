@@ -4,13 +4,15 @@ import {
   participantJoin,
   withConnectionStatus,
 } from '../../domain/connection'
+import type { DisplayName } from '../../domain/displayName'
 import type { LiveConnectionStatus, SessionMode, SessionRole } from '../../domain/types'
 
 export interface ConnectionStore {
   mode: SessionMode
   role: SessionRole
   sessionId: string | null
-  myName: string
+  /** Null until a live session is started or joined. */
+  myName: DisplayName | null
   /** Stable per-browser id for this participant (persisted in `localStorage`, reused
    *  across joins/reconnects), used as the submission key. */
   participantId: string
@@ -23,12 +25,12 @@ export interface ConnectionStore {
   /** Display names for every announced client in the session, keyed by the same
    *  `participantId` submissions carry. Seeded with this client's own entry on
    *  join; filled from peers' `announce` messages. */
-  participantNames: Record<string, string>
+  participantNames: Record<string, DisplayName>
 
   setConnectionStatus: (status: LiveConnectionStatus) => void
   setPeerCount: (count: number) => void
   /** Record a peer's (or own) `participantId -> display name` mapping. */
-  applyParticipantName: (participantId: string, name: string) => void
+  applyParticipantName: (participantId: string, name: DisplayName) => void
   /** Facilitator: forget a departed peer's display name once its connection drops. */
   removeParticipant: (participantId: string) => void
   startCollaborative: (sessionCode: string) => void
@@ -62,7 +64,7 @@ const CONNECTION_DEFAULTS = {
   mode: 'manual',
   role: 'facilitator',
   sessionId: null,
-  myName: '',
+  myName: null,
   participantId: '',
   connectionStatus: 'idle',
   hasEverConnected: false,

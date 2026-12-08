@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useConnectionStore } from './connection'
 import { useSessionStore } from './session'
+import { displayNameOf } from '../../domain/testFixtures'
 
 function resetStore() {
   localStorage.clear()
@@ -14,7 +15,7 @@ function resetStore() {
     mode: 'manual',
     role: 'facilitator',
     sessionId: null,
-    myName: '',
+    myName: null,
     participantId: '',
     connectionStatus: 'idle',
     hasEverConnected: false,
@@ -101,7 +102,7 @@ describe('leaveLiveSession', () => {
       mode: 'manual',
       role: 'facilitator',
       sessionId: null,
-      myName: '',
+      myName: null,
       participantId: '',
       connectionStatus: 'idle',
       peerCount: 0,
@@ -110,7 +111,7 @@ describe('leaveLiveSession', () => {
 
   it('clears participantNames on leave', () => {
     useConnectionStore.getState().joinLiveSession('K7F9Q2', 'Sam', 'p-1')
-    useConnectionStore.getState().applyParticipantName('peer-1', 'Jordan')
+    useConnectionStore.getState().applyParticipantName('peer-1', displayNameOf('Jordan'))
     useConnectionStore.getState().leaveLiveSession()
     expect(useConnectionStore.getState().participantNames).toEqual({})
   })
@@ -118,9 +119,9 @@ describe('leaveLiveSession', () => {
 
 describe('applyParticipantName', () => {
   it('inserts and overwrites entries without disturbing the rest of the map', () => {
-    useConnectionStore.getState().applyParticipantName('a', 'Ada')
-    useConnectionStore.getState().applyParticipantName('b', 'Bo')
-    useConnectionStore.getState().applyParticipantName('a', 'Ada L.')
+    useConnectionStore.getState().applyParticipantName('a', displayNameOf('Ada'))
+    useConnectionStore.getState().applyParticipantName('b', displayNameOf('Bo'))
+    useConnectionStore.getState().applyParticipantName('a', displayNameOf('Ada L.'))
 
     expect(useConnectionStore.getState().participantNames).toEqual({
       a: 'Ada L.',
@@ -131,8 +132,8 @@ describe('applyParticipantName', () => {
 
 describe('removeParticipant', () => {
   it('deletes only the named entry', () => {
-    useConnectionStore.getState().applyParticipantName('a', 'Ada')
-    useConnectionStore.getState().applyParticipantName('b', 'Bo')
+    useConnectionStore.getState().applyParticipantName('a', displayNameOf('Ada'))
+    useConnectionStore.getState().applyParticipantName('b', displayNameOf('Bo'))
 
     useConnectionStore.getState().removeParticipant('a')
 
@@ -140,7 +141,7 @@ describe('removeParticipant', () => {
   })
 
   it('is a no-op for an id that was never announced', () => {
-    useConnectionStore.getState().applyParticipantName('a', 'Ada')
+    useConnectionStore.getState().applyParticipantName('a', displayNameOf('Ada'))
 
     useConnectionStore.getState().removeParticipant('never-announced')
 

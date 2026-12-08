@@ -1,10 +1,11 @@
 import { Card, CardBody, CardKicker, CardTitle } from '../../../shared/ui'
 import type { ConnectionPhase } from '../../../shared/lib/useConnectionPhase'
+import type { DisplayName } from '../../../domain/displayName'
 import type { LiveConnectionStatus } from '../../../domain/types'
 
 interface LobbyPanelProps {
   kicker: string
-  myName: string
+  myName: DisplayName | null
   connectionStatus: LiveConnectionStatus
   connectionPhase: ConnectionPhase
 }
@@ -32,7 +33,11 @@ export function LobbyPanel({
     <Card elevation="sm">
       <CardKicker>{kicker}</CardKicker>
       <CardTitle as="h1">
-        {connectionStatus === 'connected' ? `You're in, ${myName}` : 'Connecting…'}
+        {connectionStatus === 'connected'
+          ? myName
+            ? `You're in, ${myName}`
+            : "You're in"
+          : 'Connecting…'}
       </CardTitle>
       <CardBody>
         {connectionStatus === 'connected'

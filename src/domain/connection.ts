@@ -1,3 +1,8 @@
+import {
+  createDisplayName,
+  FACILITATOR_DISPLAY_NAME,
+  type DisplayName,
+} from './displayName'
 import { FACILITATOR_PARTICIPANT_ID } from './participantId'
 import type {
   ConnectionStatus,
@@ -31,8 +36,8 @@ export interface ConnectionEntry {
   mode: SessionMode
   role: SessionRole
   sessionId: string
-  myName: string
-  participantNames: Record<string, string>
+  myName: DisplayName
+  participantNames: Record<string, DisplayName>
   connectionStatus: LiveConnectionStatus
   hasEverConnected: boolean
   peerCount: number
@@ -49,31 +54,36 @@ export function facilitatorStart(sessionCode: string): ConnectionEntry {
     mode: 'live',
     role: 'facilitator',
     sessionId: sessionCode,
-    myName: 'Facilitator',
-    participantNames: { [FACILITATOR_PARTICIPANT_ID]: 'Facilitator' },
+    myName: FACILITATOR_DISPLAY_NAME,
+    participantNames: { [FACILITATOR_PARTICIPANT_ID]: FACILITATOR_DISPLAY_NAME },
     connectionStatus: 'connecting',
     hasEverConnected: false,
     peerCount: 0,
   }
 }
 
+/** Whether a join with this code and name can proceed. */
+export function canJoin(sessionCode: string, name: string): boolean {
+  return normalizeSessionCode(sessionCode).length > 0 && createDisplayName(name).ok
+}
+
 /** The connection state of a participant joining `sessionCode` as `name`, or
- *  `null` when the code or the trimmed name is empty (the join does not proceed). */
+ *  `null` when the join can't proceed (see `canJoin`). */
 export function participantJoin(
   sessionCode: string,
   name: string,
   participantId: string,
 ): (ConnectionEntry & { participantId: string }) | null {
   const code = normalizeSessionCode(sessionCode)
-  const trimmedName = name.trim()
-  if (code.length === 0 || trimmedName.length === 0) return null
+  const displayName = createDisplayName(name)
+  if (code.length === 0 || !displayName.ok) return null
   return {
     mode: 'live',
     role: 'participant',
     sessionId: code,
-    myName: trimmedName,
+    myName: displayName.value,
     participantId,
-    participantNames: { [participantId]: trimmedName },
+    participantNames: { [participantId]: displayName.value },
     connectionStatus: 'connecting',
     hasEverConnected: false,
     peerCount: 0,
@@ -109,10 +119,10 @@ export function shouldBroadcastSnapshot(
 export function participantAnnounceFor(connection: {
   mode: SessionMode
   role: SessionRole
-  myName: string
+  myName: DisplayName | null
   participantId: string
 }): ParticipantAnnounce | null {
-  if (connection.mode !== 'live' || connection.myName.trim().length === 0) return null
+  if (connection.mode !== 'live' || connection.myName === null) return null
   const participantId =
     connection.role === 'facilitator'
       ? FACILITATOR_PARTICIPANT_ID

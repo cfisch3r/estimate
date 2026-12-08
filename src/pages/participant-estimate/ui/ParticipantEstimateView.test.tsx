@@ -16,7 +16,7 @@ import {
   useRoundStore,
 } from '../../../application/testing'
 import { ROUTES } from '../../../shared/lib/routes'
-import { aggregateOf } from '../../../domain/testFixtures'
+import { aggregateOf, displayNameOf } from '../../../domain/testFixtures'
 import type { LiveRound } from '../../../domain/types'
 
 function mine(best: number, likely: number, worst: number): Estimate {
@@ -74,7 +74,7 @@ beforeEach(() => {
     mode: 'live',
     role: 'participant',
     sessionId: 'K7F9Q2',
-    myName: 'Sam',
+    myName: displayNameOf('Sam'),
     participantId: 'me-123',
     connectionStatus: 'connected',
     hasEverConnected: true,
@@ -472,7 +472,10 @@ describe('ParticipantEstimateView', () => {
 
   it('labels revealed rows with announced names, own row stays "You", unknowns fall back', () => {
     useConnectionStore.setState({
-      participantNames: { 'me-123': 'Sam', p2: 'Jordan Lee' },
+      participantNames: {
+        'me-123': displayNameOf('Sam'),
+        p2: displayNameOf('Jordan Lee'),
+      },
     })
     useRoundStore.setState({
       liveRound: {

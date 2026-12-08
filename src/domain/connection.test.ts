@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  canJoin,
   deriveConnectionStatus,
   facilitatorStart,
   participantAnnounceFor,
@@ -7,6 +8,7 @@ import {
   participantJoin,
 } from './connection'
 import type { ConnectionStatus, SessionRole } from './types'
+import { displayNameOf } from './testFixtures'
 
 const STATUSES: ConnectionStatus[] = ['connecting', 'connected', 'disconnected']
 
@@ -55,6 +57,19 @@ describe('participantJoin', () => {
       peerCount: 0,
     })
   })
+
+  it('joins nothing without a code or a name', () => {
+    expect(participantJoin('  ', 'Sam', 'p-1')).toBeNull()
+    expect(participantJoin('K7F9Q2', '  ', 'p-1')).toBeNull()
+  })
+})
+
+describe('canJoin', () => {
+  it('needs both a code and a name', () => {
+    expect(canJoin('K7F9Q2', 'Sam')).toBe(true)
+    expect(canJoin('  ', 'Sam')).toBe(false)
+    expect(canJoin('K7F9Q2', '  ')).toBe(false)
+  })
 })
 
 describe('shouldBroadcastSnapshot', () => {
@@ -76,7 +91,7 @@ describe('participantAnnounceFor', () => {
   const participant = {
     mode: 'live',
     role: 'participant',
-    myName: 'Sam',
+    myName: displayNameOf('Sam'),
     participantId: 'p-1',
   } as const
 
@@ -95,7 +110,7 @@ describe('participantAnnounceFor', () => {
 
   it('announces nothing outside a live session, without a name, or without an id', () => {
     expect(participantAnnounceFor({ ...participant, mode: 'manual' })).toBeNull()
-    expect(participantAnnounceFor({ ...participant, myName: '   ' })).toBeNull()
+    expect(participantAnnounceFor({ ...participant, myName: null })).toBeNull()
     expect(participantAnnounceFor({ ...participant, participantId: '' })).toBeNull()
   })
 })

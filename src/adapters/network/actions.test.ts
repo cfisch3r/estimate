@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createTypedActions, MAX_ANNOUNCE_NAME_LENGTH, type ActionRoom } from './actions'
+import { MAX_DISPLAY_NAME_LENGTH } from '../../domain/displayName'
+import { createTypedActions, type ActionRoom } from './actions'
 import { computeCI90, createEstimate } from '../../domain/estimate'
 import type { SessionSnapshot } from '../../domain/types'
+import { displayNameOf } from '../../domain/testFixtures'
 
 /** A fake message action. `deliver` is the handler the code under test
  *  subscribed with `onMessage`, so a test calls it as an incoming message. */
@@ -245,7 +247,7 @@ describe('createTypedActions', () => {
       finalizedItemIds: [],
       finalResult: null,
     })
-    actions.sendAnnounce({ participantId: 'p-1', name: 'Sam' })
+    actions.sendAnnounce({ participantId: 'p-1', name: displayNameOf('Sam') })
 
     expect(caught).toHaveBeenCalledTimes(2)
     await expect(failed.catch(() => 'dropped')).resolves.toBe('dropped')
@@ -693,7 +695,7 @@ describe('createTypedActions', () => {
     const { room, actionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
 
-    actions.sendAnnounce({ participantId: 'p-1', name: 'Sam Rivera' })
+    actions.sendAnnounce({ participantId: 'p-1', name: displayNameOf('Sam Rivera') })
 
     expect(actionsByName.announce!.send).toHaveBeenCalledWith({
       participantId: 'p-1',
@@ -751,7 +753,7 @@ describe('createTypedActions', () => {
     )
 
     expect(cb).toHaveBeenCalledWith(
-      { participantId: 'p-1', name: 'x'.repeat(MAX_ANNOUNCE_NAME_LENGTH) },
+      { participantId: 'p-1', name: 'x'.repeat(MAX_DISPLAY_NAME_LENGTH) },
       'peer-1',
     )
   })

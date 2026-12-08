@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
-import { estimateOf } from '../../domain/testFixtures'
+import { estimateOf, displayNameOf } from '../../domain/testFixtures'
 import { useConnectionStore } from '../stores/connection'
 import { useRoundStore } from '../stores/round'
 import {
@@ -64,7 +64,7 @@ describe('the live link', () => {
       mode: 'live',
       role: 'participant',
       participantId: 'p-self',
-      myName: 'Sam Rivera',
+      myName: displayNameOf('Sam Rivera'),
     })
 
     participant.open('K7F9Q2')
@@ -82,7 +82,7 @@ describe('the live link', () => {
     setSessionState({
       mode: 'live',
       role: 'facilitator',
-      myName: 'Facilitator',
+      myName: displayNameOf('Facilitator'),
     })
     facilitator.open('K7F9Q2')
     fakeSession.sendAnnounce.mockClear()

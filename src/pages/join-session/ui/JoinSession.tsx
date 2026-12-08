@@ -10,6 +10,8 @@ import {
   Input,
   LiveRegion,
 } from '../../../shared/ui'
+import { canJoin } from '../../../domain/connection'
+import { MAX_DISPLAY_NAME_LENGTH } from '../../../domain/displayName'
 import { DiagnosisLink } from '../../../features/open-diagnosis'
 import {
   useJoinFlow,
@@ -25,7 +27,7 @@ export function JoinSession() {
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
 
-  const canSubmit = code.trim().length > 0 && name.trim().length > 0
+  const canSubmit = canJoin(code, name)
 
   function handleJoin() {
     if (!canSubmit) return
@@ -71,6 +73,7 @@ export function JoinSession() {
             onChange={(e) => setName(e.target.value)}
             placeholder="Sam Rivera"
             autoComplete="name"
+            maxLength={MAX_DISPLAY_NAME_LENGTH}
           />
         </Field>
       </Card>

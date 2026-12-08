@@ -1,3 +1,4 @@
+import { createDisplayName } from '../../domain/displayName'
 import type { Estimate, Result } from '../../domain/estimate'
 import type { ParticipantAnnounce } from '../../domain/types'
 import { roundReveal } from '../../domain/round'
@@ -150,12 +151,9 @@ function isValidSnapshotItem(value: unknown): value is SnapshotItem {
   )
 }
 
-/** A generous upper bound on a display name — long enough for any real name,
- *  short enough that a hostile peer can't bloat every client's store / reveal
- *  list with a multi-megabyte string. Inbound names are truncated to this. */
-export const MAX_ANNOUNCE_NAME_LENGTH = 80
-
-function isValidAnnounce(data: unknown): data is ParticipantAnnounce {
+function isValidAnnounce(
+  data: unknown,
+): data is Omit<ParticipantAnnounce, 'name'> & { name: string } {
   if (typeof data !== 'object' || data === null) return false
   const announce = data as Record<string, unknown>
   return (
@@ -163,8 +161,7 @@ function isValidAnnounce(data: unknown): data is ParticipantAnnounce {
     // Match createEstimate()'s participantId check, so an announce can only ever
     // key an entry that a real submission could also key.
     announce.participantId.trim().length > 0 &&
-    typeof announce.name === 'string' &&
-    announce.name.trim().length > 0
+    typeof announce.name === 'string'
   )
 }
 
@@ -264,11 +261,13 @@ export function createTypedActions(room: ActionRoom): TypedActions {
       console.warn('Dropping malformed incoming announce payload')
       return
     }
+    const name = createDisplayName(data.name)
+    if (!name.ok) {
+      console.warn('Dropping malformed incoming announce payload')
+      return
+    }
     announceSubscribable.notify(
-      {
-        participantId: data.participantId,
-        name: data.name.trim().slice(0, MAX_ANNOUNCE_NAME_LENGTH),
-      },
+      { participantId: data.participantId, name: name.value },
       peerId,
     )
   })
