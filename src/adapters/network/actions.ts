@@ -1,7 +1,12 @@
 import type { Estimate, Result } from '../../domain/estimate'
 import type { ParticipantAnnounce } from '../../domain/types'
 import { roundReveal } from '../../domain/round'
-import { parseWireEstimate, parseWireFinalResult, parseWireUnit } from './wireParse'
+import {
+  parseWireAnnounce,
+  parseWireEstimate,
+  parseWireFinalResult,
+  parseWireUnit,
+} from './wireParse'
 import type { RosterEntry, SessionSnapshot, SnapshotItem } from '../../domain/types'
 
 /** A participant's estimate plus the item it belongs to. The item id keeps a
@@ -150,24 +155,6 @@ function isValidSnapshotItem(value: unknown): value is SnapshotItem {
   )
 }
 
-/** A generous upper bound on a display name — long enough for any real name,
- *  short enough that a hostile peer can't bloat every client's store / reveal
- *  list with a multi-megabyte string. Inbound names are truncated to this. */
-export const MAX_ANNOUNCE_NAME_LENGTH = 80
-
-function isValidAnnounce(data: unknown): data is ParticipantAnnounce {
-  if (typeof data !== 'object' || data === null) return false
-  const announce = data as Record<string, unknown>
-  return (
-    typeof announce.participantId === 'string' &&
-    // Match createEstimate()'s participantId check, so an announce can only ever
-    // key an entry that a real submission could also key.
-    announce.participantId.trim().length > 0 &&
-    typeof announce.name === 'string' &&
-    announce.name.trim().length > 0
-  )
-}
-
 function isValidSnapshotShape(data: unknown): data is SessionSnapshot {
   if (typeof data !== 'object' || data === null) return false
   const snapshot = data as Record<string, unknown>
@@ -260,17 +247,12 @@ export function createTypedActions(room: ActionRoom): TypedActions {
   })
 
   announceAction.onMessage((data, { peerId }) => {
-    if (!isValidAnnounce(data)) {
+    const announce = parseWireAnnounce(data)
+    if (!announce) {
       console.warn('Dropping malformed incoming announce payload')
       return
     }
-    announceSubscribable.notify(
-      {
-        participantId: data.participantId,
-        name: data.name.trim().slice(0, MAX_ANNOUNCE_NAME_LENGTH),
-      },
-      peerId,
-    )
+    announceSubscribable.notify(announce, peerId)
   })
 
   return {

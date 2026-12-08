@@ -7,7 +7,7 @@ import { createEstimate, type Estimate } from '../../../domain/estimate'
 import { useSessionStore, useConnectionStore } from '../../../application/testing'
 import { ROUTES } from '../../../shared/lib/routes'
 import type { Item } from '../../../domain/types'
-import { aggregateOf } from '../../../domain/testFixtures'
+import { aggregateOf, displayNameOf } from '../../../domain/testFixtures'
 
 const { navigateMock } = vi.hoisted(() => ({ navigateMock: vi.fn() }))
 
@@ -272,7 +272,11 @@ describe('Workspace — live facilitator reveal flow', () => {
       sessionId: 'K7F9Q2',
       connectionStatus: 'connected',
       peerCount: 2,
-      participantNames: { facilitator: 'Facilitator', p1: 'Sam', p2: 'Alex' },
+      participantNames: {
+        facilitator: displayNameOf('Facilitator'),
+        p1: displayNameOf('Sam'),
+        p2: displayNameOf('Alex'),
+      },
     })
     useSessionStore.setState({
       items: [item({ id: 'i1', title: 'Retry queue', ...overrides })],

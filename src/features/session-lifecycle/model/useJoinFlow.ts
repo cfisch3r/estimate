@@ -4,6 +4,7 @@ import { useConnectionStore } from '../../../application'
 import { useConnectionPhase } from '../../../shared/lib/useConnectionPhase'
 import { ROUTES } from '../../../shared/lib/routes'
 import { useJoinLiveSession } from '../../../application'
+import type { DisplayName } from '../../../domain/displayName'
 
 /** The participant's join attempt as a small flow: `join` starts it, `connecting`
  *  / `failed` describe where it stands, and it navigates onward to the estimate
@@ -39,7 +40,7 @@ export function useJoinFlow() {
     }
   }, [submitted, connectionStatus, navigate])
 
-  function join(sessionCode: string, name: string) {
+  function join(sessionCode: string, name: DisplayName) {
     setSubmitted(true)
     setAttempt((a) => a + 1)
     joinLiveSession(sessionCode, name)

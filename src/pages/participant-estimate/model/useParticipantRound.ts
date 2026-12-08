@@ -39,7 +39,6 @@ export function useParticipantRound() {
   const shared = {
     unit,
     kicker: formatSessionKicker(sessionName, sessionId),
-    myName,
     connectionStatus,
     connectionPhase,
     participantId,
@@ -48,7 +47,11 @@ export function useParticipantRound() {
 
   // A discriminated union, so a caller that switches on `view` gets a non-null
   // `liveRound` in every round state without re-checking.
-  if (!liveRound) return { ...shared, view: 'lobby' as const, liveRound: null }
+  if (!liveRound) {
+    // No name means no joined session; the session guard sends the visitor away.
+    if (myName === null) return { ...shared, view: 'noSession' as const, liveRound: null }
+    return { ...shared, view: 'lobby' as const, liveRound: null, myName }
+  }
   const live = livePhaseOf(liveRound)
   if (live.phase === 'revealed') {
     return {

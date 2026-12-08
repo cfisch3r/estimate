@@ -1,4 +1,5 @@
 import type { AggregateResult, Estimate, EstimationUnit } from './estimate'
+import type { DisplayName } from './displayName'
 
 export interface Item {
   id: string
@@ -105,5 +106,5 @@ export type LiveConnectionStatus = ConnectionStatus | 'idle'
  *  the pure `Estimate` wire type — names never enter the estimate core. */
 export interface ParticipantAnnounce {
   participantId: string
-  name: string
+  name: DisplayName
 }

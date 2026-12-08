@@ -1,3 +1,4 @@
+import type { DisplayName } from '../../domain/displayName'
 import { useConnectionStore, useRoundStore } from '../stores'
 import { useLiveSession } from './useLiveSession'
 import { useParticipantIdentity } from '../ports/participantIdentityContext'
@@ -7,7 +8,7 @@ import { useParticipantIdentity } from '../ports/participantIdentityContext'
  *  and open the peer connection. The round is cleared here rather than in
  *  `connection.ts` itself so the stores stay independent of each other (see
  *  ADR-005). */
-export function useJoinLiveSession(): (sessionCode: string, name: string) => void {
+export function useJoinLiveSession(): (sessionCode: string, name: DisplayName) => void {
   const joinLiveSession = useConnectionStore((s) => s.joinLiveSession)
   const clearRound = useRoundStore((s) => s.clearRound)
   const { participant } = useLiveSession()

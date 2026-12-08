@@ -184,8 +184,8 @@ retry policy keys on the kind (see the estimate round in
 
 ## Trust boundary
 
-Every inbound peer message is untrusted. Estimates, units and final results go through
-one parsing module in the network adapter, the only anti-corruption boundary between peer
+Every inbound peer message is untrusted. Estimates, units, final results and announces go
+through one parsing module in the network adapter, the only anti-corruption boundary between peer
 input and the domain, so the UI only ever sees validated estimates.
 
 | Action | Rejected unless | Repaired when missing or malformed |

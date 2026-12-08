@@ -6,6 +6,7 @@ import {
   estimateErrorText,
 } from './estimate'
 import type { AggregateResult, Estimate } from './estimate'
+import { createDisplayName, type DisplayName } from './displayName'
 import type { Item, RoundReveal } from './types'
 
 /** Overrides for a fixture typed by `RoundReveal`: other fields freely, and the
@@ -52,4 +53,10 @@ export function aggregateOf(min: number, expected: number, max: number): Aggrega
   })
   if (!result.ok) throw new Error(result.error)
   return result.value
+}
+
+export function displayNameOf(raw: string): DisplayName {
+  const name = createDisplayName(raw)
+  if (!name.ok) throw new Error(`displayNameOf: invalid name "${raw}"`)
+  return name.value
 }

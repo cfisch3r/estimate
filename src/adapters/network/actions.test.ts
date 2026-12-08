@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createTypedActions, MAX_ANNOUNCE_NAME_LENGTH, type ActionRoom } from './actions'
+import { createTypedActions, type ActionRoom } from './actions'
 import { computeCI90, createEstimate } from '../../domain/estimate'
 import type { SessionSnapshot } from '../../domain/types'
+import { displayNameOf } from '../../domain/testFixtures'
 
 /** A fake message action. `deliver` is the handler the code under test
  *  subscribed with `onMessage`, so a test calls it as an incoming message. */
@@ -245,7 +246,7 @@ describe('createTypedActions', () => {
       finalizedItemIds: [],
       finalResult: null,
     })
-    actions.sendAnnounce({ participantId: 'p-1', name: 'Sam' })
+    actions.sendAnnounce({ participantId: 'p-1', name: displayNameOf('Sam') })
 
     expect(caught).toHaveBeenCalledTimes(2)
     await expect(failed.catch(() => 'dropped')).resolves.toBe('dropped')
@@ -693,7 +694,7 @@ describe('createTypedActions', () => {
     const { room, actionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
 
-    actions.sendAnnounce({ participantId: 'p-1', name: 'Sam Rivera' })
+    actions.sendAnnounce({ participantId: 'p-1', name: displayNameOf('Sam Rivera') })
 
     expect(actionsByName.announce!.send).toHaveBeenCalledWith({
       participantId: 'p-1',
@@ -701,21 +702,22 @@ describe('createTypedActions', () => {
     })
   })
 
-  it('forwards a valid incoming announce, trimming the name, to subscribers', () => {
+  it('forwards a valid incoming announce to subscribers', () => {
     const { room, actionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
     const cb = vi.fn()
     actions.onAnnounce(cb)
 
     actionsByName.announce!.deliver?.(
-      { participantId: 'p-2', name: '  Jordan  ' },
+      { participantId: 'p-2', name: 'Jordan' },
       { peerId: 'peer-2' },
     )
 
+    expect(cb).toHaveBeenCalledTimes(1)
     expect(cb).toHaveBeenCalledWith({ participantId: 'p-2', name: 'Jordan' }, 'peer-2')
   })
 
-  it('drops incoming announces with an empty/blank/missing name or blank participantId', () => {
+  it('drops an incoming announce the wire parser refuses', () => {
     const { room, actionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
     const cb = vi.fn()
@@ -725,35 +727,8 @@ describe('createTypedActions', () => {
       { participantId: 'p-1', name: '   ' },
       { peerId: 'peer-1' },
     )
-    actionsByName.announce!.deliver?.({ participantId: 'p-1' }, { peerId: 'peer-1' })
-    actionsByName.announce!.deliver?.({ name: 'Sam' }, { peerId: 'peer-1' })
-    actionsByName.announce!.deliver?.(
-      { participantId: '', name: 'Sam' },
-      { peerId: 'peer-1' },
-    )
-    actionsByName.announce!.deliver?.(
-      { participantId: '   ', name: 'Sam' },
-      { peerId: 'peer-1' },
-    )
 
     expect(cb).not.toHaveBeenCalled()
-  })
-
-  it('truncates an over-long incoming announce name', () => {
-    const { room, actionsByName } = makeFakeRoom()
-    const actions = createTypedActions(room)
-    const cb = vi.fn()
-    actions.onAnnounce(cb)
-
-    actionsByName.announce!.deliver?.(
-      { participantId: 'p-1', name: 'x'.repeat(5000) },
-      { peerId: 'peer-1' },
-    )
-
-    expect(cb).toHaveBeenCalledWith(
-      { participantId: 'p-1', name: 'x'.repeat(MAX_ANNOUNCE_NAME_LENGTH) },
-      'peer-1',
-    )
   })
 
   it('drops a non-object incoming announce without throwing', () => {

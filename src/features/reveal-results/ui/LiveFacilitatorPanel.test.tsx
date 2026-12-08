@@ -6,7 +6,7 @@ import { createEstimate, estimateErrorText } from '../../../domain/estimate'
 import { useConnectionStore, useSessionStore } from '../../../application/testing'
 import type { Item } from '../../../domain/types'
 import { LiveFacilitatorPanel } from './LiveFacilitatorPanel'
-import { aggregateOf } from '../../../domain/testFixtures'
+import { aggregateOf, displayNameOf } from '../../../domain/testFixtures'
 
 const A11Y = { rules: { 'color-contrast': { enabled: false } } }
 
@@ -33,7 +33,7 @@ function seed(patch: Partial<Item>) {
     items: [{ ...base, ...patch }],
     activeItemId: 'i1',
   })
-  useConnectionStore.setState({ participantNames: { p1: 'Ada' } })
+  useConnectionStore.setState({ participantNames: { p1: displayNameOf('Ada') } })
 }
 
 function Host({ onAdvance = () => {} }: { onAdvance?: () => void }) {

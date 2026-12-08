@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { createEstimate } from '../../domain/estimate'
-import { estimateOf } from '../../domain/testFixtures'
+import { estimateOf, displayNameOf } from '../../domain/testFixtures'
 import { useConnectionStore } from '../stores/connection'
 import { useRoundStore } from '../stores/round'
 import {
@@ -33,7 +33,7 @@ describe('the participant role', () => {
       mode: 'live',
       role: 'participant',
       participantId: 'p-self',
-      myName: 'Sam Rivera',
+      myName: displayNameOf('Sam Rivera'),
     })
     participant.open('K7F9Q2')
 
@@ -49,7 +49,7 @@ describe('the participant role', () => {
       mode: 'live',
       role: 'participant',
       participantId: 'p-self',
-      myName: 'Sam Rivera',
+      myName: displayNameOf('Sam Rivera'),
     })
     participant.open('K7F9Q2')
 
@@ -66,7 +66,7 @@ describe('the participant role', () => {
       mode: 'live',
       role: 'participant',
       participantId: 'p-self',
-      myName: 'Sam Rivera',
+      myName: displayNameOf('Sam Rivera'),
     })
     participant.open('K7F9Q2')
 
@@ -163,7 +163,7 @@ describe('the participant role', () => {
       mode: 'live',
       role: 'participant',
       participantId: 'p-self',
-      myName: 'Sam Rivera',
+      myName: displayNameOf('Sam Rivera'),
     })
     participant.open('K7F9Q2')
 
@@ -200,7 +200,7 @@ describe('the participant role', () => {
       mode: 'live',
       role: 'participant',
       participantId: 'p-self',
-      myName: 'Sam Rivera',
+      myName: displayNameOf('Sam Rivera'),
     })
     participant.open('K7F9Q2')
 
@@ -215,7 +215,7 @@ describe('the participant role', () => {
       mode: 'live',
       role: 'participant',
       participantId: 'p-self',
-      myName: 'Sam Rivera',
+      myName: displayNameOf('Sam Rivera'),
     })
     participant.open('K7F9Q2')
     fakeSession.requestSnapshot.mockResolvedValue({
@@ -254,7 +254,7 @@ describe('the participant role', () => {
       mode: 'live',
       role: 'participant',
       participantId: 'p-self',
-      myName: 'Sam Rivera',
+      myName: displayNameOf('Sam Rivera'),
     })
     participant.open('K7F9Q2')
     fakeSession.requestSnapshot.mockResolvedValue({
@@ -359,7 +359,7 @@ describe('the participant role', () => {
       mode: 'live',
       role: 'participant',
       participantId: 'p-self',
-      myName: 'Sam Rivera',
+      myName: displayNameOf('Sam Rivera'),
     })
     participant.open('K7F9Q2')
     fakeSession.requestSnapshot.mockResolvedValue({
@@ -399,7 +399,7 @@ describe('the participant role', () => {
       mode: 'live',
       role: 'participant',
       participantId: 'p-self',
-      myName: 'Sam Rivera',
+      myName: displayNameOf('Sam Rivera'),
     })
     participant.open('K7F9Q2')
     fakeSession.requestSnapshot.mockResolvedValue({
@@ -440,7 +440,7 @@ describe('the participant role', () => {
       mode: 'live',
       role: 'participant',
       participantId: 'p-self',
-      myName: 'Sam Rivera',
+      myName: displayNameOf('Sam Rivera'),
     })
     participant.open('K7F9Q2')
     fakeSession.requestSnapshot.mockResolvedValue({
@@ -478,7 +478,7 @@ describe('the participant role', () => {
       mode: 'live',
       role: 'participant',
       participantId: 'p-self',
-      myName: 'Sam Rivera',
+      myName: displayNameOf('Sam Rivera'),
     })
     participant.open('K7F9Q2')
     fakeSession.requestSnapshot.mockResolvedValue({
@@ -522,7 +522,7 @@ describe('the participant role', () => {
       mode: 'live',
       role: 'participant',
       participantId: 'p-self',
-      myName: 'Sam Rivera',
+      myName: displayNameOf('Sam Rivera'),
     })
     participant.open('K7F9Q2')
 

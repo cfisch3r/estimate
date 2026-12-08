@@ -1,10 +1,11 @@
 import { Card, CardBody, CardKicker, CardTitle } from '../../../shared/ui'
 import type { ConnectionPhase } from '../../../shared/lib/useConnectionPhase'
+import type { DisplayName } from '../../../domain/displayName'
 import type { LiveConnectionStatus } from '../../../domain/types'
 
 interface LobbyPanelProps {
   kicker: string
-  myName: string
+  myName: DisplayName
   connectionStatus: LiveConnectionStatus
   connectionPhase: ConnectionPhase
 }

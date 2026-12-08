@@ -11,6 +11,7 @@ import {
   type LiveSessionUnderTest,
 } from './liveSession.testKit'
 import type { FacilitatorRole } from './facilitatorRole'
+import { displayNameOf } from '../../domain/testFixtures'
 let link: LiveSessionUnderTest['link']
 let facilitator: FacilitatorRole
 
@@ -137,7 +138,7 @@ describe('the facilitator role', () => {
     setSessionState({
       mode: 'live',
       role: 'facilitator',
-      myName: 'Facilitator',
+      myName: displayNameOf('Facilitator'),
     })
     facilitator.open('K7F9Q2')
 
@@ -153,7 +154,7 @@ describe('the facilitator role', () => {
     setSessionState({
       mode: 'live',
       role: 'facilitator',
-      myName: 'Facilitator',
+      myName: displayNameOf('Facilitator'),
     })
     facilitator.open('K7F9Q2')
 
@@ -173,7 +174,7 @@ describe('the facilitator role', () => {
     setSessionState({
       mode: 'live',
       role: 'facilitator',
-      myName: 'Facilitator',
+      myName: displayNameOf('Facilitator'),
       items: [
         {
           id: 'i1',
@@ -200,8 +201,8 @@ describe('the facilitator role', () => {
     setSessionState({
       mode: 'live',
       role: 'facilitator',
-      myName: 'Facilitator',
-      participantNames: { p2: 'Jordan' },
+      myName: displayNameOf('Facilitator'),
+      participantNames: { p2: displayNameOf('Jordan') },
     })
     facilitator.open('K7F9Q2')
 
