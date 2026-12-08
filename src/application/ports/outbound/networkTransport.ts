@@ -35,12 +35,7 @@ export interface LiveSession {
 export interface FacilitatorSession extends LiveSession {
   sendSnapshot(snapshot: SessionSnapshot): void
   onEstimate(
-    cb: (
-      itemId: string,
-      estimate: Estimate,
-      peerId: string,
-      round: number | undefined,
-    ) => void,
+    cb: (itemId: string, estimate: Estimate, peerId: string, round: number) => void,
   ): Unsubscribe
   /** Answers a peer's `requestSnapshot` pull. */
   onSnapshotRequest(cb: () => SessionSnapshot): Unsubscribe

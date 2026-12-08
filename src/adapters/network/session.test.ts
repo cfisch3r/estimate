@@ -282,7 +282,11 @@ describe('the facilitator session', () => {
     session.onEstimate(cb)()
     const estimate = { participantId: 'p-2', best: 1, likely: 2, worst: 3 }
 
-    const ack = answer('submitEstimate', { itemId: 'item-1', estimate }, 'peer-2')()
+    const ack = answer(
+      'submitEstimate',
+      { itemId: 'item-1', round: 0, estimate },
+      'peer-2',
+    )()
 
     expect(ack).toEqual({ ok: true })
     expect(cb).not.toHaveBeenCalled()
@@ -292,9 +296,9 @@ describe('the facilitator session', () => {
     joinAsFacilitator('session-abc')
     const estimate = { participantId: 'p-2', best: 9, likely: 2, worst: 3 }
 
-    expect(answer('submitEstimate', { itemId: 'item-1', estimate }, 'peer-2')).toThrow(
-      'Malformed',
-    )
+    expect(
+      answer('submitEstimate', { itemId: 'item-1', round: 0, estimate }, 'peer-2'),
+    ).toThrow('Malformed')
   })
 
   it('refuses a snapshot request before a responder is set, and after it is removed', () => {
@@ -521,9 +525,9 @@ describe('the participant session', () => {
     joinAsParticipant('session-abc')
     const estimate = { participantId: 'p-2', best: 1, likely: 2, worst: 3 }
 
-    expect(answer('submitEstimate', { itemId: 'item-1', estimate }, 'peer-x')).toThrow(
-      'takes no estimates',
-    )
+    expect(
+      answer('submitEstimate', { itemId: 'item-1', round: 0, estimate }, 'peer-x'),
+    ).toThrow('takes no estimates')
     expect(answer('requestSnapshot', null, 'peer-x')).toThrow('no snapshot to give')
   })
 })

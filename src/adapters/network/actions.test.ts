@@ -115,47 +115,44 @@ describe('createTypedActions', () => {
     expect(ack).toEqual({ ok: true })
   })
 
-  it('forwards an incoming estimate with round undefined when the envelope omits it', () => {
-    const { room, requestActionsByName } = makeFakeRoom()
-    const actions = createTypedActions(room)
-    const cb = vi.fn()
-    actions.takeEstimates(cb)
-
-    requestActionsByName.submitEstimate!.handle?.(
+  it.each([
+    [
+      'a bare estimate with no envelope',
+      { participantId: 'b', best: 1, likely: 2, worst: 3 },
+    ],
+    [
+      'an envelope without a round',
       {
         itemId: 'item-1',
         estimate: { participantId: 'b', best: 1, likely: 2, worst: 3 },
       },
-      { peerId: 'peer-1' },
-    )
-
-    expect(cb).toHaveBeenCalledTimes(1)
-    expect(cb).toHaveBeenCalledWith({
-      itemId: 'item-1',
-      estimate: { participantId: 'b', best: 1, likely: 2, worst: 3 },
-      peerId: 'peer-1',
-      round: undefined,
-    })
-  })
-
-  it('accepts a bare estimate with no envelope (an older peer) under an empty item id', () => {
+    ],
+    [
+      'a round that is not a whole number',
+      {
+        itemId: 'item-1',
+        round: Number.NaN,
+        estimate: { participantId: 'b', best: 1, likely: 2, worst: 3 },
+      },
+    ],
+    [
+      'an envelope with an empty item id',
+      {
+        itemId: '',
+        round: 2,
+        estimate: { participantId: 'b', best: 1, likely: 2, worst: 3 },
+      },
+    ],
+  ])('throws on %s instead of forwarding it', (_name, message) => {
     const { room, requestActionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
     const cb = vi.fn()
     actions.takeEstimates(cb)
 
-    requestActionsByName.submitEstimate!.handle?.(
-      { participantId: 'b', best: 1, likely: 2, worst: 3 },
-      { peerId: 'peer-1' },
-    )
-
-    expect(cb).toHaveBeenCalledTimes(1)
-    expect(cb).toHaveBeenCalledWith({
-      itemId: '',
-      estimate: { participantId: 'b', best: 1, likely: 2, worst: 3 },
-      peerId: 'peer-1',
-      round: undefined,
-    })
+    expect(() =>
+      requestActionsByName.submitEstimate!.handle?.(message, { peerId: 'peer-1' }),
+    ).toThrow()
+    expect(cb).not.toHaveBeenCalled()
   })
 
   it('throws (surfacing a failure to the sender) on a malformed incoming estimate instead of forwarding it', () => {
@@ -168,6 +165,7 @@ describe('createTypedActions', () => {
       requestActionsByName.submitEstimate!.handle?.(
         {
           itemId: 'item-1',
+          round: 0,
           estimate: { participantId: 'b', best: 9, likely: 2, worst: 3 },
         },
         { peerId: 'peer-1' },

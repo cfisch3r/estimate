@@ -32,7 +32,7 @@ export interface RoundStore {
    *  active item's round. Participants never receive another peer's estimate
    *  — `sendEstimate` targets the facilitator only (ADR-003, "Single owner") —
    *  so there is no participant-side handling here. */
-  applyRemoteEstimate: (itemId: string, estimate: Estimate, round?: number) => void
+  applyRemoteEstimate: (itemId: string, estimate: Estimate, round: number) => void
   /** Participant: record this client's own (already valid) estimate for the
    *  round. No-op when there is no active round. */
   submitEstimate: (estimate: Estimate) => void

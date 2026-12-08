@@ -164,7 +164,7 @@ rejection that the retry policy keys on:
 | `disconnected` | No active peer, or the link died in flight | Do not retry — escalate to reconnect |
 | `timeout` | Link alive, facilitator did not answer | Retry, at most twice (~500ms / ~1500ms backoff) |
 | `aborted` | We cancelled | Do not retry |
-| `rejected` | Handler threw: a role that takes no estimates or has no snapshot refuses by throwing | Surface after one attempt |
+| `rejected` | Handler threw: a role that takes no estimates or has no snapshot refuses by throwing, or the facilitator refuses a malformed message (bad estimate, no item id, no round) | Surface after one attempt |
 
 Total retry budget stays under Trystero's 5-second ICE teardown with margin to spare — three
 800ms attempts plus 500ms/1500ms backoff is 4.4s worst case, not the full 5s — so a retry

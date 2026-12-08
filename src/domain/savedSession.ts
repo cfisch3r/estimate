@@ -56,7 +56,6 @@ function savedItemOf(
   item: ItemInput,
   position: number,
 ): Result<SavedItem, SavedSessionError> {
-  // A blank id would mean "no item" to a live session's messages.
   if (item.id.trim().length === 0) {
     return { ok: false, error: { code: 'item-without-id', position } }
   }
