@@ -14,9 +14,10 @@ export function Field({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return <div className={['field', className].filter(Boolean).join(' ')} {...props} />
 }
 
-// A generic pass-through wrapper: oxlint can't see through the `{...props}`
-// spread to confirm a literal `htmlFor` here; the check belongs at the call sites.
-export function FieldLabel(props: LabelHTMLAttributes<HTMLLabelElement>) {
+// oxlint can't see through the `{...props}` spread; the type requires `htmlFor`.
+export function FieldLabel(
+  props: LabelHTMLAttributes<HTMLLabelElement> & { htmlFor: string },
+) {
   // oxlint-disable-next-line jsx-a11y/label-has-associated-control
   return <label {...props} />
 }

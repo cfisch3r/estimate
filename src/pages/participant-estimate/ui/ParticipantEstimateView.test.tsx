@@ -121,8 +121,6 @@ describe('ParticipantEstimateView', () => {
     }
   })
 
-  // A reconnect resets connectionStatus to 'connecting', so the alarm can't be
-  // keyed off status alone: a failed rejoin would look like a healthy session.
   it('keeps warning when a manual reconnect fails to find anyone', () => {
     vi.useFakeTimers()
     try {

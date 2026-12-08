@@ -20,7 +20,9 @@ export type ActionResult = { ok: true } | { ok: false; error: string }
 
 declare const EstimateBrand: unique symbol
 
-/** Only producible via createEstimate(): best > 0 and best <= likely <= worst. */
+/** Only producible via createEstimate(), which enforces every estimate rule. The
+ *  brand is compile-time only, so an Estimate stays plain JSON on the wire and in
+ *  session files. */
 export type Estimate = RawEstimateInput & { readonly [EstimateBrand]: true }
 
 export type EstimateField = 'best' | 'likely' | 'worst'
