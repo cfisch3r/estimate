@@ -1,3 +1,4 @@
+import type { SessionCode } from '../../domain/sessionCode'
 import { participantAnnounceFor } from '../../domain/connection'
 import type { DiagnosticEvent } from '../../domain/diagnosis/types'
 import type {
@@ -28,7 +29,7 @@ export interface OpenLink {
 export interface RoleOpening<S extends LiveSession> {
   /** Recorded in the connection diagnosis only. */
   role: SessionRole
-  join(joinSession: JoinSession, code: string): S
+  join(joinSession: JoinSession, code: SessionCode): S
   /** The status the user sees for the link's current state. */
   statusOf(state: ConnectionState, session: S): ConnectionStatus
   /** Subscribes the role's own handlers; called once per open, with fresh state. */
@@ -38,10 +39,10 @@ export interface RoleOpening<S extends LiveSession> {
 /** The one open live session, and what both roles do the same way with it. */
 export interface LiveLink {
   /** Leave whatever was open and open `code` the way `opening` says. */
-  open<S extends LiveSession>(code: string, opening: RoleOpening<S>): void
+  open<S extends LiveSession>(code: SessionCode, opening: RoleOpening<S>): void
   /** Open `code` again in the role the last session was opened in. Does
    *  nothing before an open or after `leave`. */
-  reopen(code: string): void
+  reopen(code: SessionCode): void
   /** Leave the room and reset the connection status. */
   leave(): void
   /** Leave the room without touching the stores. */
@@ -59,7 +60,7 @@ export function createLiveLink(deps: {
   diagnostics: DiagnosticsLog
 }): LiveLink {
   let current: { session: LiveSession; unsubscribe: Unsubscribe } | null = null
-  let reopenAs: ((code: string) => void) | null = null
+  let reopenAs: ((code: SessionCode) => void) | null = null
 
   // The port promises never to throw.
   const record = (event: DiagnosticEvent) => deps.diagnostics.record(event)
@@ -88,7 +89,7 @@ export function createLiveLink(deps: {
     if (announcement) session.sendAnnounce(announcement)
   }
 
-  function open<S extends LiveSession>(code: string, opening: RoleOpening<S>) {
+  function open<S extends LiveSession>(code: SessionCode, opening: RoleOpening<S>) {
     close()
     lastRecordedStatus = null
     const session = opening.join(deps.joinSession, code)

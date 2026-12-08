@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { screenAccessFor } from './screenAccess'
 import type { ScreenAccessState } from './screenAccess'
+import { sessionCodeOf } from './testFixtures'
 
 describe('screenAccessFor', () => {
   const state = (overrides: Partial<ScreenAccessState> = {}): ScreenAccessState => ({
@@ -12,8 +13,17 @@ describe('screenAccessFor', () => {
     ...overrides,
   })
   const participant = (overrides: Partial<ScreenAccessState> = {}) =>
-    state({ mode: 'live', role: 'participant', sessionId: 'K7F9Q2', ...overrides })
-  const facilitator = state({ mode: 'live', sessionId: 'K7F9Q2', started: true })
+    state({
+      mode: 'live',
+      role: 'participant',
+      sessionId: sessionCodeOf('K7F9Q2'),
+      ...overrides,
+    })
+  const facilitator = state({
+    mode: 'live',
+    sessionId: sessionCodeOf('K7F9Q2'),
+    started: true,
+  })
 
   it.each([
     // Workspace: a live participant belongs on their estimate screen.

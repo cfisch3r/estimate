@@ -4,7 +4,7 @@ import type { DiagnosticsLog } from '../../application/ports/outbound/diagnostic
 import type { DiagnosticEvent } from '../../domain/diagnosis/types'
 import type { SessionSnapshot } from '../../domain/types'
 import { createEstimate } from '../../domain/estimate'
-import { displayNameOf } from '../../domain/testFixtures'
+import { displayNameOf, sessionCodeOf } from '../../domain/testFixtures'
 
 const { joinRoomMock, fakeRoom } = vi.hoisted(() => {
   type Handler = ((...args: never[]) => unknown) | null
@@ -547,7 +547,7 @@ function fakeDiagnostics() {
 describe('createJoinSession', () => {
   it('records peers joining and leaving by a shortened peer id', () => {
     const { events, diagnostics } = fakeDiagnostics()
-    createJoinSession({ diagnostics }).asParticipant('session-abc')
+    createJoinSession({ diagnostics }).asParticipant(sessionCodeOf('session-abc'))
 
     peerJoins('abcdefghijklmnop')
     peerLeaves('abcdefghijklmnop')
@@ -560,7 +560,9 @@ describe('createJoinSession', () => {
 
   it("records Trystero's room error with the peer id shortened, and still disconnects", () => {
     const { events, diagnostics } = fakeDiagnostics()
-    const session = createJoinSession({ diagnostics }).asParticipant('session-abc')
+    const session = createJoinSession({ diagnostics }).asParticipant(
+      sessionCodeOf('session-abc'),
+    )
 
     roomFails({
       code: 'decrypt-failed',
@@ -580,7 +582,7 @@ describe('createJoinSession', () => {
 
   it('records a room error that is no join failure by its code only, never its text', () => {
     const { events, diagnostics } = fakeDiagnostics()
-    createJoinSession({ diagnostics }).asParticipant('session-abc')
+    createJoinSession({ diagnostics }).asParticipant(sessionCodeOf('session-abc'))
 
     roomFails({
       code: 'relay-failed',
@@ -596,7 +598,7 @@ describe('createJoinSession', () => {
 
   it('records a join failure that names no peer without a peer', () => {
     const { events, diagnostics } = fakeDiagnostics()
-    createJoinSession({ diagnostics }).asParticipant('session-abc')
+    createJoinSession({ diagnostics }).asParticipant(sessionCodeOf('session-abc'))
 
     roomFails({ code: 'handshake-failed', message: 'handshake failed' })
 
@@ -608,7 +610,7 @@ describe('createJoinSession', () => {
     vi.stubGlobal('RTCPeerConnection', BrowserPeerConnection)
     try {
       const { diagnostics } = fakeDiagnostics()
-      createJoinSession({ diagnostics }).asParticipant('session-abc')
+      createJoinSession({ diagnostics }).asParticipant(sessionCodeOf('session-abc'))
 
       const polyfill = joinRoomMock.mock.calls[0]?.[0].rtcPolyfill
       expect(polyfill && new polyfill()).toBeInstanceOf(BrowserPeerConnection)
@@ -619,7 +621,7 @@ describe('createJoinSession', () => {
 
   it('records a peer that Trystero reports twice only once', () => {
     const { events, diagnostics } = fakeDiagnostics()
-    createJoinSession({ diagnostics }).asParticipant('session-abc')
+    createJoinSession({ diagnostics }).asParticipant(sessionCodeOf('session-abc'))
 
     peerJoins('abcdefghijklmnop')
     peerJoins('abcdefghijklmnop')
@@ -632,8 +634,8 @@ describe('createJoinSession', () => {
     try {
       const { diagnostics } = fakeDiagnostics()
       const join = createJoinSession({ diagnostics })
-      join.asFacilitator('session-abc')
-      join.asParticipant('session-abc')
+      join.asFacilitator(sessionCodeOf('session-abc'))
+      join.asParticipant(sessionCodeOf('session-abc'))
 
       const [first, second] = joinRoomMock.mock.calls.map(
         ([config]) => config.rtcPolyfill,

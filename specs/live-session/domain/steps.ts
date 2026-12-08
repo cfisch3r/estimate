@@ -9,6 +9,7 @@ import {
 } from '../../../src/domain/connection'
 import type { ConnectionEntry } from '../../../src/domain/connection'
 import { createDisplayName } from '../../../src/domain/displayName'
+import { parseSessionCode } from '../../../src/domain/sessionCode'
 import { deliveryStateFor } from '../../../src/domain/delivery'
 import { aggregateEstimates } from '../../../src/domain/estimate'
 import type { ActionResult, Estimate, EstimationUnit } from '../../../src/domain/estimate'
@@ -40,7 +41,12 @@ import {
   buildSessionSnapshot,
   sessionFieldsFromSnapshot,
 } from '../../../src/domain/snapshot'
-import { aggregateOf, estimateOf, itemOf } from '../../../src/domain/testFixtures'
+import {
+  aggregateOf,
+  estimateOf,
+  itemOf,
+  sessionCodeOf,
+} from '../../../src/domain/testFixtures'
 import type {
   ConnectionStatus,
   Item,
@@ -991,7 +997,7 @@ Then("{word}'s name is {word}", (world: QuickPickleWorld, name: string, fate: st
 When(
   'the facilitator starts a live session with the code {string}',
   (world: QuickPickleWorld, code: string) => {
-    data(world).entry = facilitatorStart(code)
+    data(world).entry = facilitatorStart(sessionCodeOf(code))
   },
 )
 
@@ -1010,10 +1016,12 @@ Then('the facilitator is connecting', (world: QuickPickleWorld) => {
 When(
   'a participant joins with the code {string} and the name {string}',
   (world: QuickPickleWorld, code: string, name: string) => {
+    const sessionCode = parseSessionCode(code)
     const displayName = createDisplayName(name)
-    data(world).entry = displayName.ok
-      ? participantJoin(code, displayName.value, 'participant-id')
-      : null
+    data(world).entry =
+      sessionCode.ok && displayName.ok
+        ? participantJoin(sessionCode.value, displayName.value, 'participant-id')
+        : null
   },
 )
 

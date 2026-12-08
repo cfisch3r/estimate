@@ -1,3 +1,4 @@
+import type { SessionCode } from '../../domain/sessionCode'
 import { deriveConnectionStatus } from '../../domain/connection'
 import type { Estimate } from '../../domain/estimate'
 import { needsResend, roundKey } from '../../domain/resend'
@@ -10,7 +11,7 @@ import { withKindDrivenRetry } from './retryPolicy'
 
 export interface ParticipantRole {
   /** Open `code` as a participant, leaving whatever was open. */
-  open(code: string): void
+  open(code: SessionCode): void
   /** Send this participant's validated estimate (with the item and round it's
    *  for) to the facilitator only — never broadcast to the mesh (ADR-003,
    *  "Single owner"). Applies the shared kind-driven retry policy internally;

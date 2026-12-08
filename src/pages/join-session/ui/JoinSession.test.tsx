@@ -6,6 +6,7 @@ import { JoinSession } from './JoinSession'
 import { RECONNECT_GRACE_MS } from '../../../shared/lib/useConnectionPhase'
 import { ParticipantIdentityContext } from '../../../application/composition'
 import { useSessionStore, useConnectionStore } from '../../../application/testing'
+import { sessionCodeOf } from '../../../domain/testFixtures'
 
 const { connectMock, disconnectMock, navigateMock } = vi.hoisted(() => ({
   connectMock: vi.fn(),
@@ -95,7 +96,7 @@ describe('JoinSession', () => {
     expect(useConnectionStore.getState()).toMatchObject({
       mode: 'live',
       role: 'participant',
-      sessionId: 'K7F9Q2',
+      sessionId: sessionCodeOf('K7F9Q2'),
       myName: 'Sam Rivera',
       connectionStatus: 'connecting',
     })
@@ -225,7 +226,7 @@ describe('JoinSession', () => {
     useConnectionStore.setState({
       mode: 'live',
       role: 'participant',
-      sessionId: 'K7F9Q2',
+      sessionId: sessionCodeOf('K7F9Q2'),
       connectionStatus: 'connecting',
       hasEverConnected: false,
     })

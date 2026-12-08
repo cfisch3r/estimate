@@ -1,3 +1,4 @@
+import type { SessionCode } from '../../domain/sessionCode'
 import { deriveConnectionStatus, shouldBroadcastSnapshot } from '../../domain/connection'
 import { shouldPruneDeparted } from '../../domain/roster'
 import { buildSessionSnapshot, snapshotChangeKey } from '../../domain/snapshot'
@@ -9,7 +10,7 @@ import type { LiveLink, RoleOpening } from './liveLink'
 
 export interface FacilitatorRole {
   /** Open `code` as the facilitator, leaving whatever was open. */
-  open(code: string): void
+  open(code: SessionCode): void
 }
 
 /** The facilitator owns the session's state: it takes the estimates, answers a
@@ -47,10 +48,7 @@ export function createFacilitatorRole(deps: { link: LiveLink }): FacilitatorRole
       let lastSnapshotKey = ''
       const broadcast = () => {
         const connection = useConnectionStore.getState()
-        if (
-          !shouldBroadcastSnapshot(connection.mode, connection.role, connection.sessionId)
-        )
-          return
+        if (!shouldBroadcastSnapshot(connection.mode, connection.role)) return
         const snapshot = computeSnapshot()
         const key = snapshotChangeKey(snapshot)
         if (key === lastSnapshotKey) return

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { useLiveSession, type ConnectionState } from '../application/composition'
 import { LiveSessionProvider } from './LiveSessionProvider'
 import { useConnectionStore } from '../application/testing'
+import { sessionCodeOf } from '../domain/testFixtures'
 
 const { joinSessionMock, fakeSession } = vi.hoisted(() => {
   const state: ConnectionState = { status: 'connecting', peerIds: [] }
@@ -37,7 +38,9 @@ const diagnostics = {
 
 function Consumer() {
   const { facilitator } = useLiveSession()
-  return <button onClick={() => facilitator.open('K7F9Q2')}>connect</button>
+  return (
+    <button onClick={() => facilitator.open(sessionCodeOf('K7F9Q2'))}>connect</button>
+  )
 }
 
 beforeEach(() => {

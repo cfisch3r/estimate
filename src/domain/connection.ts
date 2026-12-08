@@ -1,5 +1,6 @@
 import { FACILITATOR_DISPLAY_NAME, type DisplayName } from './displayName'
 import { FACILITATOR_PARTICIPANT_ID } from './participantId'
+import type { SessionCode } from './sessionCode'
 import type {
   ConnectionStatus,
   LiveConnectionStatus,
@@ -11,7 +12,7 @@ import type {
 /** Outside Live mode a client has no session and no name; in it, both. */
 export type SessionMembership =
   | { mode: 'manual'; sessionId: null; myName: null }
-  | { mode: 'live'; sessionId: string; myName: DisplayName }
+  | { mode: 'live'; sessionId: SessionCode; myName: DisplayName }
 
 /** For a participant, the link can report `'connected'` the instant it
  *  reaches ANY peer — including another participant, never the facilitator.
@@ -41,13 +42,8 @@ export type ConnectionEntry = Extract<SessionMembership, { mode: 'live' }> & {
   peerCount: number
 }
 
-/** Session codes are shared out of band, so tolerate stray whitespace and case. */
-function normalizeSessionCode(raw: string): string {
-  return raw.trim().toUpperCase()
-}
-
 /** The connection state of a facilitator who has just started a live session. */
-export function facilitatorStart(sessionCode: string): ConnectionEntry {
+export function facilitatorStart(sessionCode: SessionCode): ConnectionEntry {
   return {
     mode: 'live',
     role: 'facilitator',
@@ -60,23 +56,16 @@ export function facilitatorStart(sessionCode: string): ConnectionEntry {
   }
 }
 
-export function hasSessionCode(sessionCode: string): boolean {
-  return normalizeSessionCode(sessionCode).length > 0
-}
-
-/** The connection state of a participant joining `sessionCode` as `name`, or
- *  `null` when there is no code. */
+/** The connection state of a participant joining `sessionCode` as `name`. */
 export function participantJoin(
-  sessionCode: string,
+  sessionCode: SessionCode,
   name: DisplayName,
   participantId: string,
-): (ConnectionEntry & { participantId: string }) | null {
-  const code = normalizeSessionCode(sessionCode)
-  if (code.length === 0) return null
+): ConnectionEntry & { participantId: string } {
   return {
     mode: 'live',
     role: 'participant',
-    sessionId: code,
+    sessionId: sessionCode,
     myName: name,
     participantId,
     participantNames: { [participantId]: name },
@@ -100,13 +89,9 @@ export function withConnectionStatus(
 }
 
 /** The facilitator broadcasts the session snapshot only while it is hosting a
- *  live session that has a code. */
-export function shouldBroadcastSnapshot(
-  mode: SessionMode,
-  role: SessionRole,
-  sessionId: string | null,
-): boolean {
-  return mode === 'live' && role === 'facilitator' && Boolean(sessionId)
+ *  live session. */
+export function shouldBroadcastSnapshot(mode: SessionMode, role: SessionRole): boolean {
+  return mode === 'live' && role === 'facilitator'
 }
 
 /** Which `participantId -> display name` a client announces to its peers, or

@@ -1,10 +1,11 @@
 import { CopyIcon } from '@phosphor-icons/react/dist/csr/Copy'
 import { Button, LiveRegion, Tag } from '../../../shared/ui'
 import { DiagnosisLink } from '../../../features/open-diagnosis'
+import type { SessionCode } from '../../../domain/sessionCode'
 import type { LiveConnectionStatus } from '../../../domain/types'
 
 interface LiveSessionStripProps {
-  sessionId: string
+  sessionId: SessionCode
   connectionStatus: LiveConnectionStatus
   peerCount: number
   hasEverConnected: boolean

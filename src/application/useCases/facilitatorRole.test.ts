@@ -11,7 +11,7 @@ import {
   type LiveSessionUnderTest,
 } from './liveSession.testKit'
 import type { FacilitatorRole } from './facilitatorRole'
-import { displayNameOf } from '../../domain/testFixtures'
+import { displayNameOf, sessionCodeOf } from '../../domain/testFixtures'
 let link: LiveSessionUnderTest['link']
 let facilitator: FacilitatorRole
 
@@ -28,7 +28,7 @@ describe('the facilitator role', () => {
   it('joins as the facilitator and takes no snapshot from anyone', () => {
     setSessionState({ mode: 'live', role: 'facilitator' })
 
-    facilitator.open('K7F9Q2')
+    facilitator.open(sessionCodeOf('K7F9Q2'))
 
     expect(joinSessionMock.asFacilitator).toHaveBeenCalledTimes(1)
     expect(joinSessionMock.asFacilitator).toHaveBeenCalledWith('K7F9Q2')
@@ -40,12 +40,12 @@ describe('the facilitator role', () => {
   })
 
   it('does not re-broadcast the snapshot on peer-join (a newcomer pulls it instead)', async () => {
-    facilitator.open('K7F9Q2')
+    facilitator.open(sessionCodeOf('K7F9Q2'))
 
     setSessionState({
       mode: 'live',
       role: 'facilitator',
-      sessionId: 'K7F9Q2',
+      sessionId: sessionCodeOf('K7F9Q2'),
       items: [
         {
           id: 'i1',
@@ -69,12 +69,12 @@ describe('the facilitator role', () => {
   })
 
   it('answers a snapshot request with the current facilitator snapshot', async () => {
-    facilitator.open('K7F9Q2')
+    facilitator.open(sessionCodeOf('K7F9Q2'))
 
     setSessionState({
       mode: 'live',
       role: 'facilitator',
-      sessionId: 'K7F9Q2',
+      sessionId: sessionCodeOf('K7F9Q2'),
       items: [
         {
           id: 'i1',
@@ -102,7 +102,7 @@ describe('the facilitator role', () => {
   })
 
   it('broadcasts revealed:true plus the frozen submissions once the facilitator reveals', async () => {
-    facilitator.open('K7F9Q2')
+    facilitator.open(sessionCodeOf('K7F9Q2'))
 
     const sub = createEstimate({ participantId: 'p1', best: 2, likely: 4, worst: 8 })
     if (!sub.ok) throw new Error('bad fixture')
@@ -110,7 +110,7 @@ describe('the facilitator role', () => {
     setSessionState({
       mode: 'live',
       role: 'facilitator',
-      sessionId: 'K7F9Q2',
+      sessionId: sessionCodeOf('K7F9Q2'),
       items: [
         {
           id: 'i1',
@@ -140,7 +140,7 @@ describe('the facilitator role', () => {
       role: 'facilitator',
       myName: displayNameOf('Facilitator'),
     })
-    facilitator.open('K7F9Q2')
+    facilitator.open(sessionCodeOf('K7F9Q2'))
 
     emit('announce', { participantId: 'p-2', name: 'Jordan' }, 'peer-2')
     expect(useConnectionStore.getState().participantNames['p-2']).toBe('Jordan')
@@ -156,7 +156,7 @@ describe('the facilitator role', () => {
       role: 'facilitator',
       myName: displayNameOf('Facilitator'),
     })
-    facilitator.open('K7F9Q2')
+    facilitator.open(sessionCodeOf('K7F9Q2'))
 
     // Two tabs in the same browser share a participantId (see the JoinSession
     // warning) — each gets its own peerId.
@@ -189,7 +189,7 @@ describe('the facilitator role', () => {
       ],
       activeItemId: 'i1',
     })
-    facilitator.open('K7F9Q2')
+    facilitator.open(sessionCodeOf('K7F9Q2'))
 
     emit('announce', { participantId: 'p-2', name: 'Jordan' }, 'peer-2')
     emit('peerLeave', 'peer-2')
@@ -204,7 +204,7 @@ describe('the facilitator role', () => {
       myName: displayNameOf('Facilitator'),
       participantNames: { p2: displayNameOf('Jordan') },
     })
-    facilitator.open('K7F9Q2')
+    facilitator.open(sessionCodeOf('K7F9Q2'))
 
     emit('peerLeave', 'peer-never-announced')
 

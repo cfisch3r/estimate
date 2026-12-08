@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { hasSessionCode } from '../../../domain/connection'
 import { createDisplayName } from '../../../domain/displayName'
+import { parseSessionCode } from '../../../domain/sessionCode'
 import {
   useJoinFlow,
   useLeaveLiveSession,
@@ -16,11 +16,12 @@ export function useJoinForm() {
 
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
+  const sessionCode = parseSessionCode(code)
   const displayName = createDisplayName(name)
-  const canSubmit = hasSessionCode(code) && displayName.ok
+  const canSubmit = sessionCode.ok && displayName.ok
 
   function submit() {
-    if (hasSessionCode(code) && displayName.ok) join(code, displayName.value)
+    if (sessionCode.ok && displayName.ok) join(sessionCode.value, displayName.value)
   }
 
   return { code, setCode, name, setName, canSubmit, submit, connecting, failed, leave }

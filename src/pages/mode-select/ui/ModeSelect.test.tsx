@@ -8,6 +8,7 @@ import { SessionFilesContext } from '../../../application/composition'
 import { useSessionStore, useConnectionStore } from '../../../application/testing'
 import { createSavedSession } from '../../../domain/savedSession'
 import type { SavedSessionInput } from '../../../domain/savedSession'
+import { sessionCodeOf } from '../../../domain/testFixtures'
 
 const { connectMock, navigateMock } = vi.hoisted(() => ({
   connectMock: vi.fn(),
@@ -96,7 +97,7 @@ describe('ModeSelect', () => {
     useConnectionStore.setState({
       mode: 'live',
       role: 'participant',
-      sessionId: 'K7F9Q2',
+      sessionId: sessionCodeOf('K7F9Q2'),
       hasEverConnected: true,
     })
     renderModeSelect()

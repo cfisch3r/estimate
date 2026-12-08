@@ -1,3 +1,4 @@
+import type { SessionCode } from './sessionCode'
 import type { SessionMode, SessionRole } from './types'
 
 /** The state a screen's access depends on: the connection, and whether a mode
@@ -5,7 +6,7 @@ import type { SessionMode, SessionRole } from './types'
 export type ScreenAccessState = {
   mode: SessionMode
   role: SessionRole
-  sessionId: string | null
+  sessionId: SessionCode | null
   hasEverConnected: boolean
   started: boolean
 }

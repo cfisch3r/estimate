@@ -6,6 +6,7 @@ import {
 } from '../../domain/connection'
 import type { SessionMembership } from '../../domain/connection'
 import type { DisplayName } from '../../domain/displayName'
+import type { SessionCode } from '../../domain/sessionCode'
 import type { LiveConnectionStatus, SessionRole } from '../../domain/types'
 
 interface ConnectionFields {
@@ -34,16 +35,12 @@ interface ConnectionActions {
   applyParticipantName: (participantId: string, name: DisplayName) => void
   /** Facilitator: forget a departed peer's display name once its connection drops. */
   removeParticipant: (participantId: string) => void
-  startCollaborative: (sessionCode: string) => void
-  /** Returns the session code the join accepted (normalised), or `null` when
-   *  the join did not proceed, so a caller composing this with another store's
-   *  reset (e.g. `useJoinLiveSession` clearing the round view) doesn't do so on
-   *  a no-op call, and opens the link with the code the store holds. */
+  startCollaborative: (sessionCode: SessionCode) => void
   joinLiveSession: (
-    sessionCode: string,
+    sessionCode: SessionCode,
     name: DisplayName,
     participantId: string,
-  ) => string | null
+  ) => void
   leaveLiveSession: () => void
 }
 
@@ -81,12 +78,8 @@ export const useConnectionStore = create<ConnectionStore>((set) => ({
 
   startCollaborative: (sessionCode) => set(facilitatorStart(sessionCode)),
 
-  joinLiveSession: (sessionCode, name, participantId) => {
-    const entry = participantJoin(sessionCode, name, participantId)
-    if (entry === null) return null
-    set(entry)
-    return entry.sessionId
-  },
+  joinLiveSession: (sessionCode, name, participantId) =>
+    set(participantJoin(sessionCode, name, participantId)),
 
   leaveLiveSession: () => {
     set({ ...CONNECTION_DEFAULTS })
