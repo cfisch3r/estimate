@@ -1,6 +1,11 @@
 import type { ActionResult, Estimate } from './estimate'
 import { isFinalized } from './item'
-import type { Item, LiveRound, SessionSnapshot } from './types'
+import type { Item, LiveRound, RoundReveal, SessionSnapshot } from './types'
+
+/** A round's reveal state; the submissions are kept only once it is revealed. */
+export function roundReveal(revealed: boolean, submissions: Estimate[]): RoundReveal {
+  return revealed ? { revealed: true, submissions } : { revealed: false, submissions: [] }
+}
 
 /** Upsert `next` into `list` keyed by participantId — last write wins, insertion
  *  order (and thus submission order) preserved for existing entries. */
@@ -81,11 +86,7 @@ export function recordOwnSubmission(
   estimate: Estimate,
 ): LiveRound | null {
   if (!liveRound) return null
-  return {
-    ...liveRound,
-    mySubmission: estimate,
-    submissions: upsertByParticipant(liveRound.submissions, estimate),
-  }
+  return { ...liveRound, mySubmission: estimate }
 }
 
 /** The participant's round view after adopting the facilitator's broadcast
@@ -106,15 +107,11 @@ export function adoptSnapshot(
     previous.round === snapshot.round
   return {
     item: snapshot.currentItem,
-    // Pre-reveal, estimate values never reach a participant at all (ADR-003,
-    // "Single owner") — only the roster drives "N of M submitted". Post-reveal,
-    // the snapshot's frozen submission set is the only source.
-    submissions: snapshot.revealed ? snapshot.submissions : [],
     // The facilitator's snapshot is authoritative for reveal state (it's pulled on
     // every connect/reconnect, unlike a one-shot event), so a peer joining or
     // reconnecting mid-reveal lands on the revealed view and a peer that missed a
     // Retry is un-latched.
-    revealed: snapshot.revealed,
+    ...roundReveal(snapshot.revealed, snapshot.submissions),
     round: snapshot.round,
     roster: snapshot.roster,
     mySubmission: carryOver ? previous.mySubmission : null,

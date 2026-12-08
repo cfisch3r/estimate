@@ -1,5 +1,6 @@
 import type { Estimate } from '../../domain/estimate'
 import type { ParticipantAnnounce } from '../../domain/types'
+import { roundReveal } from '../../domain/round'
 import { parseWireEstimate, parseWireFinalResult, parseWireUnit } from './wireParse'
 import type { RosterEntry, SessionSnapshot, SnapshotItem } from '../../domain/types'
 
@@ -226,11 +227,10 @@ function parseSnapshot(data: unknown): SessionSnapshot | null {
     // store default so the participant still gets the round.
     unit: parseWireUnit(data.unit, 'days'),
     // Same tolerance for `revealed` (older builds omit it): default to false.
-    revealed: data.revealed === true,
+    ...roundReveal(data.revealed === true, sanitizeSubmissions(data.submissions)),
     // Same tolerance for `round` (older builds omit it): default to 0.
     round: typeof data.round === 'number' ? data.round : 0,
     roster: sanitizeRoster(data.roster),
-    submissions: sanitizeSubmissions(data.submissions),
     finalizedItemIds: data.finalizedItemIds,
     // Tolerate a missing or invalid final result (older builds omit it): none,
     // so the participant falls back to the round view it had before.

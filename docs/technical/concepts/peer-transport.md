@@ -169,11 +169,11 @@ SessionSnapshot:                # what syncState and the requestSnapshot reply c
   finalizedItemIds: string[]
   sessionName: string
   unit: EstimationUnit
-  revealed: boolean
+  revealed: boolean                    # a peer joining mid-reveal lands on the revealed view
+  submissions: Estimate[]              # the frozen set; always [] unless revealed (one type, RoundReveal)
   round: number
   roster: { participantId, submitted, connected }[]  # values-free
   finalResult: AggregateResult | null  # the active item's; may travel before a reveal, it holds no one's own values
-  submissions: Estimate[]              # the frozen set, only once revealed
 ```
 
 **Timeouts and failures**<br>
@@ -191,7 +191,7 @@ input and the domain, so the UI only ever sees validated estimates.
 | Action | Rejected unless | Repaired when missing or malformed |
 |---|---|---|
 | `submitEstimate` | The estimate passes the estimate's own validation. A failure rejects the request; our own clients never send one, so it means a bug | A message without a non-empty item id is read as a bare estimate under an empty item id, which the facilitator records against the active round, as older builds sent it. A missing round is left out, so an older build's submission skips the round check instead of counting as round 0 |
-| `syncState` | `currentItem` and `finalizedItemIds` have the right shape | `unit` → `days`, `revealed` → `false`, `round` → `0`, `finalResult` → `null` (a rule-breaking one is logged), `sessionName` → `''`. A malformed roster entry or submission is dropped on its own, not the whole snapshot |
+| `syncState` | `currentItem` and `finalizedItemIds` have the right shape | `unit` → `days`, `revealed` → `false`, `round` → `0`, `finalResult` → `null` (a rule-breaking one is logged), `sessionName` → `''`, `submissions` → `[]` unless `revealed`. A malformed roster entry or submission is dropped on its own, not the whole snapshot |
 | `announce` | It has a non-empty participant id and a name that's non-empty after trimming | The name is trimmed and cut to 80 characters |
 
 **Right sender**<br>

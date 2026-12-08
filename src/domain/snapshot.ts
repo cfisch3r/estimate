@@ -1,5 +1,6 @@
 import { isFinalized } from './item'
 import { buildRoster } from './roster'
+import { roundReveal } from './round'
 import type { Item, SessionSnapshot } from './types'
 import type { EstimationUnit } from './estimate'
 
@@ -15,26 +16,22 @@ interface SnapshotInput {
 
 /** Facilitator: the live-session snapshot, computed fresh on demand — both as
  *  the payload of a change broadcast and as the answer to a participant's
- *  `requestSnapshot` pull. Estimate values reach participants only once
- *  revealed (ADR-003, "Single owner"); pre-reveal, the roster is what drives
- *  "N of M submitted". */
+ *  `requestSnapshot` pull. */
 export function buildSessionSnapshot(input: SnapshotInput): SessionSnapshot {
   const active = input.items.find((item) => item.id === input.activeItemId) ?? null
-  const revealed = active?.revealed ?? false
   return {
     currentItem: active
       ? { id: active.id, title: active.title, description: active.description }
       : null,
     sessionName: input.sessionName,
     unit: input.unit,
-    revealed,
+    ...roundReveal(active?.revealed ?? false, active?.submissions ?? []),
     round: active?.round ?? 0,
     roster: buildRoster(
       input.participantNames,
       active?.submissions.map((s) => s.participantId) ?? [],
       input.connectedParticipantIds,
     ),
-    submissions: revealed && active ? active.submissions : [],
     finalizedItemIds: input.items.filter(isFinalized).map((item) => item.id),
     finalResult: active?.finalResult ?? null,
   }

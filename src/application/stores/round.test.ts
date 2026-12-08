@@ -219,7 +219,7 @@ describe('submitEstimate', () => {
     })
   })
 
-  it('records the estimate and its values as the local submission', () => {
+  it('records the estimate as the own submission, keeping it out of the unrevealed round', () => {
     useRoundStore
       .getState()
       .submitEstimate(
@@ -228,8 +228,7 @@ describe('submitEstimate', () => {
 
     const round = useRoundStore.getState().liveRound!
     expect(round.mySubmission).toMatchObject({ best: 3, likely: 5, worst: 8 })
-    expect(round.submissions).toHaveLength(1)
-    expect(round.submissions[0]).toMatchObject({ participantId: 'me-123', best: 3 })
+    expect(round.submissions).toEqual([])
   })
 
   it('replaces the earlier submission on a revise', () => {
@@ -245,7 +244,6 @@ describe('submitEstimate', () => {
       )
 
     const round = useRoundStore.getState().liveRound!
-    expect(round.submissions).toHaveLength(1)
     expect(round.mySubmission).toMatchObject({ best: 3, likely: 5, worst: 13 })
   })
 

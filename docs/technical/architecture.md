@@ -387,7 +387,7 @@ Product and design decisions that have no ADR:
 |---|---|---|
 | Correctness | The same inputs give the same range in both modes | One pure engine, 100% domain coverage |
 | Reliability | A dropped link or late join still ends on the right view | Snapshot pull, retry policy, versioned rounds (ADR-003), real-WebRTC e2e tests |
-| Privacy | A participant never sees another's values before the reveal | Targeted sends to the facilitator, a values-free roster |
+| Privacy | A participant never sees another's values before the reveal | Targeted sends to the facilitator, a values-free roster, round and snapshot types that can't hold values before the reveal |
 | Zero operations | No server to run or pay for | Static hosting, public relays and STUN |
 | Accessibility | Keyboard and screen-reader use of the estimate flow | ADR-008 |
 | Maintainability | A new feature has an obvious home, a boundary violation fails CI | [Architecture rules](architecture-rules.md), the `react-webapp-architecture` plugin's placement skill and reviewer |
