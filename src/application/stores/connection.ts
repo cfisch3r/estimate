@@ -1,3 +1,4 @@
+import type { ParticipantId } from '../../domain/participantId'
 import { create } from 'zustand'
 import {
   facilitatorStart,
@@ -13,7 +14,7 @@ interface ConnectionFields {
   role: SessionRole
   /** Stable per-browser id for this participant (persisted in `localStorage`, reused
    *  across joins/reconnects), used as the submission key. */
-  participantId: string
+  participantId: ParticipantId | null
   connectionStatus: LiveConnectionStatus
   /** Whether this client has reached at least one peer since joining the current
    *  session. Distinguishes "still trying to get in" from "was in, lost it" —
@@ -32,14 +33,14 @@ interface ConnectionActions {
   setConnectionStatus: (status: LiveConnectionStatus) => void
   setPeerCount: (count: number) => void
   /** Record a peer's (or own) `participantId -> display name` mapping. */
-  applyParticipantName: (participantId: string, name: DisplayName) => void
+  applyParticipantName: (participantId: ParticipantId, name: DisplayName) => void
   /** Facilitator: forget a departed peer's display name once its connection drops. */
-  removeParticipant: (participantId: string) => void
+  removeParticipant: (participantId: ParticipantId) => void
   startCollaborative: (sessionCode: SessionCode) => void
   joinLiveSession: (
     sessionCode: SessionCode,
     name: DisplayName,
-    participantId: string,
+    participantId: ParticipantId,
   ) => void
   leaveLiveSession: () => void
 }
@@ -51,7 +52,7 @@ const CONNECTION_DEFAULTS = {
   role: 'facilitator',
   sessionCode: null,
   myName: null,
-  participantId: '',
+  participantId: null,
   connectionStatus: 'idle',
   hasEverConnected: false,
   peerCount: 0,

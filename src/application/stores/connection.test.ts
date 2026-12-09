@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useConnectionStore } from './connection'
 import { useSessionStore } from './session'
-import { displayNameOf, sessionCodeOf } from '../../domain/testFixtures'
+import { displayNameOf, sessionCodeOf, participantIdOf } from '../../domain/testFixtures'
 
 function resetStore() {
   localStorage.clear()
@@ -16,7 +16,7 @@ function resetStore() {
     role: 'facilitator',
     sessionCode: null,
     myName: null,
-    participantId: '',
+    participantId: null,
     connectionStatus: 'idle',
     hasEverConnected: false,
     peerCount: 0,
@@ -59,7 +59,11 @@ describe('joinLiveSession', () => {
   it('enters a connecting participant session', () => {
     useConnectionStore
       .getState()
-      .joinLiveSession(sessionCodeOf('K7F9Q2'), displayNameOf('Sam Rivera'), 'p-1')
+      .joinLiveSession(
+        sessionCodeOf('K7F9Q2'),
+        displayNameOf('Sam Rivera'),
+        participantIdOf('p-1'),
+      )
 
     expect(useConnectionStore.getState()).toMatchObject({
       mode: 'live',
@@ -73,16 +77,24 @@ describe('joinLiveSession', () => {
   it('stores the participant id it is given', () => {
     useConnectionStore
       .getState()
-      .joinLiveSession(sessionCodeOf('K7F9Q2'), displayNameOf('Sam'), 'p-1')
+      .joinLiveSession(
+        sessionCodeOf('K7F9Q2'),
+        displayNameOf('Sam'),
+        participantIdOf('p-1'),
+      )
     expect(useConnectionStore.getState().participantId).toBe('p-1')
   })
 
   it("seeds the participant's own display name against their id", () => {
     useConnectionStore
       .getState()
-      .joinLiveSession(sessionCodeOf('K7F9Q2'), displayNameOf('Sam Rivera'), 'p-1')
-    const { participantId, participantNames } = useConnectionStore.getState()
-    expect(participantNames).toEqual({ [participantId]: 'Sam Rivera' })
+      .joinLiveSession(
+        sessionCodeOf('K7F9Q2'),
+        displayNameOf('Sam Rivera'),
+        participantIdOf('p-1'),
+      )
+    const { participantNames } = useConnectionStore.getState()
+    expect(participantNames).toEqual({ 'p-1': 'Sam Rivera' })
   })
 })
 
@@ -90,7 +102,11 @@ describe('leaveLiveSession', () => {
   it('resets every live field', () => {
     useConnectionStore
       .getState()
-      .joinLiveSession(sessionCodeOf('K7F9Q2'), displayNameOf('Sam'), 'p-1')
+      .joinLiveSession(
+        sessionCodeOf('K7F9Q2'),
+        displayNameOf('Sam'),
+        participantIdOf('p-1'),
+      )
     useConnectionStore.getState().setConnectionStatus('connected')
     useConnectionStore.getState().setPeerCount(3)
 
@@ -101,7 +117,7 @@ describe('leaveLiveSession', () => {
       role: 'facilitator',
       sessionCode: null,
       myName: null,
-      participantId: '',
+      participantId: null,
       connectionStatus: 'idle',
       peerCount: 0,
     })
@@ -110,8 +126,14 @@ describe('leaveLiveSession', () => {
   it('clears participantNames on leave', () => {
     useConnectionStore
       .getState()
-      .joinLiveSession(sessionCodeOf('K7F9Q2'), displayNameOf('Sam'), 'p-1')
-    useConnectionStore.getState().applyParticipantName('peer-1', displayNameOf('Jordan'))
+      .joinLiveSession(
+        sessionCodeOf('K7F9Q2'),
+        displayNameOf('Sam'),
+        participantIdOf('p-1'),
+      )
+    useConnectionStore
+      .getState()
+      .applyParticipantName(participantIdOf('peer-1'), displayNameOf('Jordan'))
     useConnectionStore.getState().leaveLiveSession()
     expect(useConnectionStore.getState().participantNames).toEqual({})
   })
@@ -119,9 +141,15 @@ describe('leaveLiveSession', () => {
 
 describe('applyParticipantName', () => {
   it('inserts and overwrites entries without disturbing the rest of the map', () => {
-    useConnectionStore.getState().applyParticipantName('a', displayNameOf('Ada'))
-    useConnectionStore.getState().applyParticipantName('b', displayNameOf('Bo'))
-    useConnectionStore.getState().applyParticipantName('a', displayNameOf('Ada L.'))
+    useConnectionStore
+      .getState()
+      .applyParticipantName(participantIdOf('a'), displayNameOf('Ada'))
+    useConnectionStore
+      .getState()
+      .applyParticipantName(participantIdOf('b'), displayNameOf('Bo'))
+    useConnectionStore
+      .getState()
+      .applyParticipantName(participantIdOf('a'), displayNameOf('Ada L.'))
 
     expect(useConnectionStore.getState().participantNames).toEqual({
       a: 'Ada L.',
@@ -132,18 +160,24 @@ describe('applyParticipantName', () => {
 
 describe('removeParticipant', () => {
   it('deletes only the named entry', () => {
-    useConnectionStore.getState().applyParticipantName('a', displayNameOf('Ada'))
-    useConnectionStore.getState().applyParticipantName('b', displayNameOf('Bo'))
+    useConnectionStore
+      .getState()
+      .applyParticipantName(participantIdOf('a'), displayNameOf('Ada'))
+    useConnectionStore
+      .getState()
+      .applyParticipantName(participantIdOf('b'), displayNameOf('Bo'))
 
-    useConnectionStore.getState().removeParticipant('a')
+    useConnectionStore.getState().removeParticipant(participantIdOf('a'))
 
     expect(useConnectionStore.getState().participantNames).toEqual({ b: 'Bo' })
   })
 
   it('is a no-op for an id that was never announced', () => {
-    useConnectionStore.getState().applyParticipantName('a', displayNameOf('Ada'))
+    useConnectionStore
+      .getState()
+      .applyParticipantName(participantIdOf('a'), displayNameOf('Ada'))
 
-    useConnectionStore.getState().removeParticipant('never-announced')
+    useConnectionStore.getState().removeParticipant(participantIdOf('never-announced'))
 
     expect(useConnectionStore.getState().participantNames).toEqual({ a: 'Ada' })
   })

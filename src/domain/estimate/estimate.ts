@@ -1,3 +1,5 @@
+import { createParticipantId, type ParticipantId } from '../participantId'
+
 /** A best / likely / worst triple — the three numbers of a three-point estimate,
  *  before any participant is attached to it or its ordering is validated. */
 export interface EstimateValues {
@@ -23,7 +25,10 @@ declare const EstimateBrand: unique symbol
 /** Only producible via createEstimate(), which enforces every estimate rule. The
  *  brand is compile-time only, so an Estimate stays plain JSON on the wire and in
  *  session files. */
-export type Estimate = RawEstimateInput & { readonly [EstimateBrand]: true }
+export type Estimate = EstimateValues & {
+  participantId: ParticipantId
+  readonly [EstimateBrand]: true
+}
 
 export type EstimateField = 'best' | 'likely' | 'worst'
 
@@ -133,13 +138,12 @@ export function validateEstimateValues(
 export function createEstimate(input: RawEstimateInput): Result<Estimate, EstimateError> {
   const { participantId, best, likely, worst } = input
 
-  if (participantId.trim().length === 0) {
-    return { ok: false, error: { code: 'no-participant' } }
-  }
+  const id = createParticipantId(participantId)
+  if (!id.ok) return { ok: false, error: { code: 'no-participant' } }
   const values = validateEstimateValues(best, likely, worst)
   if (!values.ok) return values
 
-  return { ok: true, value: input as Estimate }
+  return { ok: true, value: { ...input, participantId: id.value } as Estimate }
 }
 
 /** One sentence per rule. A Record, not a switch, so a new code without a

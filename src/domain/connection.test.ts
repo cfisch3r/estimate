@@ -7,7 +7,7 @@ import {
   participantJoin,
 } from './connection'
 import type { ConnectionStatus, SessionRole } from './types'
-import { displayNameOf, sessionCodeOf } from './testFixtures'
+import { displayNameOf, sessionCodeOf, participantIdOf } from './testFixtures'
 
 const STATUSES: ConnectionStatus[] = ['connecting', 'connected', 'disconnected']
 
@@ -44,19 +44,23 @@ describe('facilitatorStart', () => {
 
 describe('participantJoin', () => {
   it('seeds the own name against the id', () => {
-    expect(participantJoin(sessionCodeOf('K7F9Q2'), displayNameOf('Sam'), 'p-1')).toEqual(
-      {
-        mode: 'live',
-        role: 'participant',
-        sessionCode: sessionCodeOf('K7F9Q2'),
-        myName: 'Sam',
-        participantId: 'p-1',
-        participantNames: { 'p-1': 'Sam' },
-        connectionStatus: 'connecting',
-        hasEverConnected: false,
-        peerCount: 0,
-      },
-    )
+    expect(
+      participantJoin(
+        sessionCodeOf('K7F9Q2'),
+        displayNameOf('Sam'),
+        participantIdOf('p-1'),
+      ),
+    ).toEqual({
+      mode: 'live',
+      role: 'participant',
+      sessionCode: sessionCodeOf('K7F9Q2'),
+      myName: 'Sam',
+      participantId: participantIdOf('p-1'),
+      participantNames: { 'p-1': 'Sam' },
+      connectionStatus: 'connecting',
+      hasEverConnected: false,
+      peerCount: 0,
+    })
   })
 })
 
@@ -79,20 +83,24 @@ describe('participantAnnounceFor', () => {
     sessionCode: sessionCodeOf('K7F9Q2'),
     role: 'participant',
     myName: displayNameOf('Sam'),
-    participantId: 'p-1',
+    participantId: participantIdOf('p-1'),
   } as const
 
   it('announces a participant under its own id and name', () => {
     expect(participantAnnounceFor(participant)).toEqual({
-      participantId: 'p-1',
+      participantId: participantIdOf('p-1'),
       name: 'Sam',
     })
   })
 
   it('announces the facilitator under the reserved facilitator id', () => {
     expect(
-      participantAnnounceFor({ ...participant, role: 'facilitator', participantId: '' }),
-    ).toEqual({ participantId: 'facilitator', name: 'Sam' })
+      participantAnnounceFor({
+        ...participant,
+        role: 'facilitator',
+        participantId: null,
+      }),
+    ).toEqual({ participantId: participantIdOf('facilitator'), name: 'Sam' })
   })
 
   it('announces nothing outside a live session or without an id', () => {
@@ -102,9 +110,9 @@ describe('participantAnnounceFor', () => {
         sessionCode: null,
         myName: null,
         role: 'participant',
-        participantId: 'p-1',
+        participantId: participantIdOf('p-1'),
       }),
     ).toBeNull()
-    expect(participantAnnounceFor({ ...participant, participantId: '' })).toBeNull()
+    expect(participantAnnounceFor({ ...participant, participantId: null })).toBeNull()
   })
 })

@@ -10,6 +10,7 @@ import {
   type Result,
 } from '../../domain/estimate'
 import { createDisplayName } from '../../domain/displayName'
+import { createParticipantId } from '../../domain/participantId'
 import type { ParticipantAnnounce } from '../../domain/types'
 
 /** The wire layer's anti-corruption boundary for estimates: every estimate that
@@ -72,8 +73,10 @@ function readFinalResult(input: unknown): ReturnType<typeof createAggregateResul
 export function parseWireAnnounce(input: unknown): ParticipantAnnounce | null {
   if (typeof input !== 'object' || input === null) return null
   const { participantId, name } = input as Record<string, unknown>
-  if (typeof participantId !== 'string' || participantId.trim().length === 0) return null
-  if (typeof name !== 'string') return null
+  if (typeof participantId !== 'string' || typeof name !== 'string') return null
+  const id = createParticipantId(participantId)
   const displayName = createDisplayName(name)
-  return displayName.ok ? { participantId, name: displayName.value } : null
+  return id.ok && displayName.ok
+    ? { participantId: id.value, name: displayName.value }
+    : null
 }

@@ -5,6 +5,7 @@ import { useRoundStore } from '../stores/round'
 import { useSessionStore } from '../stores/session'
 import { roundReveal } from '../../domain/round'
 import { applyFacilitatorSnapshot } from './applyFacilitatorSnapshot'
+import { participantIdOf } from '../../domain/testFixtures'
 
 function mine(best: number, likely: number, worst: number): Estimate {
   const result = createEstimate({ participantId: 'me-123', best, likely, worst })
@@ -33,7 +34,11 @@ beforeEach(() => {
     items: [],
     activeItemId: null,
   })
-  useConnectionStore.setState({ mode: 'manual', role: 'facilitator', participantId: '' })
+  useConnectionStore.setState({
+    mode: 'manual',
+    role: 'facilitator',
+    participantId: null,
+  })
   useRoundStore.setState({ liveRound: null })
 })
 
@@ -46,8 +51,8 @@ describe('applyFacilitatorSnapshot', () => {
       revealed: false,
       round: 0,
       roster: [
-        { participantId: 'a', submitted: false, connected: true },
-        { participantId: 'b', submitted: true, connected: true },
+        { participantId: participantIdOf('a'), submitted: false, connected: true },
+        { participantId: participantIdOf('b'), submitted: true, connected: true },
       ],
       submissions: [],
       finalizedItemIds: [],
@@ -113,8 +118,8 @@ describe('applyFacilitatorSnapshot', () => {
       revealed: false,
       round: 0,
       roster: [
-        { participantId: 'a', submitted: false, connected: true },
-        { participantId: 'b', submitted: true, connected: true },
+        { participantId: participantIdOf('a'), submitted: false, connected: true },
+        { participantId: participantIdOf('b'), submitted: true, connected: true },
       ],
       submissions: [],
       finalizedItemIds: [],
@@ -146,12 +151,22 @@ describe('applyFacilitatorSnapshot', () => {
       revealed: true,
       round: 0,
       roster: [
-        { participantId: 'a', submitted: false, connected: true },
-        { participantId: 'b', submitted: true, connected: true },
+        { participantId: participantIdOf('a'), submitted: false, connected: true },
+        { participantId: participantIdOf('b'), submitted: true, connected: true },
       ],
       submissions: [
-        makeEstimate({ participantId: 'a', best: 2, likely: 4, worst: 8 }),
-        makeEstimate({ participantId: 'b', best: 3, likely: 5, worst: 9 }),
+        makeEstimate({
+          participantId: participantIdOf('a'),
+          best: 2,
+          likely: 4,
+          worst: 8,
+        }),
+        makeEstimate({
+          participantId: participantIdOf('b'),
+          best: 3,
+          likely: 5,
+          worst: 9,
+        }),
       ],
       finalizedItemIds: [],
       finalResult: null,
@@ -234,10 +249,10 @@ describe('applyFacilitatorSnapshot', () => {
       revealed: true,
       round: 0,
       roster: [
-        { participantId: 'a', submitted: false, connected: true },
-        { participantId: 'b', submitted: true, connected: true },
+        { participantId: participantIdOf('a'), submitted: false, connected: true },
+        { participantId: participantIdOf('b'), submitted: true, connected: true },
       ],
-      submissions: [makeEstimate({ participantId: 'a' })],
+      submissions: [makeEstimate({ participantId: participantIdOf('a') })],
       finalizedItemIds: [],
       finalResult: null,
     })

@@ -561,7 +561,7 @@ useConnectionStore:         # application/stores/connection.ts
   role: facilitator | participant        # Join makes it participant
   sessionCode: SessionCode | null        # the 6-character code, also the Trystero room id; null exactly in Manual mode
   myName: DisplayName | null             # required to join, never anonymous; null exactly in Manual mode
-  participantId: string                  # stable per browser; the submission key, so a reconnect isn't counted twice
+  participantId: ParticipantId | null   # stable per browser; the submission key, so a reconnect isn't counted twice; null until a join
   connectionStatus: idle | connecting | connected | disconnected
   hasEverConnected: boolean              # latches on the first connected; tells a mid-session drop from a join still under way
   peerCount: number                      # connected peers, for the facilitator's strip

@@ -34,7 +34,7 @@ interface RawEstimateInput { participantId: string; best: number; likely: number
 type Result<T, E = string> = { ok: true; value: T } | { ok: false; error: E }
 
 declare const EstimateBrand: unique symbol
-type Estimate = RawEstimateInput & { readonly [EstimateBrand]: true }
+type Estimate = EstimateValues & { participantId: ParticipantId; readonly [EstimateBrand]: true }
 
 type EstimateError =
   | { code: 'not-finite'; fields: EstimateField[] }       // NaN or ±Infinity
@@ -42,7 +42,7 @@ type EstimateError =
   | { code: 'non-positive'; fields: ['best'] }            // best <= 0
   | { code: 'best-above-likely'; fields: ['best', 'likely'] }
   | { code: 'likely-above-worst'; fields: ['likely', 'worst'] }
-  | { code: 'no-participant' }                            // blank participantId
+  | { code: 'no-participant' }                            // createParticipantId refuses the id (blank)
 
 function createEstimate(input: RawEstimateInput): Result<Estimate, EstimateError>
 function estimateErrorText(error: EstimateError): string  // one sentence per code

@@ -4,7 +4,7 @@ import { renderHook } from '@testing-library/react'
 import { ParticipantIdentityContext } from '../ports/participantIdentityContext'
 import { useConnectionStore, useRoundStore } from '../stores'
 import { useJoinLiveSession } from './useJoinLiveSession'
-import { displayNameOf, sessionCodeOf } from '../../domain/testFixtures'
+import { displayNameOf, sessionCodeOf, participantIdOf } from '../../domain/testFixtures'
 
 const { openMock } = vi.hoisted(() => ({ openMock: vi.fn() }))
 
@@ -12,7 +12,7 @@ vi.mock('./useLiveSession', () => ({
   useLiveSession: () => ({ participant: { open: openMock } }),
 }))
 
-const getIdMock = vi.fn(() => 'p-1')
+const getIdMock = vi.fn(() => participantIdOf('p-1'))
 
 function wrapper({ children }: { children: ReactNode }) {
   return createElement(

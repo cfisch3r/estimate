@@ -1,10 +1,11 @@
+import type { ParticipantId } from '../../../domain/participantId'
 import type { EstimateValues } from '../../../domain/estimate'
 import { participantLabels } from '../../../domain/participantLabel'
 import { roundMemberIds } from '../../../domain/roster'
 import type { Item } from '../../../domain/types'
 
 export interface FacilitatorRow {
-  id: string
+  id: ParticipantId
   label: string
   submission: EstimateValues | null
 }

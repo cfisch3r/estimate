@@ -1,3 +1,4 @@
+import type { ParticipantId } from '../../../domain/participantId'
 import { Card, CardBody } from '../../../shared/ui'
 import { useSingleInfoPopover } from '../../../shared/lib/useSingleInfoPopover'
 import { EstimateTriple } from '../../../entities/estimate'
@@ -11,7 +12,7 @@ interface RevealedPanelProps {
   round: LiveRound
   unit: EstimationUnit
   kicker: string
-  participantId: string
+  participantId: ParticipantId | null
   participantNames: Record<string, string>
 }
 

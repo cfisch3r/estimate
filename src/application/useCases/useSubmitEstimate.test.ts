@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { useSubmitEstimate } from './useSubmitEstimate'
 import { useConnectionStore, useRoundStore } from '../stores'
+import { participantIdOf } from '../../domain/testFixtures'
 
 const { sendEstimateMock } = vi.hoisted(() => ({
   sendEstimateMock: vi.fn(() => Promise.resolve()),
@@ -12,7 +13,7 @@ vi.mock('./useLiveSession', () => ({
 }))
 
 function setRound(submitted: boolean) {
-  useConnectionStore.setState({ participantId: 'me' })
+  useConnectionStore.setState({ participantId: participantIdOf('me') })
   useRoundStore.setState({
     liveRound: {
       item: { id: 'item-1', title: 'T', description: '' },
@@ -21,7 +22,7 @@ function setRound(submitted: boolean) {
       mySubmission: null,
       finalResult: null,
       submissions: [],
-      roster: [{ participantId: 'me', connected: true, submitted }],
+      roster: [{ participantId: participantIdOf('me'), connected: true, submitted }],
     },
   })
 }

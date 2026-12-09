@@ -4,7 +4,7 @@ import type { DiagnosticsLog } from '../../application/ports/outbound/diagnostic
 import type { DiagnosticEvent } from '../../domain/diagnosis/types'
 import type { SessionSnapshot } from '../../domain/types'
 import { createEstimate } from '../../domain/estimate'
-import { displayNameOf, sessionCodeOf } from '../../domain/testFixtures'
+import { displayNameOf, sessionCodeOf, participantIdOf } from '../../domain/testFixtures'
 
 const { joinRoomMock, fakeRoom } = vi.hoisted(() => {
   type Handler = ((...args: never[]) => unknown) | null
@@ -225,10 +225,13 @@ describe('a live session, either role', () => {
   it('sendAnnounce delegates to the underlying announce action', () => {
     const session = joinAsParticipant('session-abc')
 
-    session.sendAnnounce({ participantId: 'p-1', name: displayNameOf('Sam Rivera') })
+    session.sendAnnounce({
+      participantId: participantIdOf('p-1'),
+      name: displayNameOf('Sam Rivera'),
+    })
 
     expect(fakeRoom.actionsByName.announce!.send).toHaveBeenCalledWith({
-      participantId: 'p-1',
+      participantId: participantIdOf('p-1'),
       name: 'Sam Rivera',
     })
   })

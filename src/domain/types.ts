@@ -1,5 +1,6 @@
 import type { AggregateResult, Estimate, EstimationUnit } from './estimate'
 import type { DisplayName } from './displayName'
+import type { ParticipantId } from './participantId'
 
 export interface Item {
   id: string
@@ -50,7 +51,7 @@ export type RoundReveal =
  *  participant's "N of M submitted" line both read this instead of raw
  *  submission values, which never reach a participant before reveal. */
 export interface RosterEntry {
-  participantId: string
+  participantId: ParticipantId
   submitted: boolean
   connected: boolean
 }
@@ -105,6 +106,6 @@ export type LiveConnectionStatus = ConnectionStatus | 'idle'
  *  peers can label reveal rows with real names instead of "Teammate N". Kept off
  *  the pure `Estimate` wire type — names never enter the estimate core. */
 export interface ParticipantAnnounce {
-  participantId: string
+  participantId: ParticipantId
   name: DisplayName
 }

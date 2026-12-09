@@ -34,7 +34,7 @@ export function useSubmitEstimate() {
       }
     }
     const result = createEstimate({
-      participantId: participantId || LOCAL_PARTICIPANT_ID,
+      participantId: participantId ?? LOCAL_PARTICIPANT_ID,
       best,
       likely,
       worst,

@@ -1,5 +1,5 @@
 import { FACILITATOR_DISPLAY_NAME, type DisplayName } from './displayName'
-import { FACILITATOR_PARTICIPANT_ID } from './participantId'
+import { FACILITATOR_PARTICIPANT_ID, type ParticipantId } from './participantId'
 import type { SessionCode } from './sessionCode'
 import type {
   ConnectionStatus,
@@ -59,8 +59,8 @@ export function facilitatorStart(sessionCode: SessionCode): ConnectionEntry {
 export function participantJoin(
   sessionCode: SessionCode,
   name: DisplayName,
-  participantId: string,
-): ConnectionEntry & { participantId: string } {
+  participantId: ParticipantId,
+): ConnectionEntry & { participantId: ParticipantId } {
   return {
     mode: 'live',
     role: 'participant',
@@ -95,13 +95,16 @@ export function shouldBroadcastSnapshot(mode: SessionMode, role: SessionRole): b
  *  `null` when it has nothing to announce (not live, or no id yet).
  *  The facilitator announces under the reserved facilitator id. */
 export function participantAnnounceFor(
-  connection: SessionMembership & { role: SessionRole; participantId: string },
+  connection: SessionMembership & {
+    role: SessionRole
+    participantId: ParticipantId | null
+  },
 ): ParticipantAnnounce | null {
   if (connection.mode !== 'live') return null
   const participantId =
     connection.role === 'facilitator'
       ? FACILITATOR_PARTICIPANT_ID
       : connection.participantId
-  if (participantId.length === 0) return null
+  if (participantId === null) return null
   return { participantId, name: connection.myName }
 }

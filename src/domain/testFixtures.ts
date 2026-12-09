@@ -7,6 +7,7 @@ import {
 } from './estimate'
 import type { AggregateResult, Estimate } from './estimate'
 import { createDisplayName, type DisplayName } from './displayName'
+import { createParticipantId, type ParticipantId } from './participantId'
 import { parseSessionCode, type SessionCode } from './sessionCode'
 import type { Item, RoundReveal } from './types'
 
@@ -66,4 +67,10 @@ export function sessionCodeOf(raw: string): SessionCode {
   const code = parseSessionCode(raw)
   if (!code.ok) throw new Error(`sessionCodeOf: invalid code "${raw}"`)
   return code.value
+}
+
+export function participantIdOf(raw: string): ParticipantId {
+  const id = createParticipantId(raw)
+  if (!id.ok) throw new Error(`participantIdOf: invalid id "${raw}"`)
+  return id.value
 }

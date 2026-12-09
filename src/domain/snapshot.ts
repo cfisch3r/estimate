@@ -1,3 +1,4 @@
+import type { ParticipantId } from './participantId'
 import { isFinalized } from './item'
 import { buildRoster } from './roster'
 import { roundReveal } from './round'
@@ -11,7 +12,7 @@ interface SnapshotInput {
   activeItemId: string | null
   participantNames: Readonly<Record<string, string>>
   /** participantIds with at least one live connection right now. */
-  connectedParticipantIds: ReadonlySet<string>
+  connectedParticipantIds: ReadonlySet<ParticipantId>
 }
 
 /** Facilitator: the live-session snapshot, computed fresh on demand — both as

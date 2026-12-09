@@ -1,4 +1,8 @@
-import { FACILITATOR_PARTICIPANT_ID } from './participantId'
+import {
+  FACILITATOR_PARTICIPANT_ID,
+  participantIdsOf,
+  type ParticipantId,
+} from './participantId'
 import type { RosterEntry } from './types'
 
 /** The people in a round, in a stable order: every announced non-facilitator
@@ -8,10 +12,12 @@ import type { RosterEntry } from './types'
  *  rows from it. */
 export function roundMemberIds(
   participantNames: Readonly<Record<string, string>>,
-  submissionIds: readonly string[],
-): string[] {
+  submissionIds: readonly ParticipantId[],
+): ParticipantId[] {
   const ids = [
-    ...Object.keys(participantNames).filter((id) => id !== FACILITATOR_PARTICIPANT_ID),
+    ...participantIdsOf(participantNames).filter(
+      (id) => id !== FACILITATOR_PARTICIPANT_ID,
+    ),
     ...submissionIds,
   ]
   return [...new Set(ids)]
@@ -22,8 +28,8 @@ export function roundMemberIds(
  *  for values instead. */
 export function buildRoster(
   participantNames: Readonly<Record<string, string>>,
-  submissionIds: readonly string[],
-  connectedParticipantIds: ReadonlySet<string>,
+  submissionIds: readonly ParticipantId[],
+  connectedParticipantIds: ReadonlySet<ParticipantId>,
 ): RosterEntry[] {
   const submitted = new Set(submissionIds)
   return roundMemberIds(participantNames, submissionIds).map((participantId) => ({
@@ -39,9 +45,9 @@ export function buildRoster(
  *  submitted — their estimate stays in the aggregate (ADR-003), and pruning
  *  the name would anonymise an otherwise still-attributed row on reveal. */
 export function shouldPruneDeparted(
-  participantId: string,
-  stillConnectedParticipantIds: Iterable<string>,
-  submissionIds: readonly string[],
+  participantId: ParticipantId,
+  stillConnectedParticipantIds: Iterable<ParticipantId>,
+  submissionIds: readonly ParticipantId[],
 ): boolean {
   for (const id of stillConnectedParticipantIds) {
     if (id === participantId) return false

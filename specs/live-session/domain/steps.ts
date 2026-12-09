@@ -9,6 +9,7 @@ import {
 } from '../../../src/domain/connection'
 import type { ConnectionEntry } from '../../../src/domain/connection'
 import { createDisplayName } from '../../../src/domain/displayName'
+import type { ParticipantId } from '../../../src/domain/participantId'
 import { parseSessionCode } from '../../../src/domain/sessionCode'
 import { deliveryStateFor } from '../../../src/domain/delivery'
 import { aggregateEstimates } from '../../../src/domain/estimate'
@@ -46,6 +47,7 @@ import {
   estimateOf,
   itemOf,
   sessionCodeOf,
+  participantIdOf,
 } from '../../../src/domain/testFixtures'
 import type {
   ConnectionStatus,
@@ -70,7 +72,7 @@ type Data = {
   /** participantId → announced name, the facilitator's included. */
   names?: Record<string, string>
   /** participantIds with a live connection right now. */
-  connected?: Set<string>
+  connected?: Set<ParticipantId>
   snapshot?: SessionSnapshot
   /** What the last finalize said. */
   finalized?: ActionResult
@@ -82,14 +84,14 @@ type Data = {
   /** An incoming estimate's fate: the round's new estimates, or null if dropped. */
   accepted?: Estimate[] | null
   /** Ids of the participants who have submitted this round. */
-  submitted?: Set<string>
+  submitted?: Set<ParticipantId>
   sendFailed?: boolean
   roster?: RosterEntry[]
   /** Whether the round is revealed, for steps without a facilitator item. */
   revealed?: boolean
   resent?: boolean
-  labelIds?: string[]
-  self?: { id: string; label: string }
+  labelIds?: ParticipantId[]
+  self?: { id: ParticipantId; label: string }
   departed?: string
   otherTabConnected?: boolean
   entry?: (ConnectionEntry & { participantId?: string }) | null
@@ -116,7 +118,7 @@ function required<K extends keyof Data>(state: Data, key: K): NonNullable<Data[K
 }
 
 /** A participant's id is their name in lower case, so steps can name people. */
-const idOf = (name: string) => name.toLowerCase()
+const idOf = (name: string) => participantIdOf(name.toLowerCase())
 
 /** An item's id is its title, slugged. */
 const itemIdOf = (title: string) => title.toLowerCase().replace(/\s+/g, '-')
@@ -129,11 +131,11 @@ function names(state: Data): Record<string, string> {
   return (state.names ??= { [FACILITATOR_PARTICIPANT_ID]: 'Facilitator' })
 }
 
-function connected(state: Data): Set<string> {
+function connected(state: Data): Set<ParticipantId> {
   return (state.connected ??= new Set())
 }
 
-function submitted(state: Data): Set<string> {
+function submitted(state: Data): Set<ParticipantId> {
   return (state.submitted ??= new Set())
 }
 
@@ -933,14 +935,14 @@ Given('the round has the participants', (world: QuickPickleWorld, table: DataTab
   state.labelIds = table.hashes().map((row) => {
     const name = row['announced name']
     if (name) names(state)[row.participant!] = name
-    return row.participant!
+    return participantIdOf(row.participant!)
   })
 })
 
 Given(
   'the round has the unnamed participants {word}, {word} and {word}',
   (world: QuickPickleWorld, first: string, second: string, third: string) => {
-    data(world).labelIds = [first, second, third]
+    data(world).labelIds = [first, second, third].map(participantIdOf)
   },
 )
 
@@ -954,7 +956,7 @@ When(
 When(
   '{word} looks at the revealed round, with their own row labelled {string}',
   (world: QuickPickleWorld, id: string, label: string) => {
-    data(world).self = { id, label }
+    data(world).self = { id: participantIdOf(id), label }
   },
 )
 
@@ -983,7 +985,7 @@ Then("{word}'s name is {word}", (world: QuickPickleWorld, name: string, fate: st
   const state = data(world)
   const id = idOf(name)
   // Other participants stay connected either way.
-  const stillConnected = state.otherTabConnected ? ['alex', id] : ['alex']
+  const stillConnected = state.otherTabConnected ? [idOf('alex'), id] : [idOf('alex')]
   const pruned = shouldPruneDeparted(id, stillConnected, [...submitted(state)])
   if (fate === 'kept') expect(pruned).toBe(false)
   else if (fate === 'forgotten') expect(pruned).toBe(true)
@@ -1020,7 +1022,11 @@ When(
     const displayName = createDisplayName(name)
     data(world).entry =
       sessionCode.ok && displayName.ok
-        ? participantJoin(sessionCode.value, displayName.value, 'participant-id')
+        ? participantJoin(
+            sessionCode.value,
+            displayName.value,
+            participantIdOf('participant-id'),
+          )
         : null
   },
 )
