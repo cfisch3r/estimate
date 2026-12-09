@@ -166,7 +166,7 @@ installs its replies below.
 ```yaml
 SessionSnapshot:                # what syncState and the requestSnapshot reply carry
   currentItem: { id, title, description } | null   # the active item; null sends participants to the lobby
-  finalizedItemIds: string[]
+  finalizedItemIds: ItemId[]           # blank ids are dropped on receipt
   sessionName: string
   unit: EstimationUnit
   revealed: boolean                    # a peer joining mid-reveal lands on the revealed view
@@ -184,9 +184,10 @@ retry policy keys on the kind (see the estimate round in
 
 ## Trust boundary
 
-Every inbound peer message is untrusted. Estimates, units, final results, item ids and titles
-and announces go through one parsing module in the network adapter, the only anti-corruption boundary between peer
-input and the domain, so the UI only ever sees validated estimates.
+Every inbound peer message is untrusted. Estimates, units, final results, item ids, item
+titles and announces go through one parsing module in the network adapter, the only
+anti-corruption boundary between peer input and the domain, so the UI only ever sees validated
+estimates.
 
 | Action | Rejected unless | Repaired when missing or malformed |
 |---|---|---|
@@ -205,10 +206,11 @@ A snapshot that passes the check above is repaired field by field rather than dr
 | `round` | `0` |
 | `finalResult` | `null`; a rule-breaking one is logged |
 | `sessionName` | `''` |
-| `submissions` | `[]` unless `revealed` |
+| `submissions` | `[]` unless `revealed`; a malformed one is dropped, the rest kept |
+| `roster` | A malformed entry is dropped, the rest kept |
+| `finalizedItemIds` | A blank id is dropped, the rest kept |
 
-A malformed roster entry or submission, or a blank finalized item id, is dropped on its own,
-not the whole snapshot.
+None of these drops the whole snapshot.
 
 **A rejected estimate**<br>
 The sender gets a `rejected` failure. A current client never sends such a message, so it

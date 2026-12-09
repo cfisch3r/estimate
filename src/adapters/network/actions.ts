@@ -184,7 +184,7 @@ function parseEstimateMessage(data: unknown): Result<Omit<IncomingEstimate, 'pee
     return { ok: false, error: 'not an object' }
   const message = data as Record<string, unknown>
   const itemId = typeof message.itemId === 'string' ? createItemId(message.itemId) : null
-  if (!itemId?.ok) return { ok: false, error: 'missing item id' }
+  if (!itemId?.ok) return { ok: false, error: 'blank item id' }
   const { round } = message
   if (typeof round !== 'number' || !Number.isInteger(round) || round < 0) {
     return { ok: false, error: 'no whole-number round' }

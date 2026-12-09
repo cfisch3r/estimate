@@ -121,9 +121,7 @@ export function createSavedSession(
 
 /** What a save keeps of `session`: everything but a running live round, whose
  *  estimates belong to participants of a session that won't exist when it is
- *  restored. The types carry every item rule but one: unique ids, which hold
- *  because a new item gets a fresh UUID and a restored one comes from a
- *  checked saved session. */
+ *  restored. Doesn't re-check that item ids are unique. */
 export function savedSessionOf(session: SessionContent): SavedSession {
   return {
     sessionName: session.sessionName,
