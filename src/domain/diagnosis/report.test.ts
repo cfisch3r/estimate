@@ -3,6 +3,7 @@ import { describeUserAgent, diagnosisFileName, formatDiagnosisReport } from './r
 import { shortPeerId } from './peerIds'
 import { isoTimestampOf, localDateTimeOf } from '../timestamps'
 import type { DiagnosticEntry } from './types'
+import { tabIdOf } from '../testFixtures'
 
 const CHROME_MAC =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
@@ -51,31 +52,31 @@ describe('formatDiagnosisReport', () => {
   }
 
   const entries: DiagnosticEntry[] = [
-    { kind: 'status', status: 'connected', at: at(3), tab: 'f1' },
+    { kind: 'status', status: 'connected', at: at(3), tab: tabIdOf('f1') },
     {
       kind: 'session-start',
       sessionCode: 'QX7K2M',
       role: 'participant',
       at: at(0),
-      tab: 'p1',
+      tab: tabIdOf('p1'),
     },
-    { kind: 'status', status: 'connecting', at: at(1), tab: 'p1' },
-    { kind: 'peer-join', peer: shortPeerId('abcdef'), at: at(2), tab: 'p1' },
+    { kind: 'status', status: 'connecting', at: at(1), tab: tabIdOf('p1') },
+    { kind: 'peer-join', peer: shortPeerId('abcdef'), at: at(2), tab: tabIdOf('p1') },
     {
       kind: 'join-error',
       error: 'incorrect password (abcdef)',
       peer: shortPeerId('abcdef'),
       at: at(4),
-      tab: 'p1',
+      tab: tabIdOf('p1'),
     },
-    { kind: 'join-error', error: 'handshake timed out', at: at(5), tab: 'p1' },
-    { kind: 'room-error', code: 'relay-failed', at: at(5), tab: 'p1' },
+    { kind: 'join-error', error: 'handshake timed out', at: at(5), tab: tabIdOf('p1') },
+    { kind: 'room-error', code: 'relay-failed', at: at(5), tab: tabIdOf('p1') },
     {
       kind: 'room-error',
       code: 'peer-error',
       peer: shortPeerId('abcdef'),
       at: at(5),
-      tab: 'p1',
+      tab: tabIdOf('p1'),
     },
     {
       kind: 'rtc-candidates',
@@ -86,7 +87,7 @@ describe('formatDiagnosisReport', () => {
         { type: 'host', protocol: 'tcp' },
       ],
       at: at(6),
-      tab: 'p1',
+      tab: tabIdOf('p1'),
     },
     {
       kind: 'rtc-candidates',
@@ -94,7 +95,7 @@ describe('formatDiagnosisReport', () => {
       side: 'remote',
       candidates: [],
       at: at(7),
-      tab: 'p1',
+      tab: tabIdOf('p1'),
     },
     {
       kind: 'rtc-state',
@@ -102,7 +103,7 @@ describe('formatDiagnosisReport', () => {
       connectionState: 'connected',
       iceConnectionState: 'connected',
       at: at(8),
-      tab: 'p1',
+      tab: tabIdOf('p1'),
     },
     {
       kind: 'rtc-selected',
@@ -110,10 +111,10 @@ describe('formatDiagnosisReport', () => {
       local: { type: 'host', protocol: 'udp' },
       remote: { type: 'srflx', protocol: 'udp' },
       at: at(9),
-      tab: 'p1',
+      tab: tabIdOf('p1'),
     },
-    { kind: 'peer-leave', peer: shortPeerId('abcdef'), at: at(10), tab: 'p1' },
-    { kind: 'status', status: 'idle', at: at(11), tab: 'p1' },
+    { kind: 'peer-leave', peer: shortPeerId('abcdef'), at: at(10), tab: tabIdOf('p1') },
+    { kind: 'status', status: 'idle', at: at(11), tab: tabIdOf('p1') },
   ]
 
   it('starts with what was used, then one line per entry in time order', () => {
@@ -147,24 +148,24 @@ describe('formatDiagnosisReport', () => {
     const lines = formatDiagnosisReport({
       ...header,
       entries: [
-        { kind: 'status', status: 'connecting', at: at(0), tab: 't1' },
+        { kind: 'status', status: 'connecting', at: at(0), tab: tabIdOf('t1') },
         {
           kind: 'session-start',
           sessionCode: 'AAAAAA',
           role: 'facilitator',
           at: at(1),
-          tab: 't1',
+          tab: tabIdOf('t1'),
         },
-        { kind: 'status', status: 'connected', at: at(2), tab: 't1' },
-        { kind: 'status', status: 'connected', at: at(3), tab: 't2' },
+        { kind: 'status', status: 'connected', at: at(2), tab: tabIdOf('t1') },
+        { kind: 'status', status: 'connected', at: at(3), tab: tabIdOf('t2') },
         {
           kind: 'session-start',
           sessionCode: 'BBBBBB',
           role: 'participant',
           at: at(4),
-          tab: 't1',
+          tab: tabIdOf('t1'),
         },
-        { kind: 'status', status: 'connecting', at: at(5), tab: 't1' },
+        { kind: 'status', status: 'connecting', at: at(5), tab: tabIdOf('t1') },
       ],
     })
       .split('\n')

@@ -2,12 +2,13 @@ import { candidateKind, candidatesInSdp } from '../../domain/diagnosis/candidate
 import {
   iceConnectionStateOf,
   peerConnectionStateOf,
+  type PeerConnectionState,
 } from '../../domain/diagnosis/connectionStates'
 import type { CandidateKind, DiagnosticEvent } from '../../domain/diagnosis/types'
 
 /** States after which a connection's candidates are final. `closed` is not one:
  *  only `close()` reaches it, and that fires no event (see `close` below). */
-const SETTLED: ReadonlySet<string> = new Set(['connected', 'failed'])
+const SETTLED: ReadonlySet<PeerConnectionState> = new Set(['connected', 'failed'])
 
 type StatsRecord = Record<string, unknown>
 
@@ -82,14 +83,15 @@ export function createRecordingPeerConnection(
       this.addEventListener('connectionstatechange', () => {
         const attempt = this.#attempt
         if (attempt === undefined) return
+        const state = peerConnectionStateOf(this.connectionState)
         safely({
           kind: 'rtc-state',
           attempt,
-          connectionState: peerConnectionStateOf(this.connectionState),
+          connectionState: state,
           iceConnectionState: iceConnectionStateOf(this.iceConnectionState),
         })
-        if (SETTLED.has(this.connectionState)) this.#recordCandidates(attempt)
-        if (this.connectionState === 'connected') {
+        if (SETTLED.has(state)) this.#recordCandidates(attempt)
+        if (state === 'connected') {
           selectedPair(this)
             .then((pair) => {
               if (pair) safely({ kind: 'rtc-selected', attempt, ...pair })
@@ -106,7 +108,10 @@ export function createRecordingPeerConnection(
      *  here: its candidates, if not yet, and how far it got (the ICE state). */
     override close(): void {
       const attempt = this.#attempt
-      if (attempt !== undefined && this.connectionState !== 'closed') {
+      if (
+        attempt !== undefined &&
+        peerConnectionStateOf(this.connectionState) !== 'closed'
+      ) {
         this.#recordCandidates(attempt)
         safely({
           kind: 'rtc-state',

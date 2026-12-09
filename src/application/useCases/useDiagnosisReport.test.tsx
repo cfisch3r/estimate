@@ -9,12 +9,13 @@ import { FileDownloadContext } from '../ports/fileDownloadContext'
 import type { ClipboardApi } from '../ports/outbound/clipboard'
 import type { DiagnosticsLog } from '../ports/outbound/diagnosticsLog'
 import { useDiagnosisReport } from './useDiagnosisReport'
+import { tabIdOf } from '../../domain/testFixtures'
 
 const ENTRY: DiagnosticEntry = {
   kind: 'status',
   status: 'connected',
   at: isoTimestampOf(new Date('2026-11-20T09:30:00.000Z')),
-  tab: 'ab12',
+  tab: tabIdOf('ab12'),
 }
 
 let entries: DiagnosticEntry[]
