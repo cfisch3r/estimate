@@ -41,7 +41,7 @@ SavedSession:            # what a save keeps of a session
   unit: enum             # hours | days | weeks
   items: SavedItem[]     # every item, finalized or not, in order
 
-SavedItem:               # an Item as saved: without its running round
+SavedItem:               # an Item as saved
   id: string             # not blank, unique within the saved session
   title: string          # not blank; trimmed
   description: string

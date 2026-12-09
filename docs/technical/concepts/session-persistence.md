@@ -73,7 +73,7 @@ flowchart LR
 
 | Component | Responsibility |
 |---|---|
-| **`savedSession.ts`** | `SavedSession` (a branded value type made only by `createSavedSession()` (untrusted input, the first broken rule as a `SavedSessionError`) or `savedSessionOf()` (the session itself, without its running round)) and its `SavedItem`s. `restoredItems()` puts each item outside any round. `hasUnsavedChanges()` compares the current session's saved form with the baseline field by field |
+| **`savedSession.ts`** | `SavedSession` (a branded value type made only by `createSavedSession()` (untrusted input, the first broken rule as a `SavedSessionError`) or `savedSessionOf()` (the session itself)) and its `SavedItem`s. `hasUnsavedChanges()` compares the current session's saved form with the baseline field by field |
 | **`SessionFileApi`** | The port: `save(session, savedOn)` returns the file name, `open(file, loadedOn)` returns the `SavedSession` or a `SessionFileRejection`; a session saved without a name is named after `loadedOn`. `PickedFile` (`name`, `text()`) is the port's own type for a picked file, which a browser `File` already has |
 | **`SessionFilesContext`** | See [architecture](../architecture.md#how-the-use-cases-reach-the-ports), section 8 |
 | **`App.tsx`** | Puts `sessionFiles` into the context; the one place that imports the adapter |
@@ -113,7 +113,8 @@ flowchart LR
 1. **Save**<br>
    The header's Save button calls the use case.
 2. **What a save keeps**<br>
-   `savedSessionOf()` drops each item's running round.
+   `savedSessionOf()` keeps each item's saved fields. A running round never reaches it:
+   it lives in the facilitator round store, not on the item.
 3. **Save through the port**<br>
    The use case passes today's local date, so the adapter never reads the clock.
 4. **Write and download**<br>
