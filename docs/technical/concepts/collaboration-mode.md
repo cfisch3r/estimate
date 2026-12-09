@@ -558,14 +558,14 @@ useSessionStore:            # application/stores/session.ts, only what Live mode
     finalResult: AggregateResult | null  # the agreed range, stored on Finalize
 useConnectionStore:         # application/stores/connection.ts
   mode: manual | live                    # set on mode selection
-  role: facilitator | participant        # Join makes it participant
+  role: facilitator | participant        # Join makes it participant; always facilitator in Manual mode
   sessionCode: SessionCode | null        # the 6-character code, also the Trystero room id; null exactly in Manual mode
   myName: DisplayName | null             # required to join, never anonymous; null exactly in Manual mode
-  participantId: ParticipantId | null   # stable per browser; the submission key, so a reconnect isn't counted twice; null until a join
+  participantId: ParticipantId | null    # a participant's stable per-browser id, the submission key; null for the facilitator
   connectionStatus: idle | connecting | connected | disconnected
   hasEverConnected: boolean              # latches on the first connected; tells a mid-session drop from a join still under way
   peerCount: number                      # connected peers, for the facilitator's strip
-  participantNames: Record<participantId, DisplayName>  # from announces; "Teammate N" until one arrives; reset on leave
+  participantNames: ParticipantNames     # DisplayName by ParticipantId, from announces; "Teammate N" until one arrives; reset on leave
 useRoundStore:              # application/stores/round.ts
   liveRound: LiveRound | null            # participant only, taken from the facilitator's snapshots
   LiveRound:

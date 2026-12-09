@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createEstimate, estimateErrorText } from '../../../domain/estimate'
 import type { Item } from '../../../domain/types'
 import { buildFacilitatorRows } from './facilitatorRows'
+import { participantIdOf, participantNamesOf } from '../../../domain/testFixtures'
 
 function item(submissions: { participantId: string; best: number }[]): Item {
   return {
@@ -12,7 +13,7 @@ function item(submissions: { participantId: string; best: number }[]): Item {
     finalResult: null,
     submissions: submissions.map(({ participantId, best }) => {
       const result = createEstimate({
-        participantId,
+        participantId: participantIdOf(participantId),
         best,
         likely: best + 1,
         worst: best + 3,
@@ -27,15 +28,21 @@ function item(submissions: { participantId: string; best: number }[]): Item {
 
 describe('buildFacilitatorRows', () => {
   it('lists announced participants, using their names and no submission yet', () => {
-    expect(buildFacilitatorRows(item([]), { a: 'Ada', facilitator: 'Host' })).toEqual([
-      { id: 'a', label: 'Ada', submission: null },
-    ])
+    expect(
+      buildFacilitatorRows(
+        item([]),
+        participantNamesOf({ a: 'Ada', facilitator: 'Host' }),
+      ),
+    ).toEqual([{ id: 'a', label: 'Ada', submission: null }])
   })
 
   it('attaches submitted values to the matching row', () => {
-    const rows = buildFacilitatorRows(item([{ participantId: 'a', best: 2 }]), {
-      a: 'Ada',
-    })
+    const rows = buildFacilitatorRows(
+      item([{ participantId: 'a', best: 2 }]),
+      participantNamesOf({
+        a: 'Ada',
+      }),
+    )
 
     expect(rows).toEqual([
       { id: 'a', label: 'Ada', submission: { best: 2, likely: 3, worst: 5 } },
@@ -43,9 +50,12 @@ describe('buildFacilitatorRows', () => {
   })
 
   it('adds an unannounced submitter after the announced ones, as "Teammate N", counting named members too', () => {
-    const rows = buildFacilitatorRows(item([{ participantId: 'z', best: 1 }]), {
-      a: 'Ada',
-    })
+    const rows = buildFacilitatorRows(
+      item([{ participantId: 'z', best: 1 }]),
+      participantNamesOf({
+        a: 'Ada',
+      }),
+    )
 
     expect(rows.map((r) => [r.id, r.label])).toEqual([
       ['a', 'Ada'],
@@ -54,9 +64,12 @@ describe('buildFacilitatorRows', () => {
   })
 
   it('does not repeat someone who both announced and submitted', () => {
-    const rows = buildFacilitatorRows(item([{ participantId: 'a', best: 1 }]), {
-      a: 'Ada',
-    })
+    const rows = buildFacilitatorRows(
+      item([{ participantId: 'a', best: 1 }]),
+      participantNamesOf({
+        a: 'Ada',
+      }),
+    )
 
     expect(rows).toHaveLength(1)
   })
@@ -67,7 +80,7 @@ describe('buildFacilitatorRows', () => {
         { participantId: 'z', best: 1 },
         { participantId: 'y', best: 1 },
       ]),
-      { a: 'Ada' },
+      participantNamesOf({ a: 'Ada' }),
     )
 
     expect(rows.map((r) => r.label)).toEqual(['Ada', 'Teammate 2', 'Teammate 3'])

@@ -8,14 +8,19 @@ import { applyFacilitatorSnapshot } from './applyFacilitatorSnapshot'
 import { participantIdOf } from '../../domain/testFixtures'
 
 function mine(best: number, likely: number, worst: number): Estimate {
-  const result = createEstimate({ participantId: 'me-123', best, likely, worst })
+  const result = createEstimate({
+    participantId: participantIdOf('me-123'),
+    best,
+    likely,
+    worst,
+  })
   if (!result.ok) throw new Error(estimateErrorText(result.error))
   return result.value
 }
 
 function makeEstimate(overrides: Partial<Estimate> = {}): Estimate {
   const result = createEstimate({
-    participantId: 'p1',
+    participantId: participantIdOf('p1'),
     best: 2,
     likely: 4,
     worst: 8,

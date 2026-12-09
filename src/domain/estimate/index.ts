@@ -24,12 +24,11 @@ export type {
   EstimateField,
   EstimateValues,
   EstimateError,
-  EstimateValuesError,
   EstimateValuesResult,
   OrderViolation,
   RawEstimateInput,
-  Result,
 } from './estimate'
+export type { Result } from '../result'
 export {
   createEstimate,
   estimateErrorText,

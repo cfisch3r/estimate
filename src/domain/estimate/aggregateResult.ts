@@ -1,5 +1,5 @@
 import { computeCI90 } from './ci90'
-import type { Result } from './estimate'
+import type { Result } from '../result'
 import type { AggregateResult, AggregateValues } from './types'
 
 /** How far a stored 90% value may sit from the formula's before it counts as

@@ -7,7 +7,12 @@ import { createEstimate, type Estimate } from '../../../domain/estimate'
 import { useSessionStore, useConnectionStore } from '../../../application/testing'
 import { ROUTES } from '../../../shared/lib/routes'
 import type { Item } from '../../../domain/types'
-import { aggregateOf, displayNameOf, sessionCodeOf } from '../../../domain/testFixtures'
+import {
+  aggregateOf,
+  sessionCodeOf,
+  participantIdOf,
+  participantNamesOf,
+} from '../../../domain/testFixtures'
 
 const { navigateMock } = vi.hoisted(() => ({ navigateMock: vi.fn() }))
 
@@ -46,7 +51,12 @@ function item(overrides: Partial<Item> = {}): Item {
 }
 
 function estimate(participantId: string, best = 2, likely = 4, worst = 8): Estimate {
-  const result = createEstimate({ participantId, best, likely, worst })
+  const result = createEstimate({
+    participantId: participantIdOf(participantId),
+    best,
+    likely,
+    worst,
+  })
   if (!result.ok) throw new Error('bad fixture')
   return result.value
 }
@@ -272,11 +282,11 @@ describe('Workspace — live facilitator reveal flow', () => {
       sessionCode: sessionCodeOf('K7F9Q2'),
       connectionStatus: 'connected',
       peerCount: 2,
-      participantNames: {
-        facilitator: displayNameOf('Facilitator'),
-        p1: displayNameOf('Sam'),
-        p2: displayNameOf('Alex'),
-      },
+      participantNames: participantNamesOf({
+        facilitator: 'Facilitator',
+        p1: 'Sam',
+        p2: 'Alex',
+      }),
     })
     useSessionStore.setState({
       items: [item({ id: 'i1', title: 'Retry queue', ...overrides })],

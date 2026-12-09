@@ -1,4 +1,4 @@
-import type { ParticipantId } from '../../../domain/participantId'
+import type { ParticipantId, ParticipantNames } from '../../../domain/participantId'
 import { Card, CardBody } from '../../../shared/ui'
 import { useSingleInfoPopover } from '../../../shared/lib/useSingleInfoPopover'
 import { EstimateTriple } from '../../../entities/estimate'
@@ -12,8 +12,8 @@ interface RevealedPanelProps {
   round: LiveRound
   unit: EstimationUnit
   kicker: string
-  participantId: ParticipantId | null
-  participantNames: Record<string, string>
+  participantId: ParticipantId
+  participantNames: ParticipantNames
 }
 
 export function RevealedPanel({

@@ -5,7 +5,7 @@ import {
   estimateErrorText,
   type ActionResult,
 } from '../../domain/estimate'
-import { LOCAL_PARTICIPANT_ID } from '../../domain/participantId'
+import { ownParticipantId } from '../../domain/connection'
 import { useConnectionStore, useRoundStore } from '../stores'
 import { useLiveSession } from './useLiveSession'
 
@@ -14,7 +14,7 @@ import { useLiveSession } from './useLiveSession'
 export function useSubmitEstimate() {
   const liveRound = useRoundStore((s) => s.liveRound)
   const submitEstimate = useRoundStore((s) => s.submitEstimate)
-  const participantId = useConnectionStore((s) => s.participantId)
+  const participantId = useConnectionStore(ownParticipantId)
   const { participant } = useLiveSession()
   // Tracks only the most recent local send attempt; the roster convergence
   // check in the participant role's snapshot handler can also resend in the background, and that path
@@ -34,7 +34,7 @@ export function useSubmitEstimate() {
       }
     }
     const result = createEstimate({
-      participantId: participantId ?? LOCAL_PARTICIPANT_ID,
+      participantId,
       best,
       likely,
       worst,

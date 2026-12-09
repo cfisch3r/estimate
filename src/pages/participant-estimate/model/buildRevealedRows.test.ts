@@ -5,10 +5,15 @@ import {
   type Estimate,
 } from '../../../domain/estimate'
 import { buildRevealedRows } from './buildRevealedRows'
-import { participantIdOf } from '../../../domain/testFixtures'
+import { participantIdOf, participantNamesOf } from '../../../domain/testFixtures'
 
 function est(participantId: string): Estimate {
-  const result = createEstimate({ participantId, best: 1, likely: 2, worst: 3 })
+  const result = createEstimate({
+    participantId: participantIdOf(participantId),
+    best: 1,
+    likely: 2,
+    worst: 3,
+  })
   if (!result.ok) throw new Error(estimateErrorText(result.error))
   return result.value
 }
@@ -26,9 +31,13 @@ describe('buildRevealedRows', () => {
   })
 
   it('prefers an announced name over the teammate fallback', () => {
-    const rows = buildRevealedRows([est('a'), est('b')], participantIdOf('me'), {
-      a: 'Ada',
-    })
+    const rows = buildRevealedRows(
+      [est('a'), est('b')],
+      participantIdOf('me'),
+      participantNamesOf({
+        a: 'Ada',
+      }),
+    )
 
     expect(rows.map((r) => r.label)).toEqual(['Ada', 'Teammate 2'])
   })
@@ -46,7 +55,11 @@ describe('buildRevealedRows', () => {
   it('keeps a teammate number stable when another peer announces a name', () => {
     const subs = [est('a'), est('b')]
     const before = buildRevealedRows(subs, participantIdOf('me'), {})
-    const after = buildRevealedRows(subs, participantIdOf('me'), { a: 'Ada' })
+    const after = buildRevealedRows(
+      subs,
+      participantIdOf('me'),
+      participantNamesOf({ a: 'Ada' }),
+    )
 
     expect(before[1]?.label).toBe('Teammate 2')
     expect(after[1]?.label).toBe('Teammate 2')

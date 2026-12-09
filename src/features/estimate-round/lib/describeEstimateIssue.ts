@@ -3,7 +3,7 @@ import {
   findOrderViolation,
   MAX_ESTIMATE_VALUE,
   type EstimateField,
-  type EstimateValuesError,
+  type EstimateError,
   type OrderViolation,
   type EstimationUnit,
 } from '../../../domain/estimate'
@@ -52,7 +52,7 @@ function orderingIssue(
 /** Turn a validator rejection, or the partial ordering check's violation, into
  *  an actionable issue. */
 export function describeEstimateIssue(
-  error: EstimateValuesError | OrderViolation,
+  error: EstimateError | OrderViolation,
   values: Values,
   unit: EstimationUnit,
 ): EstimateIssue {

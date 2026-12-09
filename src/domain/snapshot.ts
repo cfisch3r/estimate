@@ -1,4 +1,4 @@
-import type { ParticipantId } from './participantId'
+import type { ParticipantId, ParticipantNames } from './participantId'
 import { isFinalized } from './item'
 import { buildRoster } from './roster'
 import { roundReveal } from './round'
@@ -10,7 +10,7 @@ interface SnapshotInput {
   unit: EstimationUnit
   items: readonly Item[]
   activeItemId: string | null
-  participantNames: Readonly<Record<string, string>>
+  participantNames: ParticipantNames
   /** participantIds with at least one live connection right now. */
   connectedParticipantIds: ReadonlySet<ParticipantId>
 }

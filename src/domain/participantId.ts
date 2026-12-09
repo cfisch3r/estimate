@@ -1,4 +1,5 @@
-import type { Result } from './estimate'
+import type { DisplayName } from './displayName'
+import type { Result } from './result'
 
 declare const ParticipantIdBrand: unique symbol
 
@@ -6,26 +7,22 @@ declare const ParticipantIdBrand: unique symbol
  *  compile-time only, so it stays a plain string on the wire. */
 export type ParticipantId = string & { readonly [ParticipantIdBrand]: true }
 
-/** Refuses an id that is blank. Never trims: an id is a key that must match
- *  across estimates, announces and roster rows exactly as it was sent. */
+/** Never trims: an id is a key that must match across estimates, announces and
+ *  roster rows exactly as it was sent. */
 export function createParticipantId(raw: string): Result<ParticipantId, 'blank'> {
   if (raw.trim().length === 0) return { ok: false, error: 'blank' }
   return { ok: true, value: raw as ParticipantId }
 }
 
-/** The ids a name map is keyed by. Its keys are participant ids by
- *  construction; `Object.keys` can only type them as strings. */
-export function participantIdsOf(
-  record: Readonly<Record<string, unknown>>,
-): ParticipantId[] {
-  return Object.keys(record) as ParticipantId[]
+/** The name each participant announced, by participant id. */
+export type ParticipantNames = Readonly<Record<ParticipantId, DisplayName>>
+
+/** The ids a name map is keyed by; `Object.keys` can only type them as strings. */
+export function participantIdsOf(names: ParticipantNames): ParticipantId[] {
+  return Object.keys(names) as ParticipantId[]
 }
 
 /** The reserved participant id the facilitator announces itself, and records its
  *  own estimates, under. A participant's id is a random UUID (see
  *  `getOrCreateParticipantId`), so it can never collide with this value. */
 export const FACILITATOR_PARTICIPANT_ID = 'facilitator' as ParticipantId
-
-/** The stand-in id a participant's own estimate is recorded under before a join
- *  has stored a real one. */
-export const LOCAL_PARTICIPANT_ID = 'me' as ParticipantId

@@ -21,11 +21,17 @@ import {
   displayNameOf,
   sessionCodeOf,
   participantIdOf,
+  participantNamesOf,
 } from '../../../domain/testFixtures'
 import type { LiveRound } from '../../../domain/types'
 
 function mine(best: number, likely: number, worst: number): Estimate {
-  const result = createEstimate({ participantId: 'me-123', best, likely, worst })
+  const result = createEstimate({
+    participantId: participantIdOf('me-123'),
+    best,
+    likely,
+    worst,
+  })
   if (!result.ok) throw new Error(estimateErrorText(result.error))
   return result.value
 }
@@ -60,7 +66,7 @@ const item = { id: 'item-1', title: 'Retry queue', description: 'exponential bac
 
 function estimate(overrides: Partial<Estimate> = {}): Estimate {
   const result = createEstimate({
-    participantId: 'p1',
+    participantId: participantIdOf('p1'),
     best: 2,
     likely: 4,
     worst: 8,
@@ -515,10 +521,10 @@ describe('ParticipantEstimateView', () => {
 
   it('labels revealed rows with announced names, own row stays "You", unknowns fall back', () => {
     useConnectionStore.setState({
-      participantNames: {
-        'me-123': displayNameOf('Sam'),
-        p2: displayNameOf('Jordan Lee'),
-      },
+      participantNames: participantNamesOf({
+        'me-123': 'Sam',
+        p2: 'Jordan Lee',
+      }),
     })
     useRoundStore.setState({
       liveRound: {

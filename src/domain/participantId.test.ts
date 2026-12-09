@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createParticipantId, participantIdsOf } from './participantId'
+import { participantNamesOf } from './testFixtures'
 
 describe('createParticipantId', () => {
   it('keeps the id exactly as given', () => {
@@ -13,6 +14,9 @@ describe('createParticipantId', () => {
 
 describe('participantIdsOf', () => {
   it('lists the ids a map is keyed by', () => {
-    expect(participantIdsOf({ a: 'Ada', b: 'Bo' })).toEqual(['a', 'b'])
+    expect(participantIdsOf(participantNamesOf({ a: 'Ada', b: 'Bo' }))).toEqual([
+      'a',
+      'b',
+    ])
   })
 })

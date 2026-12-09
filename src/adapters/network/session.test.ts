@@ -457,7 +457,12 @@ describe('the participant session', () => {
 
   it("sends an estimate to the facilitator's peer", async () => {
     const session = joinAsParticipant('session-abc')
-    const estimate = createEstimate({ participantId: 'a', best: 1, likely: 2, worst: 3 })
+    const estimate = createEstimate({
+      participantId: participantIdOf('a'),
+      best: 1,
+      likely: 2,
+      worst: 3,
+    })
     if (!estimate.ok) throw new Error('test fixture invalid')
     fakeRoom.requestActionsByName.submitEstimate!.request.mockResolvedValue({ ok: true })
     deliver('announce', facilitatorAnnounce, 'peer-f')
@@ -472,7 +477,12 @@ describe('the participant session', () => {
 
   it("sends to the facilitator's new peer once its old one has left", async () => {
     const session = joinAsParticipant('session-abc')
-    const estimate = createEstimate({ participantId: 'a', best: 1, likely: 2, worst: 3 })
+    const estimate = createEstimate({
+      participantId: participantIdOf('a'),
+      best: 1,
+      likely: 2,
+      worst: 3,
+    })
     if (!estimate.ok) throw new Error('test fixture invalid')
     fakeRoom.requestActionsByName.submitEstimate!.request.mockResolvedValue({ ok: true })
     fakeRoom.requestActionsByName.requestSnapshot!.request.mockResolvedValue(snapshot)
@@ -510,7 +520,12 @@ describe('the participant session', () => {
 
   it('rejects an estimate and a snapshot request as disconnected while no facilitator is known', async () => {
     const session = joinAsParticipant('session-abc')
-    const estimate = createEstimate({ participantId: 'a', best: 1, likely: 2, worst: 3 })
+    const estimate = createEstimate({
+      participantId: participantIdOf('a'),
+      best: 1,
+      likely: 2,
+      worst: 3,
+    })
     if (!estimate.ok) throw new Error('test fixture invalid')
 
     await expect(session.sendEstimate('item-1', estimate.value, 0)).rejects.toMatchObject(

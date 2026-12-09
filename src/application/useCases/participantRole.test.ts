@@ -244,7 +244,7 @@ describe('the participant role', () => {
     await flushMicrotasks()
 
     const estimate = createEstimate({
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       best: 1,
       likely: 2,
       worst: 3,
@@ -285,7 +285,7 @@ describe('the participant role', () => {
     fakeSession.sendEstimate.mockRejectedValueOnce(timeoutError).mockResolvedValueOnce()
 
     const estimate = createEstimate({
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       best: 1,
       likely: 2,
       worst: 3,
@@ -404,7 +404,7 @@ describe('the participant role', () => {
     fakeSession.sendEstimate.mockRejectedValueOnce(disconnectedError)
 
     const estimate = createEstimate({
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       best: 1,
       likely: 2,
       worst: 3,
@@ -552,6 +552,8 @@ describe('the participant role', () => {
     emit('announce', { participantId: participantIdOf('p-2'), name: 'Jordan' }, 'peer-2')
     emit('peerLeave', 'peer-2')
 
-    expect(useConnectionStore.getState().participantNames['p-2']).toBe('Jordan')
+    expect(useConnectionStore.getState().participantNames[participantIdOf('p-2')]).toBe(
+      'Jordan',
+    )
   })
 })

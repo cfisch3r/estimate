@@ -6,7 +6,12 @@ import type { LiveRound } from './types'
 import { participantIdOf } from './testFixtures'
 
 function mine(best: number, likely: number, worst: number): Estimate {
-  const result = createEstimate({ participantId: 'me', best, likely, worst })
+  const result = createEstimate({
+    participantId: participantIdOf('me'),
+    best,
+    likely,
+    worst,
+  })
   if (!result.ok) throw new Error(estimateErrorText(result.error))
   return result.value
 }

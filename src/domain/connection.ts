@@ -1,5 +1,9 @@
 import { FACILITATOR_DISPLAY_NAME, type DisplayName } from './displayName'
-import { FACILITATOR_PARTICIPANT_ID, type ParticipantId } from './participantId'
+import {
+  FACILITATOR_PARTICIPANT_ID,
+  type ParticipantId,
+  type ParticipantNames,
+} from './participantId'
 import type { SessionCode } from './sessionCode'
 import type {
   ConnectionStatus,
@@ -9,10 +13,38 @@ import type {
   SessionRole,
 } from './types'
 
-/** Outside Live mode a client has no session and no name; in it, both. */
+/** Outside Live mode a client is the facilitator, with no session and no name;
+ *  in it, both. Only a participant has an id of its own: the facilitator
+ *  records under the reserved facilitator id (see `ownParticipantId`). */
 export type SessionMembership =
-  | { mode: 'manual'; sessionCode: null; myName: null }
-  | { mode: 'live'; sessionCode: SessionCode; myName: DisplayName }
+  | {
+      mode: 'manual'
+      role: 'facilitator'
+      sessionCode: null
+      myName: null
+      participantId: null
+    }
+  | {
+      mode: 'live'
+      role: 'facilitator'
+      sessionCode: SessionCode
+      myName: DisplayName
+      participantId: null
+    }
+  | {
+      mode: 'live'
+      role: 'participant'
+      sessionCode: SessionCode
+      myName: DisplayName
+      participantId: ParticipantId
+    }
+
+/** The id this client's own estimates and announce are recorded under. */
+export function ownParticipantId(membership: SessionMembership): ParticipantId {
+  return membership.role === 'participant'
+    ? membership.participantId
+    : FACILITATOR_PARTICIPANT_ID
+}
 
 /** For a participant, the link can report `'connected'` the instant it
  *  reaches ANY peer — including another participant, never the facilitator.
@@ -35,8 +67,7 @@ export function deriveConnectionStatus(
 /** The connection state a live-session start or join sets. Everything else about the
  *  connection (peer count, status transitions) is written as the link evolves. */
 export type ConnectionEntry = Extract<SessionMembership, { mode: 'live' }> & {
-  role: SessionRole
-  participantNames: Record<string, DisplayName>
+  participantNames: ParticipantNames
   connectionStatus: LiveConnectionStatus
   hasEverConnected: boolean
   peerCount: number
@@ -49,6 +80,7 @@ export function facilitatorStart(sessionCode: SessionCode): ConnectionEntry {
     role: 'facilitator',
     sessionCode: sessionCode,
     myName: FACILITATOR_DISPLAY_NAME,
+    participantId: null,
     participantNames: { [FACILITATOR_PARTICIPANT_ID]: FACILITATOR_DISPLAY_NAME },
     connectionStatus: 'connecting',
     hasEverConnected: false,
@@ -60,7 +92,7 @@ export function participantJoin(
   sessionCode: SessionCode,
   name: DisplayName,
   participantId: ParticipantId,
-): ConnectionEntry & { participantId: ParticipantId } {
+): ConnectionEntry {
   return {
     mode: 'live',
     role: 'participant',
@@ -92,19 +124,10 @@ export function shouldBroadcastSnapshot(mode: SessionMode, role: SessionRole): b
 }
 
 /** Which `participantId -> display name` a client announces to its peers, or
- *  `null` when it has nothing to announce (not live, or no id yet).
- *  The facilitator announces under the reserved facilitator id. */
+ *  `null` outside Live mode, where there is no one to announce to. */
 export function participantAnnounceFor(
-  connection: SessionMembership & {
-    role: SessionRole
-    participantId: ParticipantId | null
-  },
+  connection: SessionMembership,
 ): ParticipantAnnounce | null {
   if (connection.mode !== 'live') return null
-  const participantId =
-    connection.role === 'facilitator'
-      ? FACILITATOR_PARTICIPANT_ID
-      : connection.participantId
-  if (participantId === null) return null
-  return { participantId, name: connection.myName }
+  return { participantId: ownParticipantId(connection), name: connection.myName }
 }

@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { announcedName, participantLabels, teammateLabel } from './participantLabel'
-import { participantIdOf } from './testFixtures'
+import { participantIdOf, participantNamesOf } from './testFixtures'
 
 describe('announcedName', () => {
   it('returns the announced name for a known participant', () => {
-    expect(announcedName({ p1: 'Sam' }, participantIdOf('p1'))).toBe('Sam')
+    expect(announcedName(participantNamesOf({ p1: 'Sam' }), participantIdOf('p1'))).toBe(
+      'Sam',
+    )
   })
 
   it('returns undefined for an unknown participant', () => {
-    expect(announcedName({ p1: 'Sam' }, participantIdOf('p2'))).toBeUndefined()
+    expect(
+      announcedName(participantNamesOf({ p1: 'Sam' }), participantIdOf('p2')),
+    ).toBeUndefined()
   })
 
   it('ignores ids that collide with Object.prototype keys', () => {

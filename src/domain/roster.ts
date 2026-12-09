@@ -2,6 +2,7 @@ import {
   FACILITATOR_PARTICIPANT_ID,
   participantIdsOf,
   type ParticipantId,
+  type ParticipantNames,
 } from './participantId'
 import type { RosterEntry } from './types'
 
@@ -11,7 +12,7 @@ import type { RosterEntry } from './types'
  *  facilitator broadcasts and the facilitator's own reveal panel derive their
  *  rows from it. */
 export function roundMemberIds(
-  participantNames: Readonly<Record<string, string>>,
+  participantNames: ParticipantNames,
   submissionIds: readonly ParticipantId[],
 ): ParticipantId[] {
   const ids = [
@@ -27,7 +28,7 @@ export function roundMemberIds(
  *  owner"); the facilitator's own panel reads its local `item.submissions`
  *  for values instead. */
 export function buildRoster(
-  participantNames: Readonly<Record<string, string>>,
+  participantNames: ParticipantNames,
   submissionIds: readonly ParticipantId[],
   connectedParticipantIds: ReadonlySet<ParticipantId>,
 ): RosterEntry[] {

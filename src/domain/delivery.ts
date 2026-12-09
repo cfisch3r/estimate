@@ -11,7 +11,7 @@ export type DeliveryState = 'sending' | 'submitted' | 'not-delivered'
 
 export function deliveryStateFor(
   roster: RosterEntry[] | undefined,
-  participantId: ParticipantId | null,
+  participantId: ParticipantId,
   sendFailed: boolean,
 ): DeliveryState {
   const mine = roster?.find((entry) => entry.participantId === participantId)

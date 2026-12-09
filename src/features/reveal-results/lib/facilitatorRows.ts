@@ -1,4 +1,4 @@
-import type { ParticipantId } from '../../../domain/participantId'
+import type { ParticipantId, ParticipantNames } from '../../../domain/participantId'
 import type { EstimateValues } from '../../../domain/estimate'
 import { participantLabels } from '../../../domain/participantLabel'
 import { roundMemberIds } from '../../../domain/roster'
@@ -17,7 +17,7 @@ export interface FacilitatorRow {
  *  built by `buildRoster`. */
 export function buildFacilitatorRows(
   item: Item,
-  participantNames: Record<string, string>,
+  participantNames: ParticipantNames,
 ): FacilitatorRow[] {
   const submissionById = new Map(item.submissions.map((s) => [s.participantId, s]))
   const ids = roundMemberIds(

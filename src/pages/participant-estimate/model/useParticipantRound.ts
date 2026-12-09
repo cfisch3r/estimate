@@ -3,6 +3,7 @@ import {
   type ConnectionPhase,
 } from '../../../shared/lib/useConnectionPhase'
 import { useConnectionStore, useRoundStore, useSessionStore } from '../../../application'
+import { ownParticipantId } from '../../../domain/connection'
 import { livePhaseOf } from '../../../domain/item'
 import type { SessionCode } from '../../../domain/sessionCode'
 import type { LiveRound } from '../../../domain/types'
@@ -29,7 +30,7 @@ export function useParticipantRound() {
   const hasEverConnected = useConnectionStore((s) => s.hasEverConnected)
   const unit = useSessionStore((s) => s.unit)
   const peerCount = useConnectionStore((s) => s.peerCount)
-  const participantId = useConnectionStore((s) => s.participantId)
+  const participantId = useConnectionStore(ownParticipantId)
   const participantNames = useConnectionStore((s) => s.participantNames)
   const liveRound = useRoundStore((s) => s.liveRound)
   // Down = we reached the session at some point and now hold no peers. Derived

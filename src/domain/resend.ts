@@ -9,7 +9,7 @@ import type { LiveRound } from './types'
  *  a submission whose ack was lost on the way back and one that never arrived. */
 export function needsResend(
   liveRound: LiveRound | null,
-  participantId: ParticipantId | null,
+  participantId: ParticipantId,
 ): liveRound is LiveRound & { mySubmission: Estimate } {
   if (!liveRound || liveRound.revealed || !liveRound.mySubmission) return false
   const myEntry = liveRound.roster.find((entry) => entry.participantId === participantId)

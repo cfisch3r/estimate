@@ -1,5 +1,5 @@
 import type { SessionCode } from '../../domain/sessionCode'
-import { deriveConnectionStatus } from '../../domain/connection'
+import { deriveConnectionStatus, ownParticipantId } from '../../domain/connection'
 import type { Estimate } from '../../domain/estimate'
 import { needsResend, roundKey } from '../../domain/resend'
 import type { ParticipantSession } from '../ports/outbound/networkTransport'
@@ -91,7 +91,7 @@ export function createParticipantRole(deps: { link: LiveLink }): ParticipantRole
           // participant's own submission actually landed, and re-send if not.
           // This is what recovers a submission that arrived but whose ack was
           // lost on the way back, as well as one that never arrived at all.
-          const { participantId } = useConnectionStore.getState()
+          const participantId = ownParticipantId(useConnectionStore.getState())
           const { liveRound } = useRoundStore.getState()
           if (!liveRound || !needsResend(liveRound, participantId)) return
           // Don't stack a second resend on top of one already in flight for

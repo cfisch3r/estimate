@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { createEstimate } from '../../domain/estimate'
 import { livePhaseOf } from '../../domain/item'
-import { aggregateOf } from '../../domain/testFixtures'
+import { aggregateOf, participantIdOf } from '../../domain/testFixtures'
 import { useRevealActions } from './useRevealActions'
 import { useRoundStore, useSessionStore } from '../stores'
 
@@ -34,7 +34,12 @@ describe('useRevealActions', () => {
   it('finalizes from the submissions present at call time', () => {
     const id = itemId()
     const { result } = renderHook(() => useRevealActions(id))
-    const estimate = createEstimate({ participantId: 'p1', best: 1, likely: 2, worst: 3 })
+    const estimate = createEstimate({
+      participantId: participantIdOf('p1'),
+      best: 1,
+      likely: 2,
+      worst: 3,
+    })
     if (!estimate.ok) throw new Error('bad fixture')
     useSessionStore.setState((s) => ({
       items: s.items.map((i) =>
@@ -54,7 +59,12 @@ describe('useRevealActions', () => {
   it('refuses to finalize a round that is not revealed yet', () => {
     const id = itemId()
     const { result } = renderHook(() => useRevealActions(id))
-    const estimate = createEstimate({ participantId: 'p1', best: 1, likely: 2, worst: 3 })
+    const estimate = createEstimate({
+      participantId: participantIdOf('p1'),
+      best: 1,
+      likely: 2,
+      worst: 3,
+    })
     if (!estimate.ok) throw new Error('bad fixture')
     useSessionStore.setState((s) => ({
       items: s.items.map((i) => ({ ...i, submissions: [estimate.value] })),
@@ -99,7 +109,7 @@ describe('useRevealActions', () => {
       const id = itemId()
       const { result } = renderHook(() => useRevealActions(id))
       const estimate = createEstimate({
-        participantId: 'p1',
+        participantId: participantIdOf('p1'),
         best: 1,
         likely: 2,
         worst: 3,

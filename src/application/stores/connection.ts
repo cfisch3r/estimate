@@ -1,4 +1,4 @@
-import type { ParticipantId } from '../../domain/participantId'
+import type { ParticipantId, ParticipantNames } from '../../domain/participantId'
 import { create } from 'zustand'
 import {
   facilitatorStart,
@@ -8,13 +8,9 @@ import {
 import type { SessionMembership } from '../../domain/connection'
 import type { DisplayName } from '../../domain/displayName'
 import type { SessionCode } from '../../domain/sessionCode'
-import type { LiveConnectionStatus, SessionRole } from '../../domain/types'
+import type { LiveConnectionStatus } from '../../domain/types'
 
 interface ConnectionFields {
-  role: SessionRole
-  /** Stable per-browser id for this participant (persisted in `localStorage`, reused
-   *  across joins/reconnects), used as the submission key. */
-  participantId: ParticipantId | null
   connectionStatus: LiveConnectionStatus
   /** Whether this client has reached at least one peer since joining the current
    *  session. Distinguishes "still trying to get in" from "was in, lost it" —
@@ -24,7 +20,7 @@ interface ConnectionFields {
   /** Display names for every announced client in the session, keyed by the same
    *  `participantId` submissions carry. Seeded with this client's own entry on
    *  join; filled from peers' `announce` messages. */
-  participantNames: Record<string, DisplayName>
+  participantNames: ParticipantNames
 }
 
 export type ConnectionState = SessionMembership & ConnectionFields

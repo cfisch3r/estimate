@@ -1,12 +1,13 @@
-import type { ParticipantId } from './participantId'
+import type { DisplayName } from './displayName'
+import type { ParticipantId, ParticipantNames } from './participantId'
 
 /** The name a participant announced for themselves, if any. `Object.hasOwn`
  *  guards against an untrusted participantId that collides with an
  *  Object.prototype key ("toString", "constructor", …). */
 export function announcedName(
-  names: Record<string, string>,
+  names: ParticipantNames,
   participantId: ParticipantId,
-): string | undefined {
+): DisplayName | undefined {
   return Object.hasOwn(names, participantId) ? names[participantId] : undefined
 }
 
@@ -25,7 +26,7 @@ export function teammateLabel(ordinal: number): string {
  *  is labelled as such and consumes no number. */
 export function participantLabels(
   ids: readonly ParticipantId[],
-  names: Record<string, string>,
+  names: ParticipantNames,
   self?: { id: ParticipantId; label: string },
 ): string[] {
   let ordinal = 0

@@ -1,4 +1,4 @@
-import type { Result } from './estimate'
+import type { Result } from './result'
 
 declare const SessionCodeBrand: unique symbol
 

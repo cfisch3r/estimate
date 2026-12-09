@@ -48,6 +48,7 @@ import {
   itemOf,
   sessionCodeOf,
   participantIdOf,
+  participantNamesOf,
 } from '../../../src/domain/testFixtures'
 import type {
   ConnectionStatus,
@@ -94,7 +95,7 @@ type Data = {
   self?: { id: ParticipantId; label: string }
   departed?: string
   otherTabConnected?: boolean
-  entry?: (ConnectionEntry & { participantId?: string }) | null
+  entry?: ConnectionEntry | null
   role?: 'facilitator' | 'participant'
   link?: ConnectionStatus
   reachedFacilitator?: boolean
@@ -212,7 +213,7 @@ function snapshotOf(state: Data): SessionSnapshot {
     unit: state.unit ?? 'days',
     items,
     activeItemId,
-    participantNames: names(state),
+    participantNames: participantNamesOf(names(state)),
     connectedParticipantIds: connected(state),
   })
 }
@@ -927,7 +928,11 @@ Then("{word}'s estimate is not sent again", (world: QuickPickleWorld) => {
 // ---------------------------------------------------------------------------
 
 function labels(state: Data): string[] {
-  return participantLabels(required(state, 'labelIds'), names(state), state.self)
+  return participantLabels(
+    required(state, 'labelIds'),
+    participantNamesOf(names(state)),
+    state.self,
+  )
 }
 
 Given('the round has the participants', (world: QuickPickleWorld, table: DataTable) => {

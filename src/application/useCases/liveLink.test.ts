@@ -80,7 +80,9 @@ describe('the live link', () => {
     })
 
     emit('announce', { participantId: participantIdOf('p-2'), name: 'Jordan' })
-    expect(useConnectionStore.getState().participantNames['p-2']).toBe('Jordan')
+    expect(useConnectionStore.getState().participantNames[participantIdOf('p-2')]).toBe(
+      'Jordan',
+    )
   })
 
   it('re-announces the local client when a peer joins', async () => {

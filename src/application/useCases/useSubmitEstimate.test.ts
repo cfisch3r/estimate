@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { useSubmitEstimate } from './useSubmitEstimate'
 import { useConnectionStore, useRoundStore } from '../stores'
-import { participantIdOf } from '../../domain/testFixtures'
+import { displayNameOf, participantIdOf, sessionCodeOf } from '../../domain/testFixtures'
 
 const { sendEstimateMock } = vi.hoisted(() => ({
   sendEstimateMock: vi.fn(() => Promise.resolve()),
@@ -13,7 +13,9 @@ vi.mock('./useLiveSession', () => ({
 }))
 
 function setRound(submitted: boolean) {
-  useConnectionStore.setState({ participantId: participantIdOf('me') })
+  useConnectionStore
+    .getState()
+    .joinLiveSession(sessionCodeOf('K7F9Q2'), displayNameOf('Sam'), participantIdOf('me'))
   useRoundStore.setState({
     liveRound: {
       item: { id: 'item-1', title: 'T', description: '' },
@@ -86,7 +88,7 @@ describe('useSubmitEstimate', () => {
     expect(useRoundStore.getState().liveRound?.mySubmission).toBeNull()
   })
 
-  it('records a valid estimate under the local participant id and sends it once', () => {
+  it("records a valid estimate under the participant's own id and sends it once", () => {
     setRound(false)
     const { result } = renderHook(() => useSubmitEstimate())
 

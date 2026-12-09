@@ -6,7 +6,7 @@ import {
   type AggregateResult,
   type Estimate,
   type EstimationUnit,
-  type RawEstimateInput,
+  type EstimateValues,
   type Result,
 } from '../../domain/estimate'
 import { createDisplayName } from '../../domain/displayName'
@@ -15,17 +15,23 @@ import type { ParticipantAnnounce } from '../../domain/types'
 
 /** The wire layer's anti-corruption boundary for estimates: every estimate that
  *  crosses the network — an incoming peer message or a snapshot's frozen
- *  submissions — becomes an `Estimate` only through `createEstimate()`, never by
- *  trusting the payload's shape.
+ *  submissions — becomes an `Estimate` only through `createParticipantId()` and
+ *  `createEstimate()`, never by trusting the payload's shape.
  *
- *  `createEstimate()` assumes a well-shaped `RawEstimateInput` (its form callers
- *  always build one) and throws on null/missing fields rather than returning a
- *  `Result`. Peer messages are untrusted, so that throw must not escape — it is
- *  caught and reported as a validation failure. Either way the reason is a
- *  sentence: the network layer only logs it or throws it back to the sender. */
+ *  Reading an untrusted payload can throw (null, a hostile getter); that throw
+ *  must not escape, so it is caught and reported as a validation failure.
+ *  Either way the reason is a sentence: the network layer only logs it or
+ *  throws it back to the sender. */
 export function parseWireEstimate(input: unknown): Result<Estimate> {
   try {
-    const result = createEstimate(input as RawEstimateInput)
+    const { participantId } = input as { participantId: unknown }
+    const id =
+      typeof participantId === 'string' ? createParticipantId(participantId) : null
+    if (!id?.ok) return { ok: false, error: 'participantId must not be blank' }
+    const result = createEstimate({
+      ...(input as EstimateValues),
+      participantId: id.value,
+    })
     return result.ok ? result : { ok: false, error: estimateErrorText(result.error) }
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) }
@@ -68,8 +74,8 @@ function readFinalResult(input: unknown): ReturnType<typeof createAggregateResul
 }
 
 /** A peer's announce, or null when its participant id is blank or its name is
- *  not a display name. A blank id is refused as `createEstimate()` refuses it,
- *  so an announce can only key an entry a real submission could also key. */
+ *  not a display name. The id is checked as `parseWireEstimate()` checks it, so
+ *  an announce can only key an entry a real submission could also key. */
 export function parseWireAnnounce(input: unknown): ParticipantAnnounce | null {
   if (typeof input !== 'object' || input === null) return null
   const { participantId, name } = input as Record<string, unknown>

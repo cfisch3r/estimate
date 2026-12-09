@@ -55,7 +55,12 @@ function makeFakeRoom() {
   return { room, actionsByName, requestActionsByName }
 }
 
-const validEstimate = createEstimate({ participantId: 'a', best: 1, likely: 2, worst: 3 })
+const validEstimate = createEstimate({
+  participantId: participantIdOf('a'),
+  best: 1,
+  likely: 2,
+  worst: 3,
+})
 if (!validEstimate.ok) throw new Error('test fixture invalid')
 
 describe('createTypedActions', () => {

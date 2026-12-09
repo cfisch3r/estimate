@@ -25,6 +25,7 @@ import type {
   Result,
   UncertaintyLevel,
 } from '../../../src/domain/estimate'
+import { participantIdOf } from '../../../src/domain/testFixtures'
 
 /** What one scenario builds up step by step. */
 type Data = {
@@ -111,7 +112,7 @@ When('an estimate is made of', (world: QuickPickleWorld, table: DataTable) => {
   const value = onlyRow(table)
   const [best, likely, worst] = [value('best'), value('likely'), value('worst')]
   data(world).estimate = createEstimate({
-    participantId: 'participant',
+    participantId: participantIdOf('participant'),
     best,
     likely,
     worst,
@@ -182,7 +183,7 @@ Then('the order is not broken', (world: QuickPickleWorld) => {
 Given('the estimates', (world: QuickPickleWorld, table: DataTable) => {
   data(world).estimates = table.hashes().map((row) => {
     const created = createEstimate({
-      participantId: row['participant'] ?? '',
+      participantId: participantIdOf(row['participant'] ?? ''),
       best: Number(row['best']),
       likely: Number(row['likely']),
       worst: Number(row['worst']),

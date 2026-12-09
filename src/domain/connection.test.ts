@@ -34,6 +34,7 @@ describe('facilitatorStart', () => {
       role: 'facilitator',
       sessionCode: sessionCodeOf('K7F9Q2'),
       myName: 'Facilitator',
+      participantId: null,
       participantNames: { facilitator: 'Facilitator' },
       connectionStatus: 'connecting',
       hasEverConnected: false,
@@ -103,16 +104,15 @@ describe('participantAnnounceFor', () => {
     ).toEqual({ participantId: participantIdOf('facilitator'), name: 'Sam' })
   })
 
-  it('announces nothing outside a live session or without an id', () => {
+  it('announces nothing outside a live session', () => {
     expect(
       participantAnnounceFor({
         mode: 'manual',
+        role: 'facilitator',
         sessionCode: null,
         myName: null,
-        role: 'participant',
-        participantId: participantIdOf('p-1'),
+        participantId: null,
       }),
     ).toBeNull()
-    expect(participantAnnounceFor({ ...participant, participantId: null })).toBeNull()
   })
 })
