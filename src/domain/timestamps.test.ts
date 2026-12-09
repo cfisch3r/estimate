@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isoTimestampOf, localDateTimeOf } from './timestamps'
+import { createIsoTimestamp, isoTimestampOf, localDateTimeOf } from './timestamps'
 
 describe('isoTimestampOf', () => {
   it('writes the moment as UTC ISO 8601', () => {
@@ -25,5 +25,22 @@ describe('localDateTimeOf', () => {
       hour: 9,
       minute: 5,
     })
+  })
+})
+
+describe('createIsoTimestamp', () => {
+  it('accepts what isoTimestampOf writes', () => {
+    expect(createIsoTimestamp('2026-11-20T10:00:00.000Z')).toEqual({
+      ok: true,
+      value: '2026-11-20T10:00:00.000Z',
+    })
+  })
+
+  it.each([
+    ['another format, which would sort wrongly', '2026-11-20 10:00'],
+    ['a day that would roll over', '2026-02-30T10:00:00.000Z'],
+    ['no time at all', 'yesterday'],
+  ])('refuses %s', (_, text) => {
+    expect(createIsoTimestamp(text)).toEqual({ ok: false, error: 'malformed' })
   })
 })

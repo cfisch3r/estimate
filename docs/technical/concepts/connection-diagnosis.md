@@ -168,6 +168,10 @@ Names, estimate values, item titles, notes and addresses. A candidate is parsed 
 type and protocol only, so no IP address, port or mDNS host name reaches storage, and a
 tester can forward the file without reading it.
 
+**An entry that can't be read**<br>
+Reading the log back checks every stored entry and leaves out one this app didn't write,
+such as one from a hand-edited store; an entry's tab is the one its key names.
+
 **Not tied to a peer**<br>
 Trystero creates a connection without telling it which peer it's for, so an attempt is
 only numbered. The reader matches attempts to the neighbouring peer and join-error lines

@@ -126,6 +126,46 @@ describe('createDiagnosticsLog', () => {
     expect(log.read().entries.map((entry) => entry.tab)).toEqual(['one'])
   })
 
+  it('leaves out a stored entry it cannot read, and keeps the rest', () => {
+    localStorage.setItem(
+      `${PREFIX}old`,
+      JSON.stringify([
+        { kind: 'status', status: 'connected', at: '2026-11-20T09:00:00.000Z' },
+        { kind: 'status', status: 'connected', at: 'yesterday' },
+        { kind: 'teleport', at: '2026-11-20T09:00:01.000Z' },
+      ]),
+    )
+    const log = createDiagnosticsLog({ tabId: tabIdOf('one'), now: clock() })
+
+    expect(log.read().entries).toEqual([
+      { kind: 'status', status: 'connected', at: '2026-11-20T09:00:00.000Z', tab: 'old' },
+    ])
+  })
+
+  it("labels a stored entry with its key's tab, not the tab it claims", () => {
+    localStorage.setItem(
+      `${PREFIX}k3x9`,
+      JSON.stringify([
+        { kind: 'status', status: 'idle', at: '2026-11-20T09:00:00.000Z', tab: 'p7qa' },
+      ]),
+    )
+    const log = createDiagnosticsLog({ tabId: tabIdOf('one'), now: clock() })
+
+    expect(log.read().entries.map((entry) => entry.tab)).toEqual(['k3x9'])
+  })
+
+  it('skips a key that names no tab', () => {
+    localStorage.setItem(
+      PREFIX,
+      JSON.stringify([
+        { kind: 'status', status: 'idle', at: '2026-11-20T09:00:00.000Z' },
+      ]),
+    )
+    const log = createDiagnosticsLog({ tabId: tabIdOf('one'), now: clock() })
+
+    expect(log.read().entries).toEqual([])
+  })
+
   it('records nothing, and says so, when storage refuses writes', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')
