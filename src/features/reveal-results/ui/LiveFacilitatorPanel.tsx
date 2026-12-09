@@ -57,7 +57,7 @@ export function LiveFacilitatorPanel({
     >
       <GroupBox
         labelRef={participantsRef}
-        label={view.revealed ? 'Participant estimates' : 'Participants'}
+        label={view.phase === 'revealed' ? 'Participant estimates' : 'Participants'}
         info={PARTICIPANT_ESTIMATES_INFO}
         infoOpen={infoOpen === 'estimate'}
         onInfoOpen={() => openInfo('estimate')}
@@ -65,7 +65,7 @@ export function LiveFacilitatorPanel({
       >
         <LiveRegion>
           <VisuallyHidden>
-            {view.roundOpen && roster.length > 0
+            {view.phase === 'open' && roster.length > 0
               ? `${view.submittedCount} of ${roster.length} submitted`
               : ''}
           </VisuallyHidden>
@@ -89,7 +89,7 @@ export function LiveFacilitatorPanel({
                 }}
               >
                 <span>{row.label}</span>
-                {view.revealed ? (
+                {view.phase === 'revealed' ? (
                   <span className={row.submission ? undefined : 'text-muted'}>
                     {row.submission ? (
                       <EstimateTriple
@@ -102,7 +102,7 @@ export function LiveFacilitatorPanel({
                       'No response'
                     )}
                   </span>
-                ) : view.roundOpen ? (
+                ) : view.phase === 'open' ? (
                   <Tag variant={row.submission ? 'accent' : 'neutral'}>
                     {row.submission ? 'Submitted' : 'Waiting'}
                   </Tag>
@@ -113,47 +113,61 @@ export function LiveFacilitatorPanel({
         )}
       </GroupBox>
 
-      {view.range && (
-        <AggregatedRange
-          kind={view.range.kind}
-          range={view.range.values}
-          unit={unit}
-          infoOpen={infoOpen === 'range'}
-          onInfoOpen={() => openInfo('range')}
-          onInfoClose={closeInfo}
-        />
-      )}
-
-      {view.footer === 'resumedFinalized' && (
-        <ResumedFinalizedFooter
-          isFirst={isFirst}
-          isLast={isLast}
-          onNavigatePrev={onNavigatePrev}
-          onAdvance={onAdvance}
-          onReopen={retry}
-        />
-      )}
-      {view.footer === 'preReveal' && (
+      {view.phase === 'open' && (
         <PreRevealFooter submittedCount={view.submittedCount} onReveal={reveal} />
       )}
-      {view.footer === 'finalized' && (
-        <FinalizedFooter
-          isFirst={isFirst}
-          isLast={isLast}
-          onNavigatePrev={onNavigatePrev}
-          onUpdate={finalizeAndAdvance}
-          onReopen={retry}
-        />
+
+      {view.phase === 'revealed' && (
+        <>
+          {view.range && (
+            <AggregatedRange
+              kind="aggregated"
+              range={view.range}
+              unit={unit}
+              infoOpen={infoOpen === 'range'}
+              onInfoOpen={() => openInfo('range')}
+              onInfoClose={closeInfo}
+            />
+          )}
+          {view.finalized ? (
+            <FinalizedFooter
+              isFirst={isFirst}
+              isLast={isLast}
+              onNavigatePrev={onNavigatePrev}
+              onUpdate={finalizeAndAdvance}
+              onReopen={retry}
+            />
+          ) : (
+            <ReviewFooter
+              submittedCount={view.submittedCount}
+              isFirst={isFirst}
+              isLast={isLast}
+              onNavigatePrev={onNavigatePrev}
+              onFinalize={finalizeAndAdvance}
+              onRetry={retry}
+            />
+          )}
+        </>
       )}
-      {view.footer === 'review' && (
-        <ReviewFooter
-          submittedCount={view.submittedCount}
-          isFirst={isFirst}
-          isLast={isLast}
-          onNavigatePrev={onNavigatePrev}
-          onFinalize={finalizeAndAdvance}
-          onRetry={retry}
-        />
+
+      {view.phase === 'finalizedEarlier' && (
+        <>
+          <AggregatedRange
+            kind="finalized"
+            range={view.range}
+            unit={unit}
+            infoOpen={infoOpen === 'range'}
+            onInfoOpen={() => openInfo('range')}
+            onInfoClose={closeInfo}
+          />
+          <ResumedFinalizedFooter
+            isFirst={isFirst}
+            isLast={isLast}
+            onNavigatePrev={onNavigatePrev}
+            onAdvance={onAdvance}
+            onReopen={retry}
+          />
+        </>
       )}
     </ItemDetailShell>
   )

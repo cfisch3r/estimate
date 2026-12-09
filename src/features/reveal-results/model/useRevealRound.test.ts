@@ -106,7 +106,7 @@ describe('useRevealRound', () => {
 
   it('describes what the panel shows for the item', () => {
     const { result } = renderHook(() => useRevealRound(currentItem()))
-    expect(result.current.view).toMatchObject({ roundOpen: true, footer: 'preReveal' })
+    expect(result.current.view).toMatchObject({ phase: 'open' })
   })
 
   it('reports an unknown item when finalizing one that is gone', () => {
