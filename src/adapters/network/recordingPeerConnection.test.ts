@@ -108,21 +108,21 @@ describe('createRecordingPeerConnection', () => {
     first.receiveRemote()
     second.receiveRemote()
 
-    first.moveTo('connecting')
-    second.moveTo('connecting')
+    first.moveTo('connecting', 'checking')
+    second.moveTo('connecting', 'checking')
 
     expect(events).toEqual([
       {
         kind: 'rtc-state',
         attempt: 2,
         connectionState: 'connecting',
-        iceConnectionState: 'connecting',
+        iceConnectionState: 'checking',
       },
       {
         kind: 'rtc-state',
         attempt: 1,
         connectionState: 'connecting',
-        iceConnectionState: 'connecting',
+        iceConnectionState: 'checking',
       },
     ])
   })
@@ -165,6 +165,23 @@ describe('createRecordingPeerConnection', () => {
         attempt: 1,
         local: { type: 'host', protocol: 'udp' },
         remote: { type: 'srflx', protocol: 'udp' },
+      },
+    ])
+  })
+
+  it('records a state the browser adds later as unknown', () => {
+    const { events, open } = recorder()
+    const connection = open()
+    connection.receiveRemote()
+
+    connection.moveTo('reconnecting', 'reconnecting')
+
+    expect(events).toEqual([
+      {
+        kind: 'rtc-state',
+        attempt: 1,
+        connectionState: 'unknown',
+        iceConnectionState: 'unknown',
       },
     ])
   })

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { describeUserAgent, diagnosisFileName, formatDiagnosisReport } from './report'
+import { shortPeerId } from './peerIds'
+import { isoTimestampOf, localDateTimeOf } from '../timestamps'
 import type { DiagnosticEntry } from './types'
 
 const CHROME_MAC =
@@ -38,13 +40,14 @@ describe('describeUserAgent', () => {
   })
 })
 
-const at = (second: number) => `2026-11-20T10:00:${String(second).padStart(2, '0')}.000Z`
+const at = (second: number) =>
+  isoTimestampOf(new Date(Date.UTC(2026, 10, 20, 10, 0, second)))
 
 describe('formatDiagnosisReport', () => {
   const header = {
     userAgent: CHROME_MAC,
     appVersion: '0.9.0',
-    generatedAt: '2026-11-20T10:05:00.000Z',
+    generatedAt: isoTimestampOf(new Date('2026-11-20T10:05:00.000Z')),
   }
 
   const entries: DiagnosticEntry[] = [
@@ -57,17 +60,23 @@ describe('formatDiagnosisReport', () => {
       tab: 'p1',
     },
     { kind: 'status', status: 'connecting', at: at(1), tab: 'p1' },
-    { kind: 'peer-join', peer: 'abcdef', at: at(2), tab: 'p1' },
+    { kind: 'peer-join', peer: shortPeerId('abcdef'), at: at(2), tab: 'p1' },
     {
       kind: 'join-error',
       error: 'incorrect password (abcdef)',
-      peer: 'abcdef',
+      peer: shortPeerId('abcdef'),
       at: at(4),
       tab: 'p1',
     },
     { kind: 'join-error', error: 'handshake timed out', at: at(5), tab: 'p1' },
     { kind: 'room-error', code: 'relay-failed', at: at(5), tab: 'p1' },
-    { kind: 'room-error', code: 'peer-error', peer: 'abcdef', at: at(5), tab: 'p1' },
+    {
+      kind: 'room-error',
+      code: 'peer-error',
+      peer: shortPeerId('abcdef'),
+      at: at(5),
+      tab: 'p1',
+    },
     {
       kind: 'rtc-candidates',
       attempt: 1,
@@ -103,7 +112,7 @@ describe('formatDiagnosisReport', () => {
       at: at(9),
       tab: 'p1',
     },
-    { kind: 'peer-leave', peer: 'abcdef', at: at(10), tab: 'p1' },
+    { kind: 'peer-leave', peer: shortPeerId('abcdef'), at: at(10), tab: 'p1' },
     { kind: 'status', status: 'idle', at: at(11), tab: 'p1' },
   ]
 
@@ -182,7 +191,7 @@ describe('formatDiagnosisReport', () => {
 
 describe('diagnosisFileName', () => {
   it('names the report after the local date and time, padded', () => {
-    expect(diagnosisFileName({ year: 2026, month: 3, day: 7, hour: 9, minute: 5 })).toBe(
+    expect(diagnosisFileName(localDateTimeOf(new Date(2026, 2, 7, 9, 5)))).toBe(
       'estimate-diagnosis-2026-03-07-0905.txt',
     )
   })

@@ -229,7 +229,7 @@ flowchart LR
 
 | Part | Location |
 |---|---|
-| Domain | `src/domain` (rules and types), `src/domain/estimate` (the estimation engine, formerly `/calc`), `src/domain/diagnosis` (the connection diagnosis: candidate parsing, peer-id shortening, the log cap, the report text) |
+| Domain | `src/domain` (rules and types), `src/domain/estimate` (the estimation engine, formerly `/calc`), `src/domain/diagnosis` (the connection diagnosis: candidate parsing, peer-id shortening, the connection states, the log cap, the report text) |
 | Application | `src/application`: `stores/` (session, connection, round, plus the narrowed `publicStores`), `useCases/` (the use cases, the live link, the two role components and their `LiveSessionApi` context and hook), `ports/outbound/` (the peer transport and the identity, download, session-file, diagnostics log and clipboard ports) and `ports/` (the React contexts that hand those five ports to the use cases), `composition.ts` and `testing.ts` (entries for `src/app` and tests only), `index.ts` (the barrel the UI imports) |
 | Adapters | `src/adapters/network` (Trystero transport, wire actions and parsing, signaling), `src/adapters/storage` (participant id, diagnostics log), `src/adapters/file` (session files: format, file name, saving and opening; the download), `src/adapters/clipboard` (diagnosis report copy) |
 | Composition | `src/app`: `App.tsx` provides the identity, download, session-file, diagnostics log and clipboard ports, `LiveSessionProvider.tsx` is the thin React shell that wires the network adapter into the live link, creates both role components on it and provides them as `LiveSessionApi` |

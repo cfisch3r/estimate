@@ -1,4 +1,8 @@
 import { candidateKind, candidatesInSdp } from '../../domain/diagnosis/candidates'
+import {
+  iceConnectionStateOf,
+  peerConnectionStateOf,
+} from '../../domain/diagnosis/connectionStates'
 import type { CandidateKind, DiagnosticEvent } from '../../domain/diagnosis/types'
 
 /** States after which a connection's candidates are final. `closed` is not one:
@@ -81,8 +85,8 @@ export function createRecordingPeerConnection(
         safely({
           kind: 'rtc-state',
           attempt,
-          connectionState: this.connectionState,
-          iceConnectionState: this.iceConnectionState,
+          connectionState: peerConnectionStateOf(this.connectionState),
+          iceConnectionState: iceConnectionStateOf(this.iceConnectionState),
         })
         if (SETTLED.has(this.connectionState)) this.#recordCandidates(attempt)
         if (this.connectionState === 'connected') {
@@ -108,7 +112,7 @@ export function createRecordingPeerConnection(
           kind: 'rtc-state',
           attempt,
           connectionState: 'closed',
-          iceConnectionState: this.iceConnectionState,
+          iceConnectionState: iceConnectionStateOf(this.iceConnectionState),
         })
       }
       super.close()

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { diagnosisFileName, formatDiagnosisReport } from '../../domain/diagnosis/report'
+import { isoTimestampOf, localDateTimeOf } from '../../domain/timestamps'
 import { useClipboard } from '../ports/clipboardContext'
 import { useDiagnosticsLog } from '../ports/diagnosticsLogContext'
 import { useFileDownload } from '../ports/fileDownloadContext'
@@ -28,7 +29,7 @@ export function useDiagnosisReport(appVersion: string): DiagnosisReport {
   const clipboard = useClipboard()
   const [reading, setReading] = useState(() => ({
     ...log.read(),
-    generatedAt: new Date().toISOString(),
+    generatedAt: isoTimestampOf(new Date()),
   }))
 
   const report = formatDiagnosisReport({ ...reading, appVersion })
@@ -37,14 +38,7 @@ export function useDiagnosisReport(appVersion: string): DiagnosisReport {
     available: reading.available,
     report,
     download: () => {
-      const now = new Date()
-      const fileName = diagnosisFileName({
-        year: now.getFullYear(),
-        month: now.getMonth() + 1,
-        day: now.getDate(),
-        hour: now.getHours(),
-        minute: now.getMinutes(),
-      })
+      const fileName = diagnosisFileName(localDateTimeOf(new Date()))
       download(fileName, report, REPORT_CONTENT_TYPE)
     },
     copy: () =>
@@ -54,7 +48,7 @@ export function useDiagnosisReport(appVersion: string): DiagnosisReport {
       ),
     clear: () => {
       log.clear()
-      setReading({ ...log.read(), generatedAt: new Date().toISOString() })
+      setReading({ ...log.read(), generatedAt: isoTimestampOf(new Date()) })
     },
   }
 }

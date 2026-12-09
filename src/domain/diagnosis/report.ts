@@ -1,6 +1,7 @@
 import type { SessionRole } from '../types'
 import type { CandidateKind, DiagnosticEntry } from './types'
 import { mergeByTime } from './log'
+import type { IsoTimestamp, LocalDateTime } from '../timestamps'
 
 /** Browser name with major version, and operating system, read from a user
  *  agent string. Order matters: Edge also names Chrome, Chrome also names
@@ -72,7 +73,7 @@ export function formatDiagnosisReport(input: {
   entries: DiagnosticEntry[]
   userAgent: string
   appVersion: string
-  generatedAt: string
+  generatedAt: IsoTimestamp
 }): string {
   const { browser, os } = describeUserAgent(input.userAgent)
   const header = [
@@ -93,15 +94,6 @@ export function formatDiagnosisReport(input: {
     ...header,
     ...(lines.length > 0 ? lines : ['No connection events recorded.']),
   ].join('\n')
-}
-
-/** A local date and time, to the minute. */
-export type LocalDateTime = {
-  year: number
-  month: number
-  day: number
-  hour: number
-  minute: number
 }
 
 const pad = (value: number) => String(value).padStart(2, '0')

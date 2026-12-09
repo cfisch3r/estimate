@@ -148,8 +148,8 @@ none, the pair marked selected.
 
 ## What is recorded
 
-What each entry kind holds. Every entry also carries its time (`at`) and its tab's short
-random id (`tab`). The report labels each line with its tab and the role of that tab's
+What each entry kind holds. Every entry also carries its time (`at`, UTC ISO 8601, so
+entries sort as text) and its tab's short random id (`tab`). The report labels each line with its tab and the role of that tab's
 latest `session-start`:
 
 | `kind` | Recorded by | Holds |
@@ -160,7 +160,7 @@ latest `session-start`:
 | `join-error` | `createJoinSession` | A [join failure](peer-transport.md#connection-state-machine). `error`: Trystero's text for it, peer ids in it shortened; `peer` when Trystero names one |
 | `room-error` | `createJoinSession` | Any other Trystero room error. `code` only, such as `relay-failed`: Trystero may build the text from an underlying error that names a relay's address; `peer` when Trystero names one |
 | `rtc-candidates` | `RecordingPeerConnection` | `attempt`, `side` (`local` or `remote`), `candidates`: type (`host`, `srflx`, `prflx`, `relay`) and protocol (`udp`, `tcp`) only |
-| `rtc-state` | `RecordingPeerConnection` | `attempt`, `connectionState`, `iceConnectionState` |
+| `rtc-state` | `RecordingPeerConnection` | `attempt`, `connectionState`, `iceConnectionState`: the browser's values, or `unknown` for one the domain doesn't list |
 | `rtc-selected` | `RecordingPeerConnection` | `attempt`, the `local` and `remote` candidate kinds of the pair in use |
 
 **Never recorded**<br>

@@ -9,6 +9,7 @@ import {
   staleTabs,
 } from '../../domain/diagnosis/log'
 import type { DiagnosticEntry } from '../../domain/diagnosis/types'
+import { isoTimestampOf } from '../../domain/timestamps'
 
 /** Each tab writes only under its own key, so two tabs never overwrite each
  *  other's entries; reading merges every key. */
@@ -22,8 +23,8 @@ export interface DiagnosticsLogOptions {
   storage?: () => Storage
   /** This tab's label in the report; random by default. */
   tabId?: string
-  /** The time of an entry, ISO 8601; the current time by default. */
-  now?: () => string
+  /** The time of an entry; the current time by default. */
+  now?: () => Date
   userAgent?: string
 }
 
@@ -43,7 +44,7 @@ export function createDiagnosticsLog(
 ): DiagnosticsLog {
   const storage = options.storage ?? (() => localStorage)
   const tabId = options.tabId ?? Math.random().toString(36).slice(2, 6).padEnd(4, '0')
-  const now = options.now ?? (() => new Date().toISOString())
+  const now = options.now ?? (() => new Date())
   const userAgent = options.userAgent ?? globalThis.navigator?.userAgent ?? ''
 
   let available = probe()
@@ -99,7 +100,11 @@ export function createDiagnosticsLog(
       if (!available) return
       try {
         const store = storage()
-        const entry: DiagnosticEntry = { ...event, at: now(), tab: tabId }
+        const entry: DiagnosticEntry = {
+          ...event,
+          at: isoTimestampOf(now()),
+          tab: tabId,
+        }
         const own = readKey(store, ownKey)
         store.setItem(
           ownKey,

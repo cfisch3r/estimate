@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { isoTimestampOf } from '../../domain/timestamps'
 import type { DiagnosticEntry } from '../../domain/diagnosis/types'
 import { ClipboardContext } from '../ports/clipboardContext'
 import { DiagnosticsLogContext } from '../ports/diagnosticsLogContext'
@@ -12,7 +13,7 @@ import { useDiagnosisReport } from './useDiagnosisReport'
 const ENTRY: DiagnosticEntry = {
   kind: 'status',
   status: 'connected',
-  at: '2026-11-20T09:30:00.000Z',
+  at: isoTimestampOf(new Date('2026-11-20T09:30:00.000Z')),
   tab: 'ab12',
 }
 

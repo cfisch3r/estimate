@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { shortPeerId } from '../../domain/diagnosis/peerIds'
 import { createDiagnosticsLog } from './diagnosticsLog'
 
 const PREFIX = 'estimate.diagnostics.'
@@ -6,7 +7,7 @@ const PREFIX = 'estimate.diagnostics.'
 /** A clock that ticks one second per call, so entries sort predictably. */
 function clock(start = 0) {
   let second = start
-  return () => new Date(Date.UTC(2026, 10, 20, 10, 0, second++)).toISOString()
+  return () => new Date(Date.UTC(2026, 10, 20, 10, 0, second++))
 }
 
 beforeEach(() => localStorage.clear())
@@ -37,9 +38,9 @@ describe('createDiagnosticsLog', () => {
     const first = createDiagnosticsLog({ tabId: 'one', now })
     const second = createDiagnosticsLog({ tabId: 'two', now })
 
-    first.record({ kind: 'peer-join', peer: 'aaaaaa' })
-    second.record({ kind: 'peer-join', peer: 'bbbbbb' })
-    first.record({ kind: 'peer-leave', peer: 'aaaaaa' })
+    first.record({ kind: 'peer-join', peer: shortPeerId('aaaaaa') })
+    second.record({ kind: 'peer-join', peer: shortPeerId('bbbbbb') })
+    first.record({ kind: 'peer-leave', peer: shortPeerId('aaaaaa') })
 
     expect(Object.keys(localStorage).sort()).toEqual([`${PREFIX}one`, `${PREFIX}two`])
     const tabs = (log: typeof first) => log.read().entries.map((entry) => entry.tab)
@@ -50,7 +51,7 @@ describe('createDiagnosticsLog', () => {
   it('reads only the newest 500 entries across tabs', () => {
     const now = clock()
     const other = createDiagnosticsLog({ tabId: 'other', now })
-    other.record({ kind: 'peer-join', peer: 'oldest' })
+    other.record({ kind: 'peer-join', peer: shortPeerId('oldest') })
     const log = createDiagnosticsLog({ tabId: 'mine', now })
     for (let i = 0; i < 500; i++) log.record({ kind: 'status', status: 'connected' })
 
@@ -62,7 +63,7 @@ describe('createDiagnosticsLog', () => {
   it("never writes another tab's key while recording", () => {
     const now = clock()
     const other = createDiagnosticsLog({ tabId: 'other', now })
-    other.record({ kind: 'peer-join', peer: 'oldest' })
+    other.record({ kind: 'peer-join', peer: shortPeerId('oldest') })
     const log = createDiagnosticsLog({ tabId: 'mine', now })
     const setItem = vi.spyOn(Storage.prototype, 'setItem')
     const removeItem = vi.spyOn(Storage.prototype, 'removeItem')
@@ -83,7 +84,10 @@ describe('createDiagnosticsLog', () => {
 
   it('removes, when a tab opens, the tabs whose entries are all too old to be read', () => {
     const now = clock()
-    createDiagnosticsLog({ tabId: 'old', now }).record({ kind: 'peer-join', peer: 'old' })
+    createDiagnosticsLog({ tabId: 'old', now }).record({
+      kind: 'peer-join',
+      peer: shortPeerId('old'),
+    })
     const busy = createDiagnosticsLog({ tabId: 'busy', now })
     for (let i = 0; i < 500; i++) busy.record({ kind: 'status', status: 'connected' })
 
@@ -98,9 +102,9 @@ describe('createDiagnosticsLog', () => {
     const log = createDiagnosticsLog({ tabId: 'one', now: clock() })
     createDiagnosticsLog({ tabId: 'two', now: clock() }).record({
       kind: 'peer-join',
-      peer: 'bbbbbb',
+      peer: shortPeerId('bbbbbb'),
     })
-    log.record({ kind: 'peer-join', peer: 'aaaaaa' })
+    log.record({ kind: 'peer-join', peer: shortPeerId('aaaaaa') })
 
     log.clear()
 
@@ -112,7 +116,7 @@ describe('createDiagnosticsLog', () => {
     localStorage.setItem(`${PREFIX}broken`, '{not json')
     localStorage.setItem(`${PREFIX}object`, '{"kind":"status"}')
     const log = createDiagnosticsLog({ tabId: 'one', now: clock() })
-    log.record({ kind: 'peer-join', peer: 'aaaaaa' })
+    log.record({ kind: 'peer-join', peer: shortPeerId('aaaaaa') })
 
     expect(log.read().entries.map((entry) => entry.tab)).toEqual(['one'])
   })
@@ -123,18 +127,22 @@ describe('createDiagnosticsLog', () => {
     })
     const log = createDiagnosticsLog({ tabId: 'one', now: clock() })
 
-    expect(() => log.record({ kind: 'peer-join', peer: 'aaaaaa' })).not.toThrow()
+    expect(() =>
+      log.record({ kind: 'peer-join', peer: shortPeerId('aaaaaa') }),
+    ).not.toThrow()
     expect(log.read()).toMatchObject({ available: false, entries: [] })
   })
 
   it('stops recording when a write fails later on', () => {
     const log = createDiagnosticsLog({ tabId: 'one', now: clock() })
-    log.record({ kind: 'peer-join', peer: 'aaaaaa' })
+    log.record({ kind: 'peer-join', peer: shortPeerId('aaaaaa') })
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')
     })
 
-    expect(() => log.record({ kind: 'peer-leave', peer: 'aaaaaa' })).not.toThrow()
+    expect(() =>
+      log.record({ kind: 'peer-leave', peer: shortPeerId('aaaaaa') }),
+    ).not.toThrow()
     expect(log.read().available).toBe(false)
   })
 
@@ -158,14 +166,16 @@ describe('createDiagnosticsLog', () => {
       },
     })
 
-    expect(() => log.record({ kind: 'peer-join', peer: 'aaaaaa' })).not.toThrow()
+    expect(() =>
+      log.record({ kind: 'peer-join', peer: shortPeerId('aaaaaa') }),
+    ).not.toThrow()
     expect(() => log.clear()).not.toThrow()
     expect(log.read()).toMatchObject({ available: false, entries: [] })
   })
 
   it('defaults to a random tab id, the current time and the browser user agent', () => {
     const log = createDiagnosticsLog()
-    log.record({ kind: 'peer-join', peer: 'aaaaaa' })
+    log.record({ kind: 'peer-join', peer: shortPeerId('aaaaaa') })
 
     const [entry] = log.read().entries
     expect(entry?.tab).toMatch(/^[a-z0-9]{4}$/)
