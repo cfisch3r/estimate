@@ -1,3 +1,4 @@
+import { createItemTitle } from '../../../domain/itemTitle'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DotsSixVerticalIcon } from '@phosphor-icons/react/dist/csr/DotsSixVertical'
 import { CheckCircleIcon } from '@phosphor-icons/react/dist/csr/CheckCircle'
@@ -160,8 +161,9 @@ export function SessionSidebar({
   }, [items.length])
 
   function handleAdd() {
-    if (newItemTitle.trim().length === 0) return
-    onAdd(newItemTitle)
+    const title = createItemTitle(newItemTitle)
+    if (!title.ok) return
+    onAdd(title.value)
     setNewItemTitle('')
   }
 

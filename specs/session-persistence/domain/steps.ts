@@ -26,7 +26,12 @@ import type {
   SavedSessionInput,
   SessionContent,
 } from '../../../src/domain/savedSession'
-import { aggregateOf, estimateOf, itemOf } from '../../../src/domain/testFixtures'
+import {
+  aggregateOf,
+  estimateOf,
+  itemOf,
+  itemTitleOf,
+} from '../../../src/domain/testFixtures'
 import type { Item } from '../../../src/domain/types'
 
 /** What one scenario builds up step by step. */
@@ -121,7 +126,7 @@ Given(
       .hashes()
       .map((row, index) =>
         itemWithState(
-          { id: row.id ?? `item-${index + 1}`, title: row.item ?? '' },
+          { id: row.id ?? `item-${index + 1}`, title: itemTitleOf(row.item ?? '') },
           row.state,
         ),
       )
@@ -359,9 +364,12 @@ When('the item {string} is added', (world: QuickPickleWorld, title: string) => {
   edit(world, (session) => {
     const added = appendItem(
       { items: session.items, activeItemId: null },
-      { id: `added-${session.items.length + 1}`, title, description: '' },
+      {
+        id: `added-${session.items.length + 1}`,
+        title: itemTitleOf(title),
+        description: '',
+      },
     )
-    if (!added) throw new Error(`"${title}" is no title an item can have`)
     return { ...session, items: added.items }
   })
 })
@@ -380,7 +388,7 @@ When(
   'the item {string} is moved before {string}',
   (world: QuickPickleWorld, title: string, before: string) => {
     edit(world, (session) => {
-      const titles = session.items.map((item) => item.title)
+      const titles = session.items.map((item): string => item.title)
       const moved = moveItem(session.items, titles.indexOf(title), titles.indexOf(before))
       if (!moved) throw new Error(`The session has no item "${title}"`)
       return { ...session, items: moved }
@@ -393,7 +401,9 @@ When(
   (world: QuickPickleWorld, title: string, newTitle: string) => {
     edit(world, (session) => ({
       ...session,
-      items: updateItem(session.items, idOf(session, title), { title: newTitle }),
+      items: updateItem(session.items, idOf(session, title), {
+        title: itemTitleOf(newTitle),
+      }),
     }))
   },
 )

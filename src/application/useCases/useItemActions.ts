@@ -1,3 +1,4 @@
+import type { ItemTitle } from '../../domain/itemTitle'
 import { useMemo } from 'react'
 import { useSessionStore } from '../stores'
 
@@ -7,7 +8,7 @@ import { useSessionStore } from '../stores'
  *  `domain/item.ts`; the UI calls them only through here. The returned object is
  *  stable across renders, so it is safe in effect dependencies. */
 export function useItemActions(): {
-  addItem: (title: string, description?: string) => void
+  addItem: (title: ItemTitle, description?: string) => void
   removeItem: (id: string) => void
   reorderItems: (fromIndex: number, toIndex: number) => void
 } {

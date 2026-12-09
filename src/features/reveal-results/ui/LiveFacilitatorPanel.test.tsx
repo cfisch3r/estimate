@@ -10,6 +10,7 @@ import {
   aggregateOf,
   participantIdOf,
   participantNamesOf,
+  itemTitleOf,
 } from '../../../domain/testFixtures'
 
 const A11Y = { rules: { 'color-contrast': { enabled: false } } }
@@ -28,7 +29,7 @@ function estimate(participantId: string) {
 function seed(patch: Partial<Item>) {
   const base: Item = {
     id: 'i1',
-    title: 'Story',
+    title: itemTitleOf('Story'),
     description: '',
     notes: '',
     finalResult: null,

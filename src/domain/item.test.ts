@@ -8,7 +8,7 @@ import {
   renameItem,
   updateItem,
 } from './item'
-import { finalizedItemOf, itemOf } from './testFixtures'
+import { finalizedItemOf, itemOf, itemTitleOf } from './testFixtures'
 
 describe('isFinalized', () => {
   it('is false while the item has no final result', () => {
@@ -28,15 +28,15 @@ describe('firstPendingItemId', () => {
 })
 
 describe('appendItem', () => {
-  it('appends a trimmed item with empty notes, no result and round 0', () => {
+  it('appends an item with empty notes, no result and round 0', () => {
     const next = appendItem(
       { items: [], activeItemId: null },
-      { id: 'x', title: '  Migrate  ', description: 'd' },
+      { id: 'x', title: itemTitleOf('Migrate'), description: 'd' },
     )
-    expect(next?.items).toEqual([
+    expect(next.items).toEqual([
       {
         id: 'x',
-        title: 'Migrate',
+        title: itemTitleOf('Migrate'),
         description: 'd',
         notes: '',
         finalResult: null,
@@ -50,7 +50,8 @@ describe('appendItem', () => {
   it('selects the new item when the selection had been cleared', () => {
     const state = { items: [finalizedItemOf({ id: 'a' })], activeItemId: null }
     expect(
-      appendItem(state, { id: 'b', title: 'B', description: '' })?.activeItemId,
+      appendItem(state, { id: 'b', title: itemTitleOf('B'), description: '' })
+        .activeItemId,
     ).toBe('b')
   })
 })
@@ -96,9 +97,12 @@ describe('updateItem', () => {
 })
 
 describe('renameItem', () => {
-  const items = [itemOf({ id: 'a', title: 'Old' }), itemOf({ id: 'b', title: 'Other' })]
+  const items = [
+    itemOf({ id: 'a', title: itemTitleOf('Old') }),
+    itemOf({ id: 'b', title: itemTitleOf('Other') }),
+  ]
 
   it('leaves every item untouched for an unknown id', () => {
-    expect(renameItem(items, 'zzz', 'New')).toEqual(items)
+    expect(renameItem(items, 'zzz', itemTitleOf('New'))).toEqual(items)
   })
 })

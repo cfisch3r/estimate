@@ -191,7 +191,7 @@ input and the domain, so the UI only ever sees validated estimates.
 | Action | Rejected unless | Repaired when missing or malformed |
 |---|---|---|
 | `submitEstimate` | It has a non-empty item id, a whole-number round and a valid estimate | — |
-| `syncState` | `currentItem` and `finalizedItemIds` have the right shape | `unit` → `days`, `revealed` → `false`, `round` → `0`, `finalResult` → `null` (a rule-breaking one is logged), `sessionName` → `''`, `submissions` → `[]` unless `revealed`. A malformed roster entry or submission is dropped on its own, not the whole snapshot |
+| `syncState` | `currentItem` and `finalizedItemIds` have the right shape, and the current item's title isn't blank | The current item's title is trimmed, `unit` → `days`, `revealed` → `false`, `round` → `0`, `finalResult` → `null` (a rule-breaking one is logged), `sessionName` → `''`, `submissions` → `[]` unless `revealed`. A malformed roster entry or submission is dropped on its own, not the whole snapshot |
 | `announce` | It has a participant id that isn't blank (whitespace only counts as blank) and a name that's non-empty after trimming | The name is trimmed and cut to 80 characters |
 
 **A rejected estimate**<br>

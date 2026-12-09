@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { createEstimate } from '../../domain/estimate'
 import { livePhaseOf } from '../../domain/item'
-import { aggregateOf, participantIdOf } from '../../domain/testFixtures'
+import { aggregateOf, participantIdOf, itemTitleOf } from '../../domain/testFixtures'
 import { useRevealActions } from './useRevealActions'
 import { useRoundStore, useSessionStore } from '../stores'
 
@@ -19,7 +19,7 @@ beforeEach(() => {
     items: [],
     activeItemId: null,
   })
-  useSessionStore.getState().addItem('Story')
+  useSessionStore.getState().addItem(itemTitleOf('Story'))
 })
 
 describe('useRevealActions', () => {

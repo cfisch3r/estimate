@@ -8,6 +8,7 @@ import { Header } from './Header'
 import { useSessionStore, useConnectionStore } from '../application/testing'
 import { savedSessionOf } from '../domain/savedSession'
 import type { Item } from '../domain/types'
+import { itemTitleOf } from '../domain/testFixtures'
 
 const { disconnectMock, navigateMock } = vi.hoisted(() => ({
   disconnectMock: vi.fn(),
@@ -184,7 +185,7 @@ describe('Header', () => {
 
   const storyItem: Item = {
     id: '1',
-    title: 'A',
+    title: itemTitleOf('A'),
     description: '',
     notes: '',
     finalResult: null,

@@ -13,6 +13,7 @@ import {
   itemOf,
   type RevealOverrides,
   participantIdOf,
+  itemTitleOf,
 } from './testFixtures'
 import type { LiveRound, SessionSnapshot } from './types'
 
@@ -72,7 +73,7 @@ describe('acceptRemoteEstimate', () => {
 
 describe('recordOwnSubmission', () => {
   const round: LiveRound = {
-    item: { id: 'i1', title: 'T', description: '' },
+    item: { id: 'i1', title: itemTitleOf('T'), description: '' },
     submissions: [],
     revealed: false,
     round: 0,
@@ -104,7 +105,11 @@ describe('recordOwnSubmission', () => {
   })
 })
 
-const currentItem = { id: 'i1', title: 'Retry queue', description: 'backoff' }
+const currentItem = {
+  id: 'i1',
+  title: itemTitleOf('Retry queue'),
+  description: 'backoff',
+}
 
 function snapshotOf(overrides: RevealOverrides<SessionSnapshot> = {}): SessionSnapshot {
   return {

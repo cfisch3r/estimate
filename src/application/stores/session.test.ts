@@ -6,7 +6,7 @@ import {
   estimateErrorText,
 } from '../../domain/estimate'
 import { patchItem, useSessionStore } from './session'
-import { participantIdOf } from '../../domain/testFixtures'
+import { participantIdOf, itemTitleOf } from '../../domain/testFixtures'
 
 function resetStore() {
   useSessionStore.setState({
@@ -20,33 +20,28 @@ function resetStore() {
 beforeEach(resetStore)
 
 describe('addItem', () => {
-  it('appends a trimmed item with empty description and notes', () => {
-    useSessionStore.getState().addItem('  Migrate auth service  ')
+  it('appends an item with empty description and notes', () => {
+    useSessionStore.getState().addItem(itemTitleOf('Migrate auth service'))
     const [item] = useSessionStore.getState().items
     expect(item).toMatchObject({
-      title: 'Migrate auth service',
+      title: itemTitleOf('Migrate auth service'),
       description: '',
       notes: '',
       finalResult: null,
     })
   })
 
-  it('ignores a blank title', () => {
-    useSessionStore.getState().addItem('   ')
-    expect(useSessionStore.getState().items).toHaveLength(0)
-  })
-
   it('auto-selects the first item added to an empty workspace', () => {
-    useSessionStore.getState().addItem('First')
+    useSessionStore.getState().addItem(itemTitleOf('First'))
     const state = useSessionStore.getState()
     expect(state.activeItemId).toBe(state.items[0]?.id)
   })
 
   it('leaves the active item unchanged when adding a later item', () => {
     const { addItem } = useSessionStore.getState()
-    addItem('First')
+    addItem(itemTitleOf('First'))
     const firstId = useSessionStore.getState().items[0]!.id
-    addItem('Second')
+    addItem(itemTitleOf('Second'))
     expect(useSessionStore.getState().activeItemId).toBe(firstId)
   })
 })
@@ -54,9 +49,9 @@ describe('addItem', () => {
 describe('reorderItems', () => {
   it('moves an item from one index to another', () => {
     const { addItem, reorderItems } = useSessionStore.getState()
-    addItem('A')
-    addItem('B')
-    addItem('C')
+    addItem(itemTitleOf('A'))
+    addItem(itemTitleOf('B'))
+    addItem(itemTitleOf('C'))
     reorderItems(0, 2)
     const titles = useSessionStore.getState().items.map((i) => i.title)
     expect(titles).toEqual(['B', 'C', 'A'])
@@ -64,7 +59,7 @@ describe('reorderItems', () => {
 
   it('is a no-op for an out-of-range index', () => {
     const { addItem, reorderItems } = useSessionStore.getState()
-    addItem('A')
+    addItem(itemTitleOf('A'))
     reorderItems(5, 0)
     expect(useSessionStore.getState().items.map((i) => i.title)).toEqual(['A'])
   })
@@ -73,8 +68,8 @@ describe('reorderItems', () => {
 describe('setItemDescription', () => {
   it('updates only the targeted item description', () => {
     const { addItem, setItemDescription } = useSessionStore.getState()
-    addItem('A')
-    addItem('B')
+    addItem(itemTitleOf('A'))
+    addItem(itemTitleOf('B'))
     const [first, second] = useSessionStore.getState().items
 
     setItemDescription(first!.id, 'Runs lint + tests on every PR')
@@ -88,7 +83,7 @@ describe('setItemDescription', () => {
 describe('removeItem', () => {
   it('clears activeItemId if the removed item was active', () => {
     const { addItem, selectItem, removeItem } = useSessionStore.getState()
-    addItem('A')
+    addItem(itemTitleOf('A'))
     const id = useSessionStore.getState().items[0]!.id
     selectItem(id)
     removeItem(id)
@@ -100,8 +95,8 @@ describe('removeItem', () => {
 describe('patchItem', () => {
   it('merges the patch into only the targeted item', () => {
     const { addItem } = useSessionStore.getState()
-    addItem('A')
-    addItem('B')
+    addItem(itemTitleOf('A'))
+    addItem(itemTitleOf('B'))
     const [first, second] = useSessionStore.getState().items
 
     patchItem(first!.id, { revealed: true, round: 2 })
@@ -118,8 +113,8 @@ describe('patchItem', () => {
 describe('startSession', () => {
   it('selects the first item that has no final result yet', () => {
     const { addItem } = useSessionStore.getState()
-    addItem('A')
-    addItem('B')
+    addItem(itemTitleOf('A'))
+    addItem(itemTitleOf('B'))
     const [first, second] = useSessionStore.getState().items
     const estimate = createEstimate({
       participantId: participantIdOf('p'),
@@ -155,7 +150,7 @@ describe('resetSession', () => {
         savedSessionOf({ sessionName: 'Loaded', unit: 'weeks', items: [] }),
         'loaded.estimate.json',
       )
-    useSessionStore.getState().addItem('Item A')
+    useSessionStore.getState().addItem(itemTitleOf('Item A'))
 
     useSessionStore.getState().resetSession()
 
@@ -171,22 +166,12 @@ describe('resetSession', () => {
 })
 
 describe('setItemTitle', () => {
-  it('renames an item to the trimmed title', () => {
-    useSessionStore.getState().addItem('Old')
+  it('renames an item', () => {
+    useSessionStore.getState().addItem(itemTitleOf('Old'))
     const id = useSessionStore.getState().items[0]!.id
 
-    useSessionStore.getState().setItemTitle(id, '  New  ')
+    useSessionStore.getState().setItemTitle(id, itemTitleOf('New'))
 
     expect(useSessionStore.getState().items[0]?.title).toBe('New')
-  })
-
-  it('ignores a blank title so an item never loses its name', () => {
-    useSessionStore.getState().addItem('Keep')
-    const id = useSessionStore.getState().items[0]!.id
-    const before = useSessionStore.getState().items
-
-    useSessionStore.getState().setItemTitle(id, '   ')
-
-    expect(useSessionStore.getState().items).toBe(before)
   })
 })

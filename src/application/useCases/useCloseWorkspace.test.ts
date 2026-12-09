@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react'
 import { useCloseWorkspace } from './useCloseWorkspace'
 import { savedSessionOf } from '../../domain/savedSession'
 import { useConnectionStore, useSessionStore } from '../stores'
-import { sessionCodeOf } from '../../domain/testFixtures'
+import { sessionCodeOf, itemTitleOf } from '../../domain/testFixtures'
 
 const { disconnectMock } = vi.hoisted(() => ({ disconnectMock: vi.fn() }))
 
@@ -25,7 +25,7 @@ beforeEach(() => {
 
 describe('useCloseWorkspace', () => {
   it('disconnects, resets the live session and clears the item list', () => {
-    useSessionStore.getState().addItem('Story')
+    useSessionStore.getState().addItem(itemTitleOf('Story'))
     useConnectionStore.getState().startCollaborative(sessionCodeOf('K7F9Q2'))
     const { result } = renderHook(() => useCloseWorkspace())
 
@@ -54,7 +54,7 @@ describe('useCloseWorkspace', () => {
   it('asks for confirmation when the session has unsaved changes, until it is saved', () => {
     const { result, rerender } = renderHook(() => useCloseWorkspace())
 
-    act(() => useSessionStore.getState().addItem('Story'))
+    act(() => useSessionStore.getState().addItem(itemTitleOf('Story')))
     rerender()
     expect(result.current.confirmation).toBe('unsaved')
 

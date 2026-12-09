@@ -1,10 +1,11 @@
 import type { AggregateResult, Estimate, EstimationUnit } from './estimate'
 import type { DisplayName } from './displayName'
+import type { ItemTitle } from './itemTitle'
 import type { ParticipantId } from './participantId'
 
 export interface Item {
   id: string
-  title: string
+  title: ItemTitle
   description: string
   notes: string
   finalResult: AggregateResult | null
@@ -26,7 +27,7 @@ export interface Item {
  *  populated from the facilitator's broadcast syncState / estimate / reveal
  *  messages. Facilitator clients don't use this; they hold the full `items` list. */
 export type LiveRound = RoundReveal & {
-  item: { id: string; title: string; description: string }
+  item: SnapshotItem
   /** The facilitator's round number for this item, mirrored from the snapshot. */
   round: number
   /** Who's in and who has submitted this round, with no estimate values
@@ -60,7 +61,7 @@ export interface RosterEntry {
  *  broadcast by the facilitator so participants never hold the full item list. */
 export interface SnapshotItem {
   id: string
-  title: string
+  title: ItemTitle
   description: string
 }
 

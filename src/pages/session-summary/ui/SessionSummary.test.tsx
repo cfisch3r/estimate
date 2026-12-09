@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router'
 import { SessionSummary } from './SessionSummary'
 import { useSessionStore } from '../../../application/testing'
 import type { Item } from '../../../domain/types'
-import { aggregateOf } from '../../../domain/testFixtures'
+import { aggregateOf, itemTitleOf } from '../../../domain/testFixtures'
 
 const { navigateMock } = vi.hoisted(() => ({ navigateMock: vi.fn() }))
 
@@ -26,7 +26,7 @@ function renderSessionSummary() {
 function item(id: string, title: string, finalResult: Item['finalResult'] = null): Item {
   return {
     id,
-    title,
+    title: itemTitleOf(title),
     description: '',
     notes: '',
     finalResult,

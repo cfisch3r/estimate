@@ -8,6 +8,7 @@ import {
   withConnectionStatus,
 } from '../../../src/domain/connection'
 import type { ConnectionEntry } from '../../../src/domain/connection'
+import { createItemTitle } from '../../../src/domain/itemTitle'
 import { createDisplayName } from '../../../src/domain/displayName'
 import type { ParticipantId } from '../../../src/domain/participantId'
 import { parseSessionCode } from '../../../src/domain/sessionCode'
@@ -49,6 +50,7 @@ import {
   sessionCodeOf,
   participantIdOf,
   participantNamesOf,
+  itemTitleOf,
 } from '../../../src/domain/testFixtures'
 import type {
   ConnectionStatus,
@@ -889,7 +891,7 @@ When(
       { participantId: id, submitted: false, connected: true },
     ]
     const before: LiveRound = {
-      item: { id: 'login', title: 'Login', description: '' },
+      item: { id: 'login', title: itemTitleOf('Login'), description: '' },
       submissions: [],
       revealed: false,
       round: 0,
@@ -1225,12 +1227,13 @@ When(
   'the facilitator adds the item {string}',
   (world: QuickPickleWorld, title: string) => {
     const state = data(world)
-    const next = appendItem(list(state), {
-      id: `added-${title.trim()}`,
-      title,
+    const itemTitle = createItemTitle(title)
+    if (!itemTitle.ok) return
+    state.list = appendItem(list(state), {
+      id: `added-${itemTitle.value}`,
+      title: itemTitle.value,
       description: '',
     })
-    if (next) state.list = next
   },
 )
 
@@ -1238,8 +1241,13 @@ When(
   'the facilitator renames {string} to {string}',
   (world: QuickPickleWorld, title: string, renamed: string) => {
     const state = data(world)
-    const items = renameItem(list(state).items, itemTitled(state, title).id, renamed)
-    if (items) list(state).items = items
+    const itemTitle = createItemTitle(renamed)
+    if (!itemTitle.ok) return
+    list(state).items = renameItem(
+      list(state).items,
+      itemTitled(state, title).id,
+      itemTitle.value,
+    )
   },
 )
 

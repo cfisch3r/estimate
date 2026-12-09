@@ -6,12 +6,12 @@ import { axe } from 'jest-axe'
 import { SessionSidebar } from './SessionSidebar'
 import { useSessionStore } from '../../../application/testing'
 import type { Item } from '../../../domain/types'
-import { aggregateOf } from '../../../domain/testFixtures'
+import { aggregateOf, itemTitleOf } from '../../../domain/testFixtures'
 
 function item(id: string, title: string, finalResult: Item['finalResult'] = null): Item {
   return {
     id,
-    title,
+    title: itemTitleOf(title),
     description: '',
     notes: '',
     finalResult,
@@ -164,6 +164,24 @@ describe('SessionSidebar', () => {
       'New item',
     ])
     expect(input).toHaveValue('')
+  })
+
+  it('adds a padded title trimmed, and ignores a blank one', async () => {
+    const user = userEvent.setup()
+    renderSidebar()
+
+    const input = screen.getByPlaceholderText('Add an item')
+    await user.type(input, '   ')
+    await user.click(screen.getByRole('button', { name: 'Add item' }))
+    await user.clear(input)
+    await user.type(input, '  Padded  ')
+    await user.click(screen.getByRole('button', { name: 'Add item' }))
+
+    expect(useSessionStore.getState().items.map((i) => i.title)).toEqual([
+      'A',
+      'B',
+      'Padded',
+    ])
   })
 
   it('reorders the session items when a row is dragged onto another', () => {

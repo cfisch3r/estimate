@@ -4,6 +4,7 @@ import {
   isEstimationUnit,
 } from './estimate'
 import type { AggregateResult, AggregateValues, EstimationUnit, Result } from './estimate'
+import { createItemTitle } from './itemTitle'
 import type { Item, SessionRole } from './types'
 
 /** An item as a saved session keeps it: everything but a running round. */
@@ -30,7 +31,8 @@ export type SavedSession = {
 export type SavedSessionInput = {
   sessionName: string
   unit: string
-  items: (Pick<Item, 'id' | 'title' | 'description' | 'notes'> & {
+  items: (Pick<Item, 'id' | 'description' | 'notes'> & {
+    title: string
     finalResult: AggregateValues | null
   })[]
 }
@@ -59,9 +61,8 @@ function savedItemOf(
   if (item.id.trim().length === 0) {
     return { ok: false, error: { code: 'item-without-id', position } }
   }
-  if (item.title.trim().length === 0) {
-    return { ok: false, error: { code: 'item-without-title', position } }
-  }
+  const title = createItemTitle(item.title)
+  if (!title.ok) return { ok: false, error: { code: 'item-without-title', position } }
   let finalResult: AggregateResult | null = null
   if (item.finalResult !== null) {
     const result = createAggregateResult(item.finalResult)
@@ -71,15 +72,15 @@ function savedItemOf(
         error: {
           code: 'broken-final-result',
           position,
-          title: item.title,
+          title: title.value,
           reason: result.error,
         },
       }
     }
     finalResult = result.value
   }
-  const { id, title, description, notes } = item
-  return { ok: true, value: { id, title, description, notes, finalResult } }
+  const { id, description, notes } = item
+  return { ok: true, value: { id, title: title.value, description, notes, finalResult } }
 }
 
 /**

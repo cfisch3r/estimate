@@ -2,20 +2,26 @@ import { useState } from 'react'
 import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple'
 import { Input } from './Field'
 
-interface EditableTitleProps {
-  value: string
-  onCommit: (next: string) => void
+interface EditableTitleProps<T extends string> {
+  value: T
+  /** Turns the draft into a title, or refuses it; a refused draft reverts. */
+  parse: (draft: string) => { ok: true; value: T } | { ok: false }
+  onCommit: (next: T) => void
 }
 
-export function EditableTitle({ value, onCommit }: EditableTitleProps) {
+export function EditableTitle<T extends string>({
+  value,
+  parse,
+  onCommit,
+}: EditableTitleProps<T>) {
   const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(value)
+  const [draft, setDraft] = useState<string>(value)
 
   function commit() {
     setEditing(false)
-    const trimmed = draft.trim()
-    if (trimmed.length > 0 && trimmed !== value) {
-      onCommit(trimmed)
+    const next = parse(draft)
+    if (next.ok && next.value !== value) {
+      onCommit(next.value)
     } else {
       setDraft(value)
     }

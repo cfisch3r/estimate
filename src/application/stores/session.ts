@@ -1,3 +1,4 @@
+import type { ItemTitle } from '../../domain/itemTitle'
 import { create } from 'zustand'
 import { DEFAULT_ESTIMATION_UNIT } from '../../domain/estimate'
 import type { EstimationUnit } from '../../domain/estimate'
@@ -33,8 +34,8 @@ export interface SessionStore {
 
   setSessionName: (name: string) => void
   setUnit: (unit: EstimationUnit) => void
-  addItem: (title: string, description?: string) => void
-  setItemTitle: (id: string, title: string) => void
+  addItem: (title: ItemTitle, description?: string) => void
+  setItemTitle: (id: string, title: ItemTitle) => void
   removeItem: (id: string) => void
   reorderItems: (fromIndex: number, toIndex: number) => void
   /** Passing null clears the selection (e.g. after finalizing the last item
@@ -76,16 +77,10 @@ export const useSessionStore = create<SessionStore>((set) => ({
   setUnit: (unit) => set({ unit }),
 
   addItem: (title, description = '') =>
-    set(
-      (state) =>
-        appendItem(state, { id: crypto.randomUUID(), title, description }) ?? state,
-    ),
+    set((state) => appendItem(state, { id: crypto.randomUUID(), title, description })),
 
   setItemTitle: (id, title) =>
-    set((state) => {
-      const items = renameItem(state.items, id, title)
-      return items ? { items } : {}
-    }),
+    set((state) => ({ items: renameItem(state.items, id, title) })),
 
   removeItem: (id) => set((state) => removeItemFrom(state, id)),
 
@@ -122,8 +117,7 @@ export const useSessionStore = create<SessionStore>((set) => ({
 
 /** Merge a round outcome into item `id`. Module-level (not a store action) and
  *  consumed only by `round.ts`, so round mechanics stay out of this store's
- *  interface — see ADR-005, Option D. Round-owned fields only, so it can't
- *  bypass `setItemTitle`'s non-empty-title rule. */
+ *  interface — see ADR-005, Option D. Round-owned fields only. */
 export function patchItem(
   id: string,
   patch: Partial<Pick<Item, 'finalResult' | 'revealed' | 'round' | 'submissions'>>,

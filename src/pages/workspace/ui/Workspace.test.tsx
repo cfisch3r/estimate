@@ -12,6 +12,7 @@ import {
   sessionCodeOf,
   participantIdOf,
   participantNamesOf,
+  itemTitleOf,
 } from '../../../domain/testFixtures'
 
 const { navigateMock } = vi.hoisted(() => ({ navigateMock: vi.fn() }))
@@ -39,7 +40,7 @@ function renderWorkspace() {
 function item(overrides: Partial<Item> = {}): Item {
   return {
     id: '1',
-    title: 'Item',
+    title: itemTitleOf('Item'),
     description: '',
     notes: '',
     finalResult: null,
@@ -101,7 +102,10 @@ describe('Workspace', () => {
   it('removes an item from the sidebar', async () => {
     const user = userEvent.setup()
     useSessionStore.setState({
-      items: [item({ id: '1', title: 'Keep me' }), item({ id: '2', title: 'Remove me' })],
+      items: [
+        item({ id: '1', title: itemTitleOf('Keep me') }),
+        item({ id: '2', title: itemTitleOf('Remove me') }),
+      ],
       activeItemId: '1',
     })
     renderWorkspace()
@@ -118,8 +122,8 @@ describe('Workspace', () => {
     const user = userEvent.setup()
     useSessionStore.setState({
       items: [
-        item({ id: '1', title: 'Active pending' }),
-        item({ id: '2', title: 'Other pending' }),
+        item({ id: '1', title: itemTitleOf('Active pending') }),
+        item({ id: '2', title: itemTitleOf('Other pending') }),
       ],
       activeItemId: '1',
     })
@@ -142,7 +146,7 @@ describe('Workspace', () => {
     expect(screen.getByText('Add an item to get started')).toBeInTheDocument()
 
     useSessionStore.setState({
-      items: [item({ id: '1', title: 'A', finalResult: finalized })],
+      items: [item({ id: '1', title: itemTitleOf('A'), finalResult: finalized })],
       activeItemId: null,
     })
     rerender(
@@ -153,7 +157,7 @@ describe('Workspace', () => {
     expect(screen.getByText('All items finalized')).toBeInTheDocument()
 
     useSessionStore.setState({
-      items: [item({ id: '1', title: 'A' })],
+      items: [item({ id: '1', title: itemTitleOf('A') })],
       activeItemId: null,
     })
     rerender(
@@ -167,7 +171,7 @@ describe('Workspace', () => {
   it('clears the active item once the last pending item is finalized, so returning to Workspace shows the all-finalized state', async () => {
     const user = userEvent.setup()
     useSessionStore.setState({
-      items: [item({ id: '1', title: 'Only item' })],
+      items: [item({ id: '1', title: itemTitleOf('Only item') })],
       activeItemId: '1',
     })
     renderWorkspace()
@@ -186,7 +190,7 @@ describe('Workspace', () => {
   it("switches between info popovers instead of closing both when a different group's icon is clicked while one is open", async () => {
     const user = userEvent.setup()
     useSessionStore.setState({
-      items: [item({ id: '1', title: 'Only item' })],
+      items: [item({ id: '1', title: itemTitleOf('Only item') })],
       activeItemId: '1',
     })
     renderWorkspace()
@@ -205,7 +209,7 @@ describe('Workspace', () => {
   it('renames the active item through the click-to-edit title', async () => {
     const user = userEvent.setup()
     useSessionStore.setState({
-      items: [item({ id: '1', title: 'Typoo', description: 'desc' })],
+      items: [item({ id: '1', title: itemTitleOf('Typoo'), description: 'desc' })],
       activeItemId: '1',
     })
     renderWorkspace()
@@ -221,6 +225,25 @@ describe('Workspace', () => {
     expect(useSessionStore.getState().items[0]!.description).toBe('desc')
   })
 
+  it('keeps the old title when a rename is left blank', async () => {
+    const user = userEvent.setup()
+    useSessionStore.setState({
+      items: [item({ id: '1', title: itemTitleOf('Keep me') })],
+      activeItemId: '1',
+    })
+    renderWorkspace()
+
+    await user.click(
+      within(screen.getByRole('heading', { name: 'Keep me' })).getByRole('button'),
+    )
+    const input = screen.getByLabelText('Item title')
+    await user.clear(input)
+    await user.type(input, '   {Enter}')
+
+    expect(useSessionStore.getState().items[0]!.title).toBe('Keep me')
+    expect(screen.getByRole('heading', { name: 'Keep me' })).toBeInTheDocument()
+  })
+
   it('shows the live session-code strip in collaborative mode', () => {
     useConnectionStore.setState({ mode: 'live', sessionCode: sessionCodeOf('K7F9Q2') })
     renderWorkspace()
@@ -232,7 +255,10 @@ describe('Workspace', () => {
   it('resets the Phase Picker selection when switching to a different item (guards the existing key={activeItem.id} against a future regression)', async () => {
     const user = userEvent.setup()
     useSessionStore.setState({
-      items: [item({ id: '1', title: 'First' }), item({ id: '2', title: 'Second' })],
+      items: [
+        item({ id: '1', title: itemTitleOf('First') }),
+        item({ id: '2', title: itemTitleOf('Second') }),
+      ],
       activeItemId: '1',
     })
     const { rerender } = renderWorkspace()
@@ -289,7 +315,7 @@ describe('Workspace — live facilitator reveal flow', () => {
       }),
     })
     useSessionStore.setState({
-      items: [item({ id: 'i1', title: 'Retry queue', ...overrides })],
+      items: [item({ id: 'i1', title: itemTitleOf('Retry queue'), ...overrides })],
       activeItemId: 'i1',
     })
   }
@@ -418,7 +444,7 @@ describe('Workspace — live facilitator reveal flow', () => {
   it('leaves the manual estimate inputs in place for single-user mode', () => {
     useConnectionStore.setState({ mode: 'manual' })
     useSessionStore.setState({
-      items: [item({ id: 'i1', title: 'Solo' })],
+      items: [item({ id: 'i1', title: itemTitleOf('Solo') })],
       activeItemId: 'i1',
     })
     renderWorkspace()
