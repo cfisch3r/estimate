@@ -4,7 +4,7 @@ import { GuardNote } from '../../../shared/ui/GuardNote'
 import { formatValue } from '../../../shared/ui/format'
 
 interface UncertaintyGuidanceNotesProps {
-  guidance: UncertaintyGuidance | null
+  guidance: UncertaintyGuidance
   worst: number
   unitSuffix: string
 }
@@ -18,10 +18,6 @@ export function UncertaintyGuidanceNotes({
   worst,
   unitSuffix,
 }: UncertaintyGuidanceNotesProps) {
-  if (guidance === null) {
-    return null
-  }
-
   return (
     <>
       {guidance.covered && (

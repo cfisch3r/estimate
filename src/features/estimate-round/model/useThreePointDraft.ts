@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import {
   checkSymmetricRange,
-  DEFAULT_UNCERTAINTY_INDEX,
-  UNCERTAINTY_LEVELS,
+  computeCI90,
+  DEFAULT_UNCERTAINTY_LEVEL,
   uncertaintyGuidance,
   validateEstimateValues,
   type EstimateField,
@@ -10,6 +10,8 @@ import {
   type EstimationUnit,
   type GuardResult,
   type UncertaintyGuidance,
+  type UncertaintyLevel,
+  type ValidEstimateValues,
 } from '../../../domain/estimate'
 import {
   describeEstimateIssue,
@@ -17,6 +19,18 @@ import {
   type EstimateIssue,
 } from '../lib/describeEstimateIssue'
 import { useSettledIssue } from './useSettledIssue'
+
+/** What a full, valid entry adds: its values, its 90% value and the guards
+ *  that only mean something for a valid range. */
+export type DraftEntry =
+  | { valid: false }
+  | {
+      valid: true
+      values: ValidEstimateValues
+      ci90: number
+      symmetricGuard: GuardResult
+      guidance: UncertaintyGuidance
+    }
 
 export interface ThreePointDraft {
   /** The raw text of each input. */
@@ -31,13 +45,9 @@ export interface ThreePointDraft {
   issue: EstimateIssue | null
   /** Show the current problem now instead of waiting for the entry to settle. */
   flushIssue: () => void
-  /** True once the three values form a valid estimate. */
-  valid: boolean
-  symmetricGuard: GuardResult | null
-  phaseIndex: number
-  setPhaseIndex: (index: number) => void
-  /** The phase's guidance for the entered range, or null until one is meaningful. */
-  guidance: UncertaintyGuidance | null
+  entry: DraftEntry
+  level: UncertaintyLevel
+  setLevel: (level: UncertaintyLevel) => void
 }
 
 /** The raw best / likely / worst entry state plus everything derived from it —
@@ -84,17 +94,13 @@ export function useThreePointDraft(
 
   const { issue, flush: flushIssue } = useSettledIssue(currentIssue)
 
-  const symmetricGuard = allFilled
-    ? checkSymmetricRange(bestNum, likelyNum, worstNum)
-    : null
-
   // The cone-of-uncertainty phase this person selected for their own view (PRD
   // §5). Only the selection lives here; what the phase means for an entered
-  // range is `uncertaintyGuidance`. An out-of-range index yields no guidance.
-  const [phaseIndex, setPhaseIndex] = useState(DEFAULT_UNCERTAINTY_INDEX)
-  const level = UNCERTAINTY_LEVELS[phaseIndex]
-  const guidance =
-    allFilled && level ? uncertaintyGuidance(bestNum, worstNum, level) : null
+  // range is `uncertaintyGuidance`.
+  const [level, setLevel] = useState(DEFAULT_UNCERTAINTY_LEVEL)
+  const entry: DraftEntry = validation?.ok
+    ? entryOf(validation.value, level)
+    : { valid: false }
 
   return {
     values,
@@ -104,10 +110,18 @@ export function useThreePointDraft(
     worstNum,
     issue,
     flushIssue,
-    valid: validation?.ok ?? false,
-    symmetricGuard,
-    phaseIndex,
-    setPhaseIndex,
-    guidance,
+    entry,
+    level,
+    setLevel,
+  }
+}
+
+function entryOf(values: ValidEstimateValues, level: UncertaintyLevel): DraftEntry {
+  return {
+    valid: true,
+    values,
+    ci90: computeCI90(values.likely, values.best, values.worst),
+    symmetricGuard: checkSymmetricRange(values),
+    guidance: uncertaintyGuidance(values, level),
   }
 }

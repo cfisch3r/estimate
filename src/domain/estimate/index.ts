@@ -9,20 +9,20 @@ export type {
 } from './types'
 export {
   DEFAULT_STRATEGY,
-  UNIT_GRANULARITY,
   UNIT_SUFFIX,
   ESTIMATION_UNITS,
   DEFAULT_ESTIMATION_UNIT,
   isEstimationUnit,
   UNCERTAINTY_LEVELS,
   UNCERTAINTY_GUIDANCE,
-  DEFAULT_UNCERTAINTY_INDEX,
+  DEFAULT_UNCERTAINTY_LEVEL,
 } from './types'
 export type {
   ActionResult,
   Estimate,
   EstimateField,
   EstimateValues,
+  ValidEstimateValues,
   EstimateError,
   EstimateValuesResult,
   OrderViolation,
