@@ -9,40 +9,34 @@ const submissions = [estimateOf('a'), estimateOf('b')]
 describe('revealPanelView', () => {
   it('waits for estimates while the round is open', () => {
     expect(revealPanelView(itemOf({ submissions }))).toEqual({
-      revealed: false,
-      roundOpen: true,
+      phase: 'open',
       submittedCount: 2,
-      range: null,
-      footer: 'preReveal',
     })
   })
 
   it('shows the aggregated range for review once revealed', () => {
-    expect(revealPanelView(itemOf({ submissions, revealed: true }))).toMatchObject({
-      revealed: true,
-      roundOpen: false,
-      range: { kind: 'aggregated', values: aggregateEstimates(submissions) },
-      footer: 'review',
+    expect(revealPanelView(itemOf({ submissions, revealed: true }))).toEqual({
+      phase: 'revealed',
+      submittedCount: 2,
+      range: aggregateEstimates(submissions),
+      finalized: false,
     })
   })
 
   it('shows no range for a revealed round nobody submitted to', () => {
-    expect(revealPanelView(itemOf({ revealed: true })).range).toBeNull()
+    expect(revealPanelView(itemOf({ revealed: true }))).toMatchObject({ range: null })
   })
 
-  it('offers update and reopen for an item finalized after its reveal', () => {
+  it('marks a revealed item finalized once it is', () => {
     expect(
-      revealPanelView(itemOf({ submissions, revealed: true, finalResult })).footer,
-    ).toBe('finalized')
+      revealPanelView(itemOf({ submissions, revealed: true, finalResult })),
+    ).toMatchObject({ phase: 'revealed', finalized: true })
   })
 
   it('shows the saved range for an item finalized before the load', () => {
     expect(revealPanelView(itemOf({ finalResult }))).toEqual({
-      revealed: false,
-      roundOpen: false,
-      submittedCount: 0,
-      range: { kind: 'finalized', values: finalResult },
-      footer: 'resumedFinalized',
+      phase: 'finalizedEarlier',
+      range: finalResult,
     })
   })
 })
