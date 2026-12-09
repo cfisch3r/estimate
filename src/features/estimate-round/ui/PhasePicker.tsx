@@ -5,6 +5,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import './phase-picker.css'
+import { levelAtStep, phaseStepOf } from '../lib/phaseSteps'
 import { CaretLeftIcon } from '@phosphor-icons/react/dist/csr/CaretLeft'
 import { CaretRightIcon } from '@phosphor-icons/react/dist/csr/CaretRight'
 import {
@@ -135,7 +136,7 @@ const LOG_MAX = Math.log(5)
 const logPct = (mult: number) => ((Math.log(mult) - LOG_MIN) / (LOG_MAX - LOG_MIN)) * 100
 
 export function PhasePicker({ level, onChange, className }: PhasePickerProps) {
-  const index = UNCERTAINTY_LEVELS.indexOf(level)
+  const index = phaseStepOf(level)
   const [dragPct, setDragPct] = useState<number | null>(null)
   const [snapping, setSnapping] = useState(false)
   const trackRef = useRef<HTMLDivElement>(null)
@@ -162,7 +163,9 @@ export function PhasePicker({ level, onChange, className }: PhasePickerProps) {
   }, [])
 
   function snapTo(nextIndex: number) {
-    onChange(UNCERTAINTY_LEVELS[Math.max(0, Math.min(LAST, nextIndex))]!)
+    const next = levelAtStep(nextIndex)
+    if (next === null) return
+    onChange(next)
     setSnapping(true)
     if (snapTimeoutRef.current) {
       clearTimeout(snapTimeoutRef.current)

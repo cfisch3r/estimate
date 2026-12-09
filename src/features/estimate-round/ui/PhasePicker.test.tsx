@@ -17,7 +17,7 @@ describe('PhasePicker', () => {
     ).toHaveNoViolations()
   })
 
-  it('highlights the active phase label for the given index', () => {
+  it('highlights the active phase label for the given level', () => {
     render(<PhasePicker level="requirements-complete" onChange={vi.fn()} />)
 
     expect(screen.getByText('Requirements Complete')).toHaveClass(
@@ -28,7 +28,7 @@ describe('PhasePicker', () => {
     )
   })
 
-  it('fires onChange with the clicked phase index', async () => {
+  it("fires onChange with the clicked phase's level", async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
     render(<PhasePicker level="requirements-complete" onChange={onChange} />)
@@ -37,7 +37,7 @@ describe('PhasePicker', () => {
 
     // Call count matters as much as the arg here: the step dot sits inside the
     // drag track, so a click's pointerdown bubbling into the drag handler would
-    // double-fire onChange even while still landing on the right index.
+    // double-fire onChange even while still landing on the right phase.
     expect(onChange).toHaveBeenCalledTimes(1)
     expect(onChange).toHaveBeenCalledWith('detailed-design-complete')
   })

@@ -87,8 +87,8 @@ UncertaintyLevel:
 ### Cone-of-uncertainty guidance levels
 
 Each participant selects an uncertainty level from 5 phases, always preselected
-("Requirements Complete," the middle phase) so guidance is visible as soon as best/worst
-are entered. The level is local to that participant's own view, not shared or synced, and
+("Requirements Complete," the middle phase) so guidance is visible as soon as a valid
+three-point estimate is entered. The level is local to that participant's own view, not shared or synced, and
 can be changed at any time — a backlog mixes items of different maturity, and different
 participants may reasonably assess the same item's maturity differently.
 

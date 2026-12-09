@@ -9,7 +9,6 @@ export type {
 } from './types'
 export {
   DEFAULT_STRATEGY,
-  UNIT_GRANULARITY,
   UNIT_SUFFIX,
   ESTIMATION_UNITS,
   DEFAULT_ESTIMATION_UNIT,

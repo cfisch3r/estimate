@@ -10,8 +10,7 @@ describe('useThreePointDraft', () => {
 
     expect(result.current.values.best).toBe('')
     expect(result.current.issue).toBeNull()
-    expect(result.current.valid).toBe(false)
-    expect(result.current.symmetricGuard).toBeNull()
+    expect(result.current.entry).toEqual({ valid: false })
   })
 
   it('seeds the fields from the initial estimate and validates it', () => {
@@ -22,7 +21,10 @@ describe('useThreePointDraft', () => {
     expect(result.current.values.best).toBe('2')
     expect(result.current.values.likely).toBe('4')
     expect(result.current.values.worst).toBe('9')
-    expect(result.current.valid).toBe(true)
+    expect(result.current.entry).toMatchObject({
+      valid: true,
+      values: { best: 2, likely: 4, worst: 9 },
+    })
     expect(result.current.issue).toBeNull()
   })
 
@@ -36,7 +38,7 @@ describe('useThreePointDraft', () => {
         result.current.setField('likely', '4')
         result.current.setField('worst', '2')
       })
-      expect(result.current.valid).toBe(false)
+      expect(result.current.entry.valid).toBe(false)
       expect(result.current.issue).toBeNull()
 
       act(() => {
@@ -58,7 +60,7 @@ describe('useThreePointDraft', () => {
       result.current.setField('worst', '8')
     })
 
-    expect(result.current.symmetricGuard?.fired).toBe(true)
+    expect(result.current.entry).toMatchObject({ symmetricGuard: { fired: true } })
   })
 
   describe('phase selection', () => {
@@ -66,29 +68,32 @@ describe('useThreePointDraft', () => {
       const { result } = renderHook(() => useThreePointDraft(null, 'days'))
 
       expect(result.current.level).toBe(DEFAULT_UNCERTAINTY_LEVEL)
-      expect(result.current.guidance).toBeNull()
+      expect(result.current.entry.valid).toBe(false)
     })
 
     it('derives guidance from the selected phase', () => {
       const { result } = renderHook(() =>
         useThreePointDraft({ best: 2, likely: 4, worst: 9 }, 'days'),
       )
-      const atDefault = result.current.guidance
+      const ceiling = () => {
+        const { entry } = result.current
+        return entry.valid ? entry.guidance.guidanceHigh : null
+      }
+      const atDefault = ceiling()
       expect(atDefault).not.toBeNull()
 
       act(() => result.current.setLevel('initial-concept'))
 
       expect(result.current.level).toBe('initial-concept')
-      expect(result.current.guidance?.guidanceHigh).not.toBe(atDefault?.guidanceHigh)
+      expect(ceiling()).not.toBe(atDefault)
     })
 
-    it('yields no guidance or symmetric nudge for an entry that breaks a rule', () => {
+    it('gives no guidance or symmetric nudge for an entry that breaks a rule, even a symmetric one', () => {
       const { result } = renderHook(() =>
-        useThreePointDraft({ best: 9, likely: 4, worst: 2 }, 'days'),
+        useThreePointDraft({ best: 0, likely: 5, worst: 10 }, 'days'),
       )
 
-      expect(result.current.guidance).toBeNull()
-      expect(result.current.symmetricGuard).toBeNull()
+      expect(result.current.entry).toEqual({ valid: false })
     })
   })
 })

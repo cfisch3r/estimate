@@ -4,7 +4,6 @@ import { GuardNote } from '../../../shared/ui/GuardNote'
 import { LiveRegion } from '../../../shared/ui/LiveRegion'
 import { PHASE_INFO, RANGE_INFO } from '../../../shared/copy'
 import {
-  computeCI90,
   UNIT_SUFFIX,
   type EstimateValues,
   type EstimationUnit,
@@ -48,6 +47,7 @@ export function ThreePointEstimateForm({
   footer,
 }: ThreePointEstimateFormProps) {
   const draft = useThreePointDraft(initial, unit)
+  const { entry } = draft
   const issueId = useId()
   const { openKey, open, close } = info
 
@@ -83,21 +83,19 @@ export function ThreePointEstimateForm({
         onInfoOpen={() => open('range')}
         onInfoClose={close}
       >
-        {draft.valid ? (
+        {entry.valid ? (
           <>
             <RangeBar
-              min={draft.bestNum}
-              max={draft.worstNum}
-              expected={draft.likelyNum}
-              ci90={computeCI90(draft.likelyNum, draft.bestNum, draft.worstNum)}
+              min={entry.values.best}
+              max={entry.values.worst}
+              expected={entry.values.likely}
+              ci90={entry.ci90}
               unitSuffix={UNIT_SUFFIX[unit]}
-              guidance={
-                draft.guidance ? { guidanceHigh: draft.guidance.guidanceHigh } : undefined
-              }
+              guidance={entry.guidance}
             />
             <UncertaintyGuidanceNotes
-              guidance={draft.guidance}
-              worst={draft.worstNum}
+              guidance={entry.guidance}
+              worst={entry.values.worst}
               unitSuffix={UNIT_SUFFIX[unit]}
             />
           </>
@@ -109,7 +107,7 @@ export function ThreePointEstimateForm({
       </GroupBox>
 
       <LiveRegion>
-        {draft.symmetricGuard?.fired && (
+        {entry.valid && entry.symmetricGuard.fired && (
           <GuardNote variant="banner" headline="Symmetric range">
             Worst case in software usually has more room than best case. Double check.
           </GuardNote>
@@ -124,7 +122,7 @@ export function ThreePointEstimateForm({
       </LiveRegion>
 
       {footer({
-        valid: draft.valid,
+        valid: entry.valid,
         best: draft.bestNum,
         likely: draft.likelyNum,
         worst: draft.worstNum,
