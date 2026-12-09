@@ -1,6 +1,6 @@
 # ADR-013: Where a Live Round's State Lives
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-09
 **Related:** [005-session-store-decomposition.md](005-session-store-decomposition.md), [003-session-reliability-model.md](003-session-reliability-model.md), [009-architecture-style-fsd-vs-hexagonal-core.md](009-architecture-style-fsd-vs-hexagonal-core.md), [live-collaboration.md](../../domain/concepts/live-collaboration.md), [architecture-rules.md](../architecture-rules.md)
 
@@ -93,20 +93,20 @@ the participant's mirror gets its own store, as in B.
 | Retry | Two stores | Two stores | One store, atomic |
 | Facilitator broadcast subscribes to | Session and round stores | Session and facilitator round stores | Session store |
 | Session store | Content only | Content only | Content and rounds |
-| Matches the split of use cases and slices | Partly | Yes | Partly |
+| Matches the split of use cases and slices | No: one store serves both roles | Yes | Participant only: facilitator rounds sit in the shared session store |
 
 ## Decision
 
-Proposed: **option B**, one round store per role. It removes the duplicated role and the
-per-action role checks, and it follows the role split the use cases and UI slices already
-have. Option C is the alternative to take if one atomic Retry, and a session store that
-holds the whole aggregate, weigh more than a small session store.
+**Option B**, one round store per role: a facilitator round store and a participant round
+store. It removes the duplicated role and the per-action role checks, and it follows the
+role split the use cases and UI slices already have.
 
-The Developer decides between B and C before the change is built.
+Option C was the close alternative. It was not chosen because it puts state only the live
+facilitator fills into the session store every client uses, which is the problem moving
+the fields off `Item` sets out to fix. Its one atomic Retry does not outweigh that: Retry
+already runs through a use case that can write both stores.
 
 ## Consequences
-
-For either B or C:
 
 - **`Item` shrinks**<br>
   `Item` keeps `id`, `title`, `description`, `notes` and `finalResult`. An item with no
@@ -115,6 +115,10 @@ For either B or C:
 - **The exception goes**<br>
   No store reads or writes another; `architecture-rules.md`, the glossary and ADR-005 drop
   the `patchItem` exception.
+- **The composers keep one role's state**<br>
+  Starting a collaborative session clears the participant round store, joining clears the
+  facilitator round store, and ending a session clears both; each composer's test checks
+  it.
 - **Docs follow**<br>
   The `Item` info model in [live-collaboration.md](../../domain/concepts/live-collaboration.md)
   loses its three Live-mode fields, and the round's fields get their own block.
