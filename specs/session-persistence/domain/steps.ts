@@ -15,9 +15,12 @@ import {
   removeItemFrom,
   updateItem,
 } from '../../../src/domain/item'
+import type { CalendarDay } from '../../../src/domain/calendarDay'
+import { createSessionName } from '../../../src/domain/sessionName'
 import {
   createSavedSession,
   hasUnsavedChanges,
+  newSession,
   restoredItems,
   savedSessionOf,
 } from '../../../src/domain/savedSession'
@@ -152,10 +155,44 @@ Given(
   },
 )
 
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
+
+/** "9 December 2026" as a calendar day. */
+function dayOf(text: string): CalendarDay {
+  const match = /^(\d{1,2}) (\w+) (\d{4})$/.exec(text)
+  const month = MONTHS.indexOf(match?.[2] ?? '') + 1
+  if (!match || month === 0)
+    throw new Error(`Not a day like "9 December 2026": "${text}"`)
+  return { year: Number(match[3]), month, day: Number(match[1]) }
+}
+
+/** The day a session starts or is loaded on when a scenario doesn't say. */
+const SOME_DAY: CalendarDay = { year: 2026, month: 12, day: 9 }
+
+function startNewSession(state: Data, day: CalendarDay): void {
+  state.session = newSession(day)
+  state.baseline = savedSessionOf(state.session)
+}
+
 Given('a new session', (world: QuickPickleWorld) => {
-  const state = data(world)
-  state.session = { sessionName: '', unit: DEFAULT_ESTIMATION_UNIT, items: [] }
-  state.baseline = null
+  startNewSession(data(world), SOME_DAY)
+})
+
+Given('a new session started on {}', (world: QuickPickleWorld, day: string) => {
+  startNewSession(data(world), dayOf(day))
 })
 
 // --- Saving and loading ---------------------------------------------------------
@@ -275,12 +312,19 @@ Given(
   },
 )
 
-When('it is restored', (world: QuickPickleWorld) => {
-  const state = data(world)
-  const result = createSavedSession(required(state, 'input'))
+function restore(state: Data, loadedOn: CalendarDay): void {
+  const result = createSavedSession(required(state, 'input'), loadedOn)
   state.restored = result.ok
     ? { ok: true, value: { ...result.value, items: restoredItems(result.value) } }
     : result
+}
+
+When('it is restored', (world: QuickPickleWorld) => {
+  restore(data(world), SOME_DAY)
+})
+
+When('it is restored on {}', (world: QuickPickleWorld, day: string) => {
+  restore(data(world), dayOf(day))
 })
 
 function restoredSession(state: Data): SessionContent {
@@ -355,8 +399,42 @@ Then('it is refused because {}', (world: QuickPickleWorld, reason: string) => {
 
 // --- What counts as unsaved -----------------------------------------------------
 
+/** Renaming goes through the name's own rule: a blank name changes nothing. */
+function rename(world: QuickPickleWorld, raw: string): void {
+  const name = createSessionName(raw)
+  if (!name.ok) return
+  edit(world, (session) => ({ ...session, sessionName: name.value }))
+}
+
+When('it is named with {int} characters', (world: QuickPickleWorld, length: number) => {
+  rename(world, 'x'.repeat(length))
+})
+
+Given(
+  'a saved session named with {int} characters',
+  (world: QuickPickleWorld, length: number) => {
+    data(world).input = { sessionName: 'x'.repeat(length), unit: 'days', items: [] }
+  },
+)
+
+/** The session a scenario looks at: the restored one once there is one. */
+function currentSession(state: Data): SessionContent {
+  return state.restored ? restoredSession(state) : required(state, 'session')
+}
+
+Then('the session is named {string}', (world: QuickPickleWorld, name: string) => {
+  expect(currentSession(data(world)).sessionName).toBe(name)
+})
+
+Then(
+  "the session's name has {int} characters",
+  (world: QuickPickleWorld, length: number) => {
+    expect(currentSession(data(world)).sessionName).toHaveLength(length)
+  },
+)
+
 When('it is named {string}', (world: QuickPickleWorld, sessionName: string) => {
-  edit(world, (session) => ({ ...session, sessionName }))
+  rename(world, sessionName)
 })
 
 When('its unit becomes {word}', (world: QuickPickleWorld, unit: string) => {

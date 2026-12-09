@@ -7,6 +7,7 @@ Feature: What counts as unsaved
   notes and final results. A running round never counts, because saving
   leaves it out.
 
+  @fail
   Rule: A new session has nothing to lose until it gets content
 
     Scenario: An untouched session has nothing unsaved
@@ -52,7 +53,6 @@ Feature: What counts as unsaved
 
       Examples:
         | edit                                                |
-        | it is named "Sprint 43"                             |
         | its unit becomes weeks                              |
         | the item "Logout" is added                          |
         | the item "Search" is removed                        |
@@ -67,6 +67,13 @@ Feature: What counts as unsaved
       When a round on "Search" starts and collects an estimate
       Then it has no unsaved changes
 
+    @fail
+    Scenario: A rename counts
+      Given it has just been saved
+      When it is named "Sprint 43"
+      Then it has unsaved changes
+
+    @fail
     Scenario: An edit that is undone leaves nothing unsaved
       Given it has just been saved
       When it is named "Sprint 43"

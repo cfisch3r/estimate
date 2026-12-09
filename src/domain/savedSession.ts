@@ -1,3 +1,4 @@
+import type { CalendarDay } from './calendarDay'
 import {
   createAggregateResult,
   DEFAULT_ESTIMATION_UNIT,
@@ -94,6 +95,7 @@ function savedItemOf(
  */
 export function createSavedSession(
   input: SavedSessionInput,
+  _loadedOn?: CalendarDay,
 ): Result<SavedSession, SavedSessionError> {
   const { unit } = input
   if (!isEstimationUnit(unit)) return { ok: false, error: { code: 'unknown-unit', unit } }
@@ -199,4 +201,8 @@ export function hasUnsavedChanges(
  *  never has anything to save. */
 export function holdsItemList(role: SessionRole): boolean {
   return role === 'facilitator'
+}
+
+export function newSession(_startedOn: CalendarDay): SessionContent {
+  throw new Error('not implemented yet')
 }
