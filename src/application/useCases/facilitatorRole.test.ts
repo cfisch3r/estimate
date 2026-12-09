@@ -16,6 +16,7 @@ import {
   sessionCodeOf,
   participantIdOf,
   participantNamesOf,
+  itemTitleOf,
 } from '../../domain/testFixtures'
 let link: LiveSessionUnderTest['link']
 let facilitator: FacilitatorRole
@@ -54,7 +55,7 @@ describe('the facilitator role', () => {
       items: [
         {
           id: 'i1',
-          title: 'Retry queue',
+          title: itemTitleOf('Retry queue'),
           description: 'backoff',
           notes: '',
           finalResult: null,
@@ -83,7 +84,7 @@ describe('the facilitator role', () => {
       items: [
         {
           id: 'i1',
-          title: 'Retry queue',
+          title: itemTitleOf('Retry queue'),
           description: 'backoff',
           notes: '',
           finalResult: null,
@@ -100,7 +101,11 @@ describe('the facilitator role', () => {
       (() => { currentItem: { id: string } | null }) | undefined
     expect(respond).toBeDefined()
     expect(respond?.()).toMatchObject({
-      currentItem: { id: 'i1', title: 'Retry queue', description: 'backoff' },
+      currentItem: {
+        id: 'i1',
+        title: itemTitleOf('Retry queue'),
+        description: 'backoff',
+      },
       unit: 'weeks',
       revealed: false,
     })
@@ -124,7 +129,7 @@ describe('the facilitator role', () => {
       items: [
         {
           id: 'i1',
-          title: 'Retry queue',
+          title: itemTitleOf('Retry queue'),
           description: 'backoff',
           notes: '',
           finalResult: null,
@@ -199,7 +204,7 @@ describe('the facilitator role', () => {
       items: [
         {
           id: 'i1',
-          title: 'Retry queue',
+          title: itemTitleOf('Retry queue'),
           description: 'backoff',
           notes: '',
           finalResult: null,

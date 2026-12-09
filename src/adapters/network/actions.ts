@@ -1,3 +1,4 @@
+import { createItemTitle } from '../../domain/itemTitle'
 import { createParticipantId } from '../../domain/participantId'
 import type { Estimate, Result } from '../../domain/estimate'
 import type { ParticipantAnnounce } from '../../domain/types'
@@ -146,23 +147,24 @@ function sanitizeRoster(roster: unknown): RosterEntry[] {
   return roster.filter(isValidRosterEntry)
 }
 
-function isValidSnapshotItem(value: unknown): value is SnapshotItem {
-  if (typeof value !== 'object' || value === null) return false
-  const item = value as Record<string, unknown>
-  return (
-    typeof item.id === 'string' &&
-    typeof item.title === 'string' &&
-    typeof item.description === 'string'
-  )
+function parseSnapshotItem(value: unknown): SnapshotItem | null {
+  if (typeof value !== 'object' || value === null) return null
+  const { id, title, description } = value as Record<string, unknown>
+  if (typeof id !== 'string' || typeof title !== 'string') return null
+  if (typeof description !== 'string') return null
+  const itemTitle = createItemTitle(title)
+  return itemTitle.ok ? { id, title: itemTitle.value, description } : null
 }
 
-function isValidSnapshotShape(data: unknown): data is SessionSnapshot {
+/** A snapshot payload before parsing: only `finalizedItemIds` is vouched for. */
+type RawSnapshot = Record<string, unknown> & { finalizedItemIds: string[] }
+
+function isValidSnapshotShape(data: unknown): data is RawSnapshot {
   if (typeof data !== 'object' || data === null) return false
-  const snapshot = data as Record<string, unknown>
+  const { finalizedItemIds } = data as Record<string, unknown>
   return (
-    (snapshot.currentItem === null || isValidSnapshotItem(snapshot.currentItem)) &&
-    Array.isArray(snapshot.finalizedItemIds) &&
-    snapshot.finalizedItemIds.every((id) => typeof id === 'string')
+    Array.isArray(finalizedItemIds) &&
+    finalizedItemIds.every((id) => typeof id === 'string')
   )
 }
 
@@ -194,8 +196,11 @@ function parseEstimateMessage(data: unknown): Result<Omit<IncomingEstimate, 'pee
  *  so both paths get the same shape check and per-field tolerance/sanitization. */
 function parseSnapshot(data: unknown): SessionSnapshot | null {
   if (!isValidSnapshotShape(data)) return null
+  const currentItem =
+    data.currentItem === null ? null : parseSnapshotItem(data.currentItem)
+  if (data.currentItem !== null && currentItem === null) return null
   return {
-    currentItem: data.currentItem,
+    currentItem,
     // Tolerate a missing sessionName (older facilitator build): fall back to ''
     // so the participant kicker's own fallback (join code alone) kicks in.
     sessionName: typeof data.sessionName === 'string' ? data.sessionName : '',

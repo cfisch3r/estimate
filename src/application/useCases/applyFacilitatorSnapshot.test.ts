@@ -5,7 +5,7 @@ import { useRoundStore } from '../stores/round'
 import { useSessionStore } from '../stores/session'
 import { roundReveal } from '../../domain/round'
 import { applyFacilitatorSnapshot } from './applyFacilitatorSnapshot'
-import { participantIdOf } from '../../domain/testFixtures'
+import { participantIdOf, itemTitleOf } from '../../domain/testFixtures'
 
 function mine(best: number, likely: number, worst: number): Estimate {
   const result = createEstimate({
@@ -30,7 +30,11 @@ function makeEstimate(overrides: Partial<Estimate> = {}): Estimate {
   return result.value
 }
 
-const snapshotItem = { id: 'item-1', title: 'Retry queue', description: 'backoff' }
+const snapshotItem = {
+  id: 'item-1',
+  title: itemTitleOf('Retry queue'),
+  description: 'backoff',
+}
 
 beforeEach(() => {
   useSessionStore.setState({
@@ -281,7 +285,7 @@ describe('applyFacilitatorSnapshot', () => {
       },
     })
 
-    const nextItem = { id: 'item-2', title: 'Next', description: '' }
+    const nextItem = { id: 'item-2', title: itemTitleOf('Next'), description: '' }
     applyFacilitatorSnapshot({
       currentItem: nextItem,
       sessionName: '',

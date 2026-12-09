@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { createEstimate, estimateErrorText } from '../../../domain/estimate'
 import type { Item } from '../../../domain/types'
 import { buildFacilitatorRows } from './facilitatorRows'
-import { participantIdOf, participantNamesOf } from '../../../domain/testFixtures'
+import {
+  participantIdOf,
+  participantNamesOf,
+  itemTitleOf,
+} from '../../../domain/testFixtures'
 
 function item(submissions: { participantId: string; best: number }[]): Item {
   return {
     id: 'i1',
-    title: 'Item',
+    title: itemTitleOf('Item'),
     description: '',
     notes: '',
     finalResult: null,

@@ -4,7 +4,7 @@ import { useRoundStore } from './round'
 import { useSessionStore } from './session'
 import { useConnectionStore } from './connection'
 import type { Item } from '../../domain/types'
-import { aggregateOf, participantIdOf } from '../../domain/testFixtures'
+import { aggregateOf, participantIdOf, itemTitleOf } from '../../domain/testFixtures'
 
 function resetStore() {
   useSessionStore.setState({
@@ -33,15 +33,19 @@ function makeEstimate(overrides: Partial<Estimate> = {}): Estimate {
   return result.value
 }
 
-const snapshotItem = { id: 'item-1', title: 'Retry queue', description: 'backoff' }
+const snapshotItem = {
+  id: 'item-1',
+  title: itemTitleOf('Retry queue'),
+  description: 'backoff',
+}
 
 beforeEach(resetStore)
 
 describe('finalizeItem', () => {
   it('records the given aggregate as the item final result', () => {
     const { addItem } = useSessionStore.getState()
-    addItem('First')
-    addItem('Second')
+    addItem(itemTitleOf('First'))
+    addItem(itemTitleOf('Second'))
     const [first] = useSessionStore.getState().items
 
     useRoundStore
@@ -64,7 +68,7 @@ describe('applyRemoteEstimate', () => {
       items: [
         {
           id: 'i1',
-          title: 'Retry queue',
+          title: itemTitleOf('Retry queue'),
           description: '',
           notes: '',
           finalResult: null,
@@ -156,7 +160,7 @@ describe('revealRound / retryRound / finalizeLiveItem (facilitator)', () => {
       items: [
         {
           id: 'i1',
-          title: 'Retry queue',
+          title: itemTitleOf('Retry queue'),
           description: '',
           notes: '',
           finalResult: null,
@@ -167,7 +171,7 @@ describe('revealRound / retryRound / finalizeLiveItem (facilitator)', () => {
         },
         {
           id: 'i2',
-          title: 'Next',
+          title: itemTitleOf('Next'),
           description: '',
           notes: '',
           finalResult: null,

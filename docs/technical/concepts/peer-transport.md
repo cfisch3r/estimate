@@ -184,15 +184,30 @@ retry policy keys on the kind (see the estimate round in
 
 ## Trust boundary
 
-Every inbound peer message is untrusted. Estimates, units, final results and announces go
-through one parsing module in the network adapter, the only anti-corruption boundary between peer
+Every inbound peer message is untrusted. Estimates, units, final results, item titles and
+announces go through one parsing module in the network adapter, the only anti-corruption boundary between peer
 input and the domain, so the UI only ever sees validated estimates.
 
 | Action | Rejected unless | Repaired when missing or malformed |
 |---|---|---|
 | `submitEstimate` | It has a non-empty item id, a whole-number round and a valid estimate | — |
-| `syncState` | `currentItem` and `finalizedItemIds` have the right shape | `unit` → `days`, `revealed` → `false`, `round` → `0`, `finalResult` → `null` (a rule-breaking one is logged), `sessionName` → `''`, `submissions` → `[]` unless `revealed`. A malformed roster entry or submission is dropped on its own, not the whole snapshot |
+| `syncState` | `currentItem` (with a non-blank title) and `finalizedItemIds` are well-formed | See **Snapshot repairs** below |
 | `announce` | It has a participant id that isn't blank (whitespace only counts as blank) and a name that's non-empty after trimming | The name is trimmed and cut to 80 characters |
+
+**Snapshot repairs**<br>
+A snapshot that passes the check above is repaired field by field rather than dropped:
+
+| Field | When missing or malformed |
+|---|---|
+| `currentItem.title` | Trimmed |
+| `unit` | `days` |
+| `revealed` | `false` |
+| `round` | `0` |
+| `finalResult` | `null`; a rule-breaking one is logged |
+| `sessionName` | `''` |
+| `submissions` | `[]` unless `revealed` |
+
+A malformed roster entry or submission is dropped on its own, not the whole snapshot.
 
 **A rejected estimate**<br>
 The sender gets a `rejected` failure. A current client never sends such a message, so it

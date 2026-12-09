@@ -43,7 +43,7 @@ SavedSession:            # what a save keeps of a session
 
 SavedItem:               # an Item as saved: without its running round
   id: string             # not blank, unique within the saved session
-  title: string          # not blank
+  title: string          # not blank; trimmed
   description: string
   notes: string
   finalResult: AggregateResult | null   # keeps every final-result rule; null = not estimated

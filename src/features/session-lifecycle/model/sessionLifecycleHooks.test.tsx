@@ -13,6 +13,7 @@ import {
   displayNameOf,
   sessionCodeOf,
   participantIdOf,
+  itemTitleOf,
 } from '../../../domain/testFixtures'
 import { ROUTES } from '../../../shared/lib/routes'
 import { useLeaveLiveSession } from './useLeaveLiveSession'
@@ -115,7 +116,7 @@ function seedLiveParticipant() {
   useSessionStore.setState({ unit: 'weeks' })
   useRoundStore.setState({
     liveRound: {
-      item: { id: 'i', title: 'T', description: '' },
+      item: { id: 'i', title: itemTitleOf('T'), description: '' },
       submissions: [],
       revealed: false,
       round: 0,
@@ -166,7 +167,7 @@ describe('useLeaveWorkspace confirmation', () => {
   })
 
   it('is unsaved for a session with changes no file holds', () => {
-    useSessionStore.getState().addItem('Story')
+    useSessionStore.getState().addItem(itemTitleOf('Story'))
     const { result } = renderWithPath(useLeaveWorkspace, ROUTES.workspace)
 
     expect(result.current.value.confirmation).toBe('unsaved')

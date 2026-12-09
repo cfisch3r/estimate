@@ -1,4 +1,5 @@
 import type { AggregateResult } from './estimate'
+import type { ItemTitle } from './itemTitle'
 import type { Item } from './types'
 
 /** Whether an item's estimate has been finalized — narrows `finalResult` to
@@ -42,19 +43,16 @@ export interface ItemList {
   activeItemId: string | null
 }
 
-/** Append a new item built from a trimmed title. The caller supplies the id
- *  (generating one is an effect). A blank title is a no-op (`null`). Adding the
- *  first item to an empty workspace selects it, so the panel switches from the
- *  "add an item" empty state to the widget. */
+/** Append a new item. The caller supplies the id (generating one is an
+ *  effect). Adding the first item to an empty workspace selects it, so the
+ *  panel switches from the "add an item" empty state to the widget. */
 export function appendItem(
   state: ItemList,
-  draft: { id: string; title: string; description: string },
-): ItemList | null {
-  const title = draft.title.trim()
-  if (title.length === 0) return null
+  draft: { id: string; title: ItemTitle; description: string },
+): ItemList {
   const item: Item = {
     id: draft.id,
-    title,
+    title: draft.title,
     description: draft.description,
     notes: '',
     finalResult: null,
@@ -97,10 +95,6 @@ export function updateItem(items: Item[], id: string, patch: Partial<Item>): Ite
   return items.map((item) => (item.id === id ? { ...item, ...patch } : item))
 }
 
-/** Rename item `id` to the trimmed `title`. A blank title is a no-op (`null`), the
- *  same rule `appendItem` applies, so an item can never end up without a title. */
-export function renameItem(items: Item[], id: string, title: string): Item[] | null {
-  const trimmed = title.trim()
-  if (trimmed.length === 0) return null
-  return updateItem(items, id, { title: trimmed })
+export function renameItem(items: Item[], id: string, title: ItemTitle): Item[] {
+  return updateItem(items, id, { title })
 }

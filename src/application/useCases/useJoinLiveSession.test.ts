@@ -4,7 +4,12 @@ import { renderHook } from '@testing-library/react'
 import { ParticipantIdentityContext } from '../ports/participantIdentityContext'
 import { useConnectionStore, useRoundStore } from '../stores'
 import { useJoinLiveSession } from './useJoinLiveSession'
-import { displayNameOf, sessionCodeOf, participantIdOf } from '../../domain/testFixtures'
+import {
+  displayNameOf,
+  sessionCodeOf,
+  participantIdOf,
+  itemTitleOf,
+} from '../../domain/testFixtures'
 
 const { openMock } = vi.hoisted(() => ({ openMock: vi.fn() }))
 
@@ -26,7 +31,7 @@ function resetStore() {
   useConnectionStore.setState({ mode: 'manual', sessionCode: null })
   useRoundStore.setState({
     liveRound: {
-      item: { id: 'stale-item', title: 'Stale', description: '' },
+      item: { id: 'stale-item', title: itemTitleOf('Stale'), description: '' },
       submissions: [],
       revealed: false,
       round: 0,

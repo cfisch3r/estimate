@@ -22,6 +22,7 @@ import {
   sessionCodeOf,
   participantIdOf,
   participantNamesOf,
+  itemTitleOf,
 } from '../../../domain/testFixtures'
 import type { LiveRound } from '../../../domain/types'
 
@@ -62,7 +63,11 @@ function renderView() {
   )
 }
 
-const item = { id: 'item-1', title: 'Retry queue', description: 'exponential backoff' }
+const item = {
+  id: 'item-1',
+  title: itemTitleOf('Retry queue'),
+  description: 'exponential backoff',
+}
 
 function estimate(overrides: Partial<Estimate> = {}): Estimate {
   const result = createEstimate({
@@ -221,7 +226,7 @@ describe('ParticipantEstimateView', () => {
 
   it('resets the Phase Picker selection when the round advances to a different item (guards the existing key={round.item.id} against a future regression)', async () => {
     const user = userEvent.setup()
-    const itemB = { id: 'item-2', title: 'Second item', description: '' }
+    const itemB = { id: 'item-2', title: itemTitleOf('Second item'), description: '' }
     useRoundStore.setState({
       liveRound: {
         item,
@@ -735,7 +740,10 @@ describe('ParticipantEstimateView', () => {
       act(() => useRoundStore.setState({ liveRound: finalized }))
       act(() =>
         useRoundStore.setState({
-          liveRound: { ...finalized, item: { ...item, id: 'item-2', title: 'Search' } },
+          liveRound: {
+            ...finalized,
+            item: { ...item, id: 'item-2', title: itemTitleOf('Search') },
+          },
         }),
       )
 

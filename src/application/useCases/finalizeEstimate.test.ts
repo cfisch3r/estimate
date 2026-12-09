@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useSessionStore } from '../stores'
 import { finalizeEstimate } from './finalizeEstimate'
+import { itemTitleOf } from '../../domain/testFixtures'
 
 beforeEach(() => {
   useSessionStore.setState({
@@ -9,7 +10,7 @@ beforeEach(() => {
     items: [],
     activeItemId: null,
   })
-  useSessionStore.getState().addItem('Story')
+  useSessionStore.getState().addItem(itemTitleOf('Story'))
 })
 
 describe('finalizeEstimate', () => {

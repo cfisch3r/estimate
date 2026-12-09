@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createTypedActions, type ActionRoom } from './actions'
 import { computeCI90, createEstimate } from '../../domain/estimate'
 import type { SessionSnapshot } from '../../domain/types'
-import { displayNameOf, participantIdOf } from '../../domain/testFixtures'
+import { displayNameOf, participantIdOf, itemTitleOf } from '../../domain/testFixtures'
 
 /** A fake message action. `deliver` is the handler the code under test
  *  subscribed with `onMessage`, so a test calls it as an incoming message. */
@@ -210,7 +210,11 @@ describe('createTypedActions', () => {
     expect(cb).not.toHaveBeenCalled()
   })
 
-  const item = { id: 'item-1', title: 'Retry queue', description: 'exponential backoff' }
+  const item = {
+    id: 'item-1',
+    title: itemTitleOf('Retry queue'),
+    description: 'exponential backoff',
+  }
 
   it('sends a snapshot through the syncState action', () => {
     const { room, actionsByName } = makeFakeRoom()
@@ -512,6 +516,47 @@ describe('createTypedActions', () => {
     )
 
     expect(cb).not.toHaveBeenCalled()
+  })
+
+  it('drops an incoming snapshot whose currentItem has a blank title', () => {
+    const { room, actionsByName } = makeFakeRoom()
+    const actions = createTypedActions(room)
+    const cb = vi.fn()
+    actions.onSyncState(cb)
+
+    actionsByName.syncState!.deliver?.(
+      {
+        currentItem: { id: 'item-1', title: '   ', description: '' },
+        submissions: [],
+        finalizedItemIds: [],
+      },
+      { peerId: 'peer-1' },
+    )
+
+    expect(cb).not.toHaveBeenCalled()
+  })
+
+  it("trims the title of an incoming snapshot's currentItem", () => {
+    const { room, actionsByName } = makeFakeRoom()
+    const actions = createTypedActions(room)
+    const cb = vi.fn()
+    actions.onSyncState(cb)
+
+    actionsByName.syncState!.deliver?.(
+      {
+        currentItem: { id: 'item-1', title: '  Login  ', description: '' },
+        submissions: [],
+        finalizedItemIds: [],
+      },
+      { peerId: 'peer-1' },
+    )
+
+    expect(cb).toHaveBeenCalledTimes(1)
+    expect(cb.mock.calls[0]?.[0].currentItem).toEqual({
+      id: 'item-1',
+      title: 'Login',
+      description: '',
+    })
   })
 
   it('accepts an incoming snapshot with a null currentItem', () => {

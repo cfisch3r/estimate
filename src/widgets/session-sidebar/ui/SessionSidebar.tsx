@@ -8,6 +8,7 @@ import { Button, Input } from '../../../shared/ui'
 import { useConfirmArm } from '../../../shared/lib/useConfirmArm'
 import { useItemActions, useSessionStore } from '../../../application'
 import { isFinalized } from '../../../domain/item'
+import { useAddItemDraft } from '../model/useAddItemDraft'
 import type { Item } from '../../../domain/types'
 
 interface SessionSidebarProps {
@@ -126,14 +127,10 @@ export function SessionSidebar({
   const items = useSessionStore((s) => s.items)
   const activeItemId = useSessionStore((s) => s.activeItemId)
   const onSelect = useSessionStore((s) => s.selectItem)
-  const {
-    addItem: onAdd,
-    removeItem: onRemove,
-    reorderItems: onReorder,
-  } = useItemActions()
+  const { removeItem: onRemove, reorderItems: onReorder } = useItemActions()
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null)
-  const [newItemTitle, setNewItemTitle] = useState('')
+  const newItem = useAddItemDraft()
   const scrollRef = useRef<HTMLDivElement>(null)
   const prevItemCount = useRef(items.length)
   const [isScrollCapped, setIsScrollCapped] = useState(false)
@@ -158,12 +155,6 @@ export function SessionSidebar({
     const el = scrollRef.current
     if (el) setIsScrollCapped(el.scrollHeight > el.clientHeight)
   }, [items.length])
-
-  function handleAdd() {
-    if (newItemTitle.trim().length === 0) return
-    onAdd(newItemTitle)
-    setNewItemTitle('')
-  }
 
   const rows = items.map((item, index) => (
     <SidebarRow
@@ -210,14 +201,14 @@ export function SessionSidebar({
       )}
       <div style={{ display: 'flex', gap: 'var(--space-2)', flex: 'none' }}>
         <Input
-          value={newItemTitle}
-          onChange={(e) => setNewItemTitle(e.target.value)}
+          value={newItem.draft}
+          onChange={(e) => newItem.setDraft(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') handleAdd()
+            if (e.key === 'Enter') newItem.add()
           }}
           placeholder="Add an item"
         />
-        <Button variant="secondary" icon aria-label="Add item" onClick={handleAdd}>
+        <Button variant="secondary" icon aria-label="Add item" onClick={newItem.add}>
           <PlusIcon size={14} />
         </Button>
       </div>

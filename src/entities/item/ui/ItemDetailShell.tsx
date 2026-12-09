@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Field, FieldLabel, Textarea, EditableTitle } from '../../../shared/ui'
 import { useSessionStore } from '../../../application'
+import { createItemTitle } from '../../../domain/itemTitle'
 import type { Item } from '../../../domain/types'
 import { DescriptionField } from './DescriptionField'
 
@@ -31,6 +32,7 @@ export function ItemDetailShell({
     <>
       <EditableTitle
         value={item.title}
+        parse={createItemTitle}
         onCommit={(next) => setItemTitle(item.id, next)}
       />
       <DescriptionField

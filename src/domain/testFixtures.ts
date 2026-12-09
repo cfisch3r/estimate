@@ -12,6 +12,7 @@ import {
   type ParticipantId,
   type ParticipantNames,
 } from './participantId'
+import { createItemTitle, type ItemTitle } from './itemTitle'
 import { parseSessionCode, type SessionCode } from './sessionCode'
 import type { Item, RoundReveal } from './types'
 
@@ -36,10 +37,12 @@ export function estimateOf(
   return result.value
 }
 
-export function itemOf(overrides: Partial<Item> = {}): Item {
+type ItemOverrides = Partial<Omit<Item, 'title'>> & { title?: string }
+
+export function itemOf({ title = 'Item', ...overrides }: ItemOverrides = {}): Item {
   return {
     id: 'item-1',
-    title: 'Item',
+    title: itemTitleOf(title),
     description: '',
     notes: '',
     finalResult: null,
@@ -50,7 +53,7 @@ export function itemOf(overrides: Partial<Item> = {}): Item {
   }
 }
 
-export function finalizedItemOf(overrides: Partial<Item> = {}): Item {
+export function finalizedItemOf(overrides: ItemOverrides = {}): Item {
   return itemOf({ finalResult: aggregateEstimates([estimateOf('p')]), ...overrides })
 }
 
@@ -89,4 +92,10 @@ export function participantNamesOf(raw: Record<string, string>): ParticipantName
   return Object.fromEntries(
     Object.entries(raw).map(([id, name]) => [participantIdOf(id), displayNameOf(name)]),
   )
+}
+
+export function itemTitleOf(raw: string): ItemTitle {
+  const title = createItemTitle(raw)
+  if (!title.ok) throw new Error(`itemTitleOf: invalid title "${raw}"`)
+  return title.value
 }

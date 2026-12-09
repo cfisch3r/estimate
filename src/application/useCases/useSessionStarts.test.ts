@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react'
 import { useStartCollaborativeSession } from './useStartCollaborativeSession'
 import { useStartSingleUserSession } from './useStartSingleUserSession'
 import { useConnectionStore, useSessionStore } from '../stores'
+import { itemTitleOf } from '../../domain/testFixtures'
 
 const { openMock } = vi.hoisted(() => ({ openMock: vi.fn() }))
 
@@ -19,8 +20,8 @@ beforeEach(() => {
     activeItemId: null,
   })
   useConnectionStore.getState().leaveLiveSession()
-  useSessionStore.getState().addItem('First')
-  useSessionStore.getState().addItem('Second')
+  useSessionStore.getState().addItem(itemTitleOf('First'))
+  useSessionStore.getState().addItem(itemTitleOf('Second'))
   useSessionStore.getState().selectItem(null)
 })
 

@@ -10,14 +10,27 @@ import { useDiscardSession } from './useDiscardSession'
 import { useLoadSessionFile } from './useLoadSessionFile'
 import { useSaveSession } from './useSaveSession'
 import { useSaveState } from './useSaveState'
+import { itemTitleOf } from '../../domain/testFixtures'
 
 function savedSession(): SavedSession {
   const result = createSavedSession({
     sessionName: 'Sprint 42',
     unit: 'weeks',
     items: [
-      { id: 'a', title: 'Login', description: '', notes: '', finalResult: null },
-      { id: 'b', title: 'Search', description: '', notes: '', finalResult: null },
+      {
+        id: 'a',
+        title: itemTitleOf('Login'),
+        description: '',
+        notes: '',
+        finalResult: null,
+      },
+      {
+        id: 'b',
+        title: itemTitleOf('Search'),
+        description: '',
+        notes: '',
+        finalResult: null,
+      },
     ],
   })
   if (!result.ok) throw new Error('the test session breaks a rule')
@@ -68,7 +81,7 @@ describe('useSaveSession', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 10, 12, 9, 30))
     useSessionStore.getState().setSessionName('Checkout rework')
-    useSessionStore.getState().addItem('Payment provider switch')
+    useSessionStore.getState().addItem(itemTitleOf('Payment provider switch'))
     const { result } = renderHook(() => useSaveSession(), { wrapper: withSessionFiles })
     const unsaved = renderHook(() => useSaveState().unsaved)
     expect(unsaved.result.current).toBe(true)
@@ -97,7 +110,7 @@ describe('useSaveSession', () => {
 
 describe('useLoadSessionFile', () => {
   it('replaces the session with the file and counts it as saved', async () => {
-    useSessionStore.getState().addItem('Old')
+    useSessionStore.getState().addItem(itemTitleOf('Old'))
 
     const outcome = await load()
 
@@ -111,8 +124,12 @@ describe('useLoadSessionFile', () => {
       loadedFrom: 'sprint-42.estimate.json',
     })
     expect(useSessionStore.getState().items).toEqual([
-      expect.objectContaining({ title: 'Login', submissions: [], round: 0 }),
-      expect.objectContaining({ title: 'Search', submissions: [], round: 0 }),
+      expect.objectContaining({ title: itemTitleOf('Login'), submissions: [], round: 0 }),
+      expect.objectContaining({
+        title: itemTitleOf('Search'),
+        submissions: [],
+        round: 0,
+      }),
     ])
     expect(renderHook(() => useSaveState().unsaved).result.current).toBe(false)
   })
@@ -122,7 +139,7 @@ describe('useLoadSessionFile', () => {
       ok: false,
       error: { code: 'not-a-session-file' },
     })
-    useSessionStore.getState().addItem('Kept')
+    useSessionStore.getState().addItem(itemTitleOf('Kept'))
 
     const outcome = await load()
 

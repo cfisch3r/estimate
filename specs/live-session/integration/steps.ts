@@ -2,6 +2,7 @@ import { expect } from '@playwright/test'
 import type { CandidateKind, DiagnosticEntry } from '../../../src/domain/diagnosis/types'
 import type { DisplayName } from '../../../src/domain/displayName'
 import type { Estimate } from '../../../src/domain/estimate'
+import type { ItemTitle } from '../../../src/domain/itemTitle'
 import type { ParticipantId } from '../../../src/domain/participantId'
 import type { SessionCode } from '../../../src/domain/sessionCode'
 import type { LiveSession } from '../../../src/application/ports/outbound/networkTransport'
@@ -483,7 +484,9 @@ const FACILITATOR = 'facilitator'
 /** A snapshot whose only distinguishing content is its item's title. */
 function snapshotOf(title: string): SessionSnapshot {
   return {
-    currentItem: { id: title.toLowerCase(), title, description: '' },
+    // A cast, not createItemTitle: integration steps take only types from src/.
+    // The titles come from the feature file and are never blank.
+    currentItem: { id: title.toLowerCase(), title: title as ItemTitle, description: '' },
     sessionName: '',
     unit: 'days',
     revealed: false,

@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useConnectionStore } from './connection'
 import { useSessionStore } from './session'
-import { displayNameOf, sessionCodeOf, participantIdOf } from '../../domain/testFixtures'
+import {
+  displayNameOf,
+  sessionCodeOf,
+  participantIdOf,
+  itemTitleOf,
+} from '../../domain/testFixtures'
 
 function resetStore() {
   localStorage.clear()
@@ -40,7 +45,7 @@ describe('startCollaborative', () => {
   })
 
   it('leaves the item selection to the session store', () => {
-    useSessionStore.getState().addItem('First item')
+    useSessionStore.getState().addItem(itemTitleOf('First item'))
     useSessionStore.getState().selectItem(null)
     useConnectionStore.getState().startCollaborative(sessionCodeOf('K7F9Q2'))
 

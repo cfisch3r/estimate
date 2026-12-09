@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useSessionStore } from '../../../application/testing'
 import { useWarnBeforeUnload } from './useWarnBeforeUnload'
+import { itemTitleOf } from '../../../domain/testFixtures'
 
 function unload(): Event {
   const event = new Event('beforeunload', { cancelable: true })
@@ -29,7 +30,7 @@ describe('useWarnBeforeUnload', () => {
   it('warns while there are unsaved changes, and stops once they are gone', () => {
     const { unmount } = renderHook(() => useWarnBeforeUnload())
 
-    act(() => useSessionStore.getState().addItem('Story'))
+    act(() => useSessionStore.getState().addItem(itemTitleOf('Story')))
     expect(unload().defaultPrevented).toBe(true)
 
     act(() => useSessionStore.getState().resetSession())

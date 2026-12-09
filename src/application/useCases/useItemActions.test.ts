@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useItemActions } from './useItemActions'
 import { useSessionStore } from '../stores'
+import { itemTitleOf } from '../../domain/testFixtures'
 
 beforeEach(() => {
   useSessionStore.setState({
@@ -17,13 +18,12 @@ function titles(): string[] {
 }
 
 describe('useItemActions', () => {
-  it('adds items, ignoring a blank title, and selects the first one', () => {
+  it('adds items and selects the first one', () => {
     const { result } = renderHook(() => useItemActions())
 
     act(() => {
-      result.current.addItem('First')
-      result.current.addItem('   ')
-      result.current.addItem('Second')
+      result.current.addItem(itemTitleOf('First'))
+      result.current.addItem(itemTitleOf('Second'))
     })
 
     expect(titles()).toEqual(['First', 'Second'])
@@ -35,9 +35,9 @@ describe('useItemActions', () => {
   it('reorders items and ignores an out-of-range source index', () => {
     const { result } = renderHook(() => useItemActions())
     act(() => {
-      result.current.addItem('A')
-      result.current.addItem('B')
-      result.current.addItem('C')
+      result.current.addItem(itemTitleOf('A'))
+      result.current.addItem(itemTitleOf('B'))
+      result.current.addItem(itemTitleOf('C'))
     })
 
     act(() => result.current.reorderItems(0, 2))
@@ -50,8 +50,8 @@ describe('useItemActions', () => {
   it('removes an item and moves the selection to the next pending one', () => {
     const { result } = renderHook(() => useItemActions())
     act(() => {
-      result.current.addItem('A')
-      result.current.addItem('B')
+      result.current.addItem(itemTitleOf('A'))
+      result.current.addItem(itemTitleOf('B'))
     })
     const [a, b] = useSessionStore.getState().items
 
