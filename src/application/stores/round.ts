@@ -1,3 +1,4 @@
+import type { ItemId } from '../../domain/itemId'
 import { create } from 'zustand'
 import type { AggregateResult, Estimate } from '../../domain/estimate'
 import {
@@ -17,12 +18,12 @@ export interface RoundStore {
   /** Record an already-computed aggregate as item `id`'s final result. The
    *  caller (the finalize use case) validates and aggregates; this store only
    *  holds state. */
-  finalizeItem: (id: string, finalResult: AggregateResult) => void
+  finalizeItem: (id: ItemId, finalResult: AggregateResult) => void
   /** Facilitator: reveal the current round's estimates for `id` (1c -> 1d). */
-  revealRound: (id: string) => void
+  revealRound: (id: ItemId) => void
   /** Facilitator: discard this item's submissions and drop back to the waiting
    *  state (1d -> 1c) so participants estimate the item again. */
-  retryRound: (id: string) => void
+  retryRound: (id: ItemId) => void
   /** Participant: adopt the round part of the facilitator's broadcast state. Use
    *  `applyFacilitatorSnapshot` to apply a whole snapshot (name and unit too). */
   applyRoundSnapshot: (snapshot: SessionSnapshot) => void
@@ -32,7 +33,7 @@ export interface RoundStore {
    *  active item's round. Participants never receive another peer's estimate
    *  — `sendEstimate` targets the facilitator only (ADR-003, "Single owner") —
    *  so there is no participant-side handling here. */
-  applyRemoteEstimate: (itemId: string, estimate: Estimate, round: number) => void
+  applyRemoteEstimate: (itemId: ItemId, estimate: Estimate, round: number) => void
   /** Participant: record this client's own (already valid) estimate for the
    *  round. No-op when there is no active round. */
   submitEstimate: (estimate: Estimate) => void

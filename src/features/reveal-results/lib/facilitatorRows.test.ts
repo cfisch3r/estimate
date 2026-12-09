@@ -6,11 +6,12 @@ import {
   participantIdOf,
   participantNamesOf,
   itemTitleOf,
+  itemIdOf,
 } from '../../../domain/testFixtures'
 
 function item(submissions: { participantId: string; best: number }[]): Item {
   return {
-    id: 'i1',
+    id: itemIdOf('i1'),
     title: itemTitleOf('Item'),
     description: '',
     notes: '',

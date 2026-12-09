@@ -1,3 +1,4 @@
+import type { ItemId } from '../../../domain/itemId'
 import type { SessionCode } from '../../../domain/sessionCode'
 import type { Estimate } from '../../../domain/estimate'
 import type {
@@ -36,7 +37,7 @@ export interface LiveSession {
 export interface FacilitatorSession extends LiveSession {
   sendSnapshot(snapshot: SessionSnapshot): void
   onEstimate(
-    cb: (itemId: string, estimate: Estimate, peerId: string, round: number) => void,
+    cb: (itemId: ItemId, estimate: Estimate, peerId: string, round: number) => void,
   ): Unsubscribe
   /** Answers a peer's `requestSnapshot` pull. */
   onSnapshotRequest(cb: () => SessionSnapshot): Unsubscribe
@@ -59,7 +60,7 @@ export interface ParticipantSession extends LiveSession {
    *  `timeout`, `disconnected` or `aborted` (or none, for any other failure),
    *  and as `disconnected` while no facilitator is known (ADR-003, "Acknowledged
    *  submissions"). */
-  sendEstimate(itemId: string, estimate: Estimate, round: number): Promise<void>
+  sendEstimate(itemId: ItemId, estimate: Estimate, round: number): Promise<void>
   /** Pulls the facilitator's current snapshot (ADR-003, "Snapshot delivery: pull
    *  on arrival"). Rejects like `sendEstimate`. */
   requestSnapshot(): Promise<SessionSnapshot>

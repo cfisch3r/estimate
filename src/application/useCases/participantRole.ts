@@ -1,3 +1,4 @@
+import type { ItemId } from '../../domain/itemId'
 import type { SessionCode } from '../../domain/sessionCode'
 import { deriveConnectionStatus, ownParticipantId } from '../../domain/connection'
 import type { Estimate } from '../../domain/estimate'
@@ -19,7 +20,7 @@ export interface ParticipantRole {
    *  failure kind isn't retryable), so callers use it purely to drive
    *  delivery-status UI, not to decide whether to retry themselves. Rejects as
    *  disconnected while no participant session is open. */
-  sendEstimate(itemId: string, estimate: Estimate, round: number): Promise<void>
+  sendEstimate(itemId: ItemId, estimate: Estimate, round: number): Promise<void>
 }
 
 /** Rejection for a send with no open session: a link that's gone, so the

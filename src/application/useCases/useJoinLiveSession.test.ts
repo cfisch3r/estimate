@@ -9,6 +9,7 @@ import {
   sessionCodeOf,
   participantIdOf,
   itemTitleOf,
+  itemIdOf,
 } from '../../domain/testFixtures'
 
 const { openMock } = vi.hoisted(() => ({ openMock: vi.fn() }))
@@ -31,7 +32,7 @@ function resetStore() {
   useConnectionStore.setState({ mode: 'manual', sessionCode: null })
   useRoundStore.setState({
     liveRound: {
-      item: { id: 'stale-item', title: itemTitleOf('Stale'), description: '' },
+      item: { id: itemIdOf('stale-item'), title: itemTitleOf('Stale'), description: '' },
       submissions: [],
       revealed: false,
       round: 0,

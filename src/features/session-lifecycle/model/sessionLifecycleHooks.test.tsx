@@ -14,6 +14,7 @@ import {
   sessionCodeOf,
   participantIdOf,
   itemTitleOf,
+  itemIdOf,
 } from '../../../domain/testFixtures'
 import { ROUTES } from '../../../shared/lib/routes'
 import { useLeaveLiveSession } from './useLeaveLiveSession'
@@ -116,7 +117,7 @@ function seedLiveParticipant() {
   useSessionStore.setState({ unit: 'weeks' })
   useRoundStore.setState({
     liveRound: {
-      item: { id: 'i', title: itemTitleOf('T'), description: '' },
+      item: { id: itemIdOf('i'), title: itemTitleOf('T'), description: '' },
       submissions: [],
       revealed: false,
       round: 0,

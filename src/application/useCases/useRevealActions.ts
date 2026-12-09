@@ -1,3 +1,4 @@
+import type { ItemId } from '../../domain/itemId'
 import type { ActionResult } from '../../domain/estimate'
 import { canFinalizeLive } from '../../domain/round'
 import { useRoundStore, useSessionStore } from '../stores'
@@ -18,7 +19,7 @@ interface RevealActions {
  *
  *  Finalize aggregates the round's collected submissions here, then hands the
  *  store the computed result — the store only holds state. */
-export function useRevealActions(itemId: string): RevealActions {
+export function useRevealActions(itemId: ItemId): RevealActions {
   const revealRound = useRoundStore((s) => s.revealRound)
   const retryRound = useRoundStore((s) => s.retryRound)
 

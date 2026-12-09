@@ -1,3 +1,4 @@
+import type { ItemId } from '../../domain/itemId'
 import {
   createEstimate,
   estimateErrorText,
@@ -10,7 +11,7 @@ import { finalizeWith } from './finalizeWith'
  *  for an item is validated, aggregated, and recorded as the item's final result.
  *  Navigation after a successful finalize is left to the caller. */
 export function finalizeEstimate(
-  id: string,
+  id: ItemId,
   best: number,
   likely: number,
   worst: number,

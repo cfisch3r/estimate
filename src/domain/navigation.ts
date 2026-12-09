@@ -1,10 +1,11 @@
+import type { ItemId } from './itemId'
 import { isFinalized } from './item'
 import type { Item } from './types'
 
 /** What advancing from an item does. */
 export type Advance =
   | { kind: 'none' }
-  | { kind: 'select'; itemId: string }
+  | { kind: 'select'; itemId: ItemId }
   | { kind: 'summary'; clearSelection: boolean }
 
 /** Where "next" goes from the item at `activeIndex`, which the caller has just
@@ -29,7 +30,7 @@ export function advanceFrom(items: Item[], activeIndex: number): Advance {
 }
 
 /** The id of the item before `activeIndex`, or null when there is none. */
-export function previousItemId(items: Item[], activeIndex: number): string | null {
+export function previousItemId(items: Item[], activeIndex: number): ItemId | null {
   const previous = activeIndex > 0 ? items[activeIndex - 1] : undefined
   return previous ? previous.id : null
 }

@@ -1,3 +1,4 @@
+import type { ItemId } from './itemId'
 import type { ActionResult, Estimate } from './estimate'
 import { isFinalized } from './item'
 import type { Item, LiveRound, RoundReveal, SessionSnapshot } from './types'
@@ -28,8 +29,8 @@ export function canFinalizeLive(item: Pick<Item, 'revealed'>): ActionResult {
 /** Whether `current` is a new round of the same item as `previous`: a Retry
  *  or a Reopen bumps the round, moving to another item does not count. */
 export function isNewRound(
-  previous: { itemId: string; round: number },
-  current: { itemId: string; round: number },
+  previous: { itemId: ItemId; round: number },
+  current: { itemId: ItemId; round: number },
 ): boolean {
   return previous.itemId === current.itemId && previous.round !== current.round
 }
@@ -57,7 +58,7 @@ export function retryRoundPatch(
  *  group has seen. */
 export function acceptRemoteEstimate(
   active: Item | undefined,
-  itemId: string,
+  itemId: ItemId,
   estimate: Estimate,
   round: number,
 ): Estimate[] | null {

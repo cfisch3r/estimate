@@ -1,12 +1,18 @@
+import type { ItemId } from '../../domain/itemId'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { createEstimate } from '../../domain/estimate'
 import { livePhaseOf } from '../../domain/item'
-import { aggregateOf, participantIdOf, itemTitleOf } from '../../domain/testFixtures'
+import {
+  aggregateOf,
+  participantIdOf,
+  itemTitleOf,
+  itemIdOf,
+} from '../../domain/testFixtures'
 import { useRevealActions } from './useRevealActions'
 import { useRoundStore, useSessionStore } from '../stores'
 
-function itemId(): string {
+function itemId(): ItemId {
   const item = useSessionStore.getState().items[0]
   if (!item) throw new Error('no item')
   return item.id
@@ -78,7 +84,7 @@ describe('useRevealActions', () => {
   })
 
   it('reports an unknown item instead of finalizing', () => {
-    const { result } = renderHook(() => useRevealActions('missing'))
+    const { result } = renderHook(() => useRevealActions(itemIdOf('missing')))
 
     expect(result.current.finalize()).toEqual({ ok: false, error: 'Unknown item.' })
     expect(useRoundStore.getState().liveRound).toBeNull()

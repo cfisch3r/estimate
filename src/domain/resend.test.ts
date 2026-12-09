@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createEstimate, estimateErrorText, type Estimate } from './estimate'
 import { needsResend, roundKey } from './resend'
 import type { LiveRound } from './types'
-import { participantIdOf, itemTitleOf } from './testFixtures'
+import { participantIdOf, itemTitleOf, itemIdOf } from './testFixtures'
 
 function mine(best: number, likely: number, worst: number): Estimate {
   const result = createEstimate({
@@ -18,7 +18,7 @@ function mine(best: number, likely: number, worst: number): Estimate {
 
 function round(overrides: RevealOverrides<LiveRound> = {}): LiveRound {
   return {
-    item: { id: 'i', title: itemTitleOf('T'), description: '' },
+    item: { id: itemIdOf('i'), title: itemTitleOf('T'), description: '' },
     submissions: [],
     revealed: false,
     round: 0,
@@ -46,7 +46,7 @@ describe('needsResend', () => {
 describe('roundKey', () => {
   it('identifies one item in one round', () => {
     const round: LiveRound = {
-      item: { id: 'i1', title: itemTitleOf('T'), description: '' },
+      item: { id: itemIdOf('i1'), title: itemTitleOf('T'), description: '' },
       submissions: [],
       revealed: false,
       round: 2,
@@ -56,7 +56,7 @@ describe('roundKey', () => {
     }
     expect(roundKey(round)).toBe('i1:2')
     expect(roundKey({ ...round, round: 3 })).not.toBe(roundKey(round))
-    expect(roundKey({ ...round, item: { ...round.item, id: 'i2' } })).not.toBe(
+    expect(roundKey({ ...round, item: { ...round.item, id: itemIdOf('i2') } })).not.toBe(
       roundKey(round),
     )
   })

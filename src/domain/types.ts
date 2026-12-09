@@ -1,10 +1,11 @@
+import type { ItemId } from './itemId'
 import type { AggregateResult, Estimate, EstimationUnit } from './estimate'
 import type { DisplayName } from './displayName'
 import type { ItemTitle } from './itemTitle'
 import type { ParticipantId } from './participantId'
 
 export interface Item {
-  id: string
+  id: ItemId
   title: ItemTitle
   description: string
   notes: string
@@ -60,7 +61,7 @@ export interface RosterEntry {
 /** The subset of an item a participant needs to render the read-only detail —
  *  broadcast by the facilitator so participants never hold the full item list. */
 export interface SnapshotItem {
-  id: string
+  id: ItemId
   title: ItemTitle
   description: string
 }
@@ -85,7 +86,7 @@ export type SessionSnapshot = RoundReveal & {
    *  Drives a participant's "N of M submitted" line and the facilitator's
    *  panel alike. */
   roster: RosterEntry[]
-  finalizedItemIds: string[]
+  finalizedItemIds: ItemId[]
   /** The active item's agreed result, or null while it is pending (or nothing
    *  is active). It is the group's result, never one person's values, so it
    *  may reach participants before any reveal — an item finalized in an

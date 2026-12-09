@@ -8,7 +8,7 @@ import {
   renameItem,
   updateItem,
 } from './item'
-import { finalizedItemOf, itemOf, itemTitleOf } from './testFixtures'
+import { finalizedItemOf, itemOf, itemTitleOf, itemIdOf } from './testFixtures'
 
 describe('isFinalized', () => {
   it('is false while the item has no final result', () => {
@@ -31,7 +31,7 @@ describe('appendItem', () => {
   it('appends an item with empty notes, no result and round 0', () => {
     const next = appendItem(
       { items: [], activeItemId: null },
-      { id: 'x', title: itemTitleOf('Migrate'), description: 'd' },
+      { id: itemIdOf('x'), title: itemTitleOf('Migrate'), description: 'd' },
     )
     expect(next.items).toEqual([
       {
@@ -50,7 +50,7 @@ describe('appendItem', () => {
   it('selects the new item when the selection had been cleared', () => {
     const state = { items: [finalizedItemOf({ id: 'a' })], activeItemId: null }
     expect(
-      appendItem(state, { id: 'b', title: itemTitleOf('B'), description: '' })
+      appendItem(state, { id: itemIdOf('b'), title: itemTitleOf('B'), description: '' })
         .activeItemId,
     ).toBe('b')
   })
@@ -58,8 +58,8 @@ describe('appendItem', () => {
 
 describe('removeItemFrom', () => {
   it('leaves the list unchanged for an unknown id', () => {
-    const state = { items: [itemOf({ id: 'a' })], activeItemId: 'a' }
-    expect(removeItemFrom(state, 'zzz')).toEqual(state)
+    const state = { items: [itemOf({ id: 'a' })], activeItemId: itemIdOf('a') }
+    expect(removeItemFrom(state, itemIdOf('zzz'))).toEqual(state)
   })
 })
 
@@ -85,14 +85,14 @@ describe('moveItem', () => {
 describe('updateItem', () => {
   it('patches only the matching item', () => {
     const items = [itemOf({ id: 'a' }), itemOf({ id: 'b' })]
-    const next = updateItem(items, 'b', { notes: 'n' })
+    const next = updateItem(items, itemIdOf('b'), { notes: 'n' })
     expect(next[0]).toBe(items[0])
     expect(next[1]?.notes).toBe('n')
   })
 
   it('leaves every item untouched for an unknown id', () => {
     const items = [itemOf({ id: 'a' })]
-    expect(updateItem(items, 'zzz', { notes: 'n' })).toEqual(items)
+    expect(updateItem(items, itemIdOf('zzz'), { notes: 'n' })).toEqual(items)
   })
 })
 
@@ -103,6 +103,6 @@ describe('renameItem', () => {
   ]
 
   it('leaves every item untouched for an unknown id', () => {
-    expect(renameItem(items, 'zzz', itemTitleOf('New'))).toEqual(items)
+    expect(renameItem(items, itemIdOf('zzz'), itemTitleOf('New'))).toEqual(items)
   })
 })

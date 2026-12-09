@@ -17,6 +17,7 @@ import {
   participantIdOf,
   participantNamesOf,
   itemTitleOf,
+  itemIdOf,
 } from '../../domain/testFixtures'
 let link: LiveSessionUnderTest['link']
 let facilitator: FacilitatorRole
@@ -54,7 +55,7 @@ describe('the facilitator role', () => {
       sessionCode: sessionCodeOf('K7F9Q2'),
       items: [
         {
-          id: 'i1',
+          id: itemIdOf('i1'),
           title: itemTitleOf('Retry queue'),
           description: 'backoff',
           notes: '',
@@ -64,7 +65,7 @@ describe('the facilitator role', () => {
           round: 0,
         },
       ],
-      activeItemId: 'i1',
+      activeItemId: itemIdOf('i1'),
       unit: 'weeks',
     })
     fakeSession.sendSnapshot.mockClear()
@@ -83,7 +84,7 @@ describe('the facilitator role', () => {
       sessionCode: sessionCodeOf('K7F9Q2'),
       items: [
         {
-          id: 'i1',
+          id: itemIdOf('i1'),
           title: itemTitleOf('Retry queue'),
           description: 'backoff',
           notes: '',
@@ -93,7 +94,7 @@ describe('the facilitator role', () => {
           round: 0,
         },
       ],
-      activeItemId: 'i1',
+      activeItemId: itemIdOf('i1'),
       unit: 'weeks',
     })
 
@@ -128,7 +129,7 @@ describe('the facilitator role', () => {
       sessionCode: sessionCodeOf('K7F9Q2'),
       items: [
         {
-          id: 'i1',
+          id: itemIdOf('i1'),
           title: itemTitleOf('Retry queue'),
           description: 'backoff',
           notes: '',
@@ -138,11 +139,11 @@ describe('the facilitator role', () => {
           round: 0,
         },
       ],
-      activeItemId: 'i1',
+      activeItemId: itemIdOf('i1'),
     })
     fakeSession.sendSnapshot.mockClear()
 
-    useRoundStore.getState().revealRound('i1')
+    useRoundStore.getState().revealRound(itemIdOf('i1'))
 
     expect(fakeSession.sendSnapshot).toHaveBeenCalledWith(
       expect.objectContaining({ revealed: true, submissions: [sub.value] }),
@@ -203,7 +204,7 @@ describe('the facilitator role', () => {
       myName: displayNameOf('Facilitator'),
       items: [
         {
-          id: 'i1',
+          id: itemIdOf('i1'),
           title: itemTitleOf('Retry queue'),
           description: 'backoff',
           notes: '',
@@ -213,7 +214,7 @@ describe('the facilitator role', () => {
           round: 0,
         },
       ],
-      activeItemId: 'i1',
+      activeItemId: itemIdOf('i1'),
     })
     facilitator.open(sessionCodeOf('K7F9Q2'))
 

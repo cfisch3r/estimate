@@ -12,6 +12,7 @@ import {
   type ParticipantId,
   type ParticipantNames,
 } from './participantId'
+import { createItemId, type ItemId } from './itemId'
 import { createItemTitle, type ItemTitle } from './itemTitle'
 import { parseSessionCode, type SessionCode } from './sessionCode'
 import type { Item, RoundReveal } from './types'
@@ -37,11 +38,15 @@ export function estimateOf(
   return result.value
 }
 
-type ItemOverrides = Partial<Omit<Item, 'title'>> & { title?: string }
+type ItemOverrides = Partial<Omit<Item, 'id' | 'title'>> & { id?: string; title?: string }
 
-export function itemOf({ title = 'Item', ...overrides }: ItemOverrides = {}): Item {
+export function itemOf({
+  id = 'item-1',
+  title = 'Item',
+  ...overrides
+}: ItemOverrides = {}): Item {
   return {
-    id: 'item-1',
+    id: itemIdOf(id),
     title: itemTitleOf(title),
     description: '',
     notes: '',
@@ -98,4 +103,10 @@ export function itemTitleOf(raw: string): ItemTitle {
   const title = createItemTitle(raw)
   if (!title.ok) throw new Error(`itemTitleOf: invalid title "${raw}"`)
   return title.value
+}
+
+export function itemIdOf(raw: string): ItemId {
+  const id = createItemId(raw)
+  if (!id.ok) throw new Error(`itemIdOf: invalid id "${raw}"`)
+  return id.value
 }

@@ -1,3 +1,4 @@
+import type { ItemId } from '../../../domain/itemId'
 import { Button, NavRow } from '../../../shared/ui'
 import { useSingleInfoPopover } from '../../../shared/lib/useSingleInfoPopover'
 import { ItemDetailShell } from '../../../entities/item'
@@ -11,7 +12,7 @@ interface ActiveItemPanelProps {
   unit: EstimationUnit
   isFirst: boolean
   isLast: boolean
-  onFinalize: (id: string, best: number, likely: number, worst: number) => ActionResult
+  onFinalize: (id: ItemId, best: number, likely: number, worst: number) => ActionResult
   onAdvance: () => void
   onNavigatePrev: () => void
 }

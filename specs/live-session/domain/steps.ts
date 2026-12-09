@@ -51,6 +51,7 @@ import {
   participantIdOf,
   participantNamesOf,
   itemTitleOf,
+  itemIdOf,
 } from '../../../src/domain/testFixtures'
 import type {
   ConnectionStatus,
@@ -124,7 +125,7 @@ function required<K extends keyof Data>(state: Data, key: K): NonNullable<Data[K
 const idOf = (name: string) => participantIdOf(name.toLowerCase())
 
 /** An item's id is its title, slugged. */
-const itemIdOf = (title: string) => title.toLowerCase().replace(/\s+/g, '-')
+const idForTitle = (title: string) => itemIdOf(title.toLowerCase().replace(/\s+/g, '-'))
 
 function list(state: Data): ItemList {
   return (state.list ??= { items: [], activeItemId: null })
@@ -181,7 +182,7 @@ function activate(state: Data, title: string, overrides: Partial<Item> = {}): It
     patchItem(state, item.id, overrides)
     item = { ...item, ...overrides }
   } else {
-    item = itemOf({ id: itemIdOf(title), title, ...overrides })
+    item = itemOf({ id: idForTitle(title), title, ...overrides })
     current.items = [...current.items, item]
   }
   current.activeItemId = item.id
@@ -503,7 +504,7 @@ Given(
   (world: QuickPickleWorld, title: string) => {
     const state = data(world)
     list(state).items.push(
-      itemOf({ id: itemIdOf(title), title, finalResult: aggregateOf(2, 3, 6) }),
+      itemOf({ id: idForTitle(title), title, finalResult: aggregateOf(2, 3, 6) }),
     )
   },
 )
@@ -800,7 +801,7 @@ When(
     const item = theItem(state)
     state.accepted = acceptRemoteEstimate(
       item,
-      itemIdOf(title),
+      idForTitle(title),
       estimateOf(idOf(name)),
       round,
     )
@@ -891,7 +892,7 @@ When(
       { participantId: id, submitted: false, connected: true },
     ]
     const before: LiveRound = {
-      item: { id: 'login', title: itemTitleOf('Login'), description: '' },
+      item: { id: itemIdOf('login'), title: itemTitleOf('Login'), description: '' },
       submissions: [],
       revealed: false,
       round: 0,
@@ -1176,7 +1177,7 @@ Then("they don't hold a session that can be saved", (world: QuickPickleWorld) =>
 // item-list.feature and navigation.feature
 // ---------------------------------------------------------------------------
 
-const pendingItem = (title: string) => itemOf({ id: itemIdOf(title), title })
+const pendingItem = (title: string) => itemOf({ id: idForTitle(title), title })
 
 Given('no items', (world: QuickPickleWorld) => {
   setItems(data(world), [])
@@ -1230,7 +1231,7 @@ When(
     const itemTitle = createItemTitle(title)
     if (!itemTitle.ok) return
     state.list = appendItem(list(state), {
-      id: `added-${itemTitle.value}`,
+      id: itemIdOf(`added-${itemTitle.value}`),
       title: itemTitle.value,
       description: '',
     })

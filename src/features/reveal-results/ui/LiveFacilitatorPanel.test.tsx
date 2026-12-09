@@ -11,6 +11,7 @@ import {
   participantIdOf,
   participantNamesOf,
   itemTitleOf,
+  itemIdOf,
 } from '../../../domain/testFixtures'
 
 const A11Y = { rules: { 'color-contrast': { enabled: false } } }
@@ -28,7 +29,7 @@ function estimate(participantId: string) {
 
 function seed(patch: Partial<Item>) {
   const base: Item = {
-    id: 'i1',
+    id: itemIdOf('i1'),
     title: itemTitleOf('Story'),
     description: '',
     notes: '',
@@ -41,7 +42,7 @@ function seed(patch: Partial<Item>) {
     sessionName: '',
     unit: 'days',
     items: [{ ...base, ...patch }],
-    activeItemId: 'i1',
+    activeItemId: itemIdOf('i1'),
   })
   useConnectionStore.setState({ participantNames: participantNamesOf({ p1: 'Ada' }) })
 }
@@ -128,8 +129,8 @@ describe('LiveFacilitatorPanel', () => {
     render(<Host />)
     const spy = vi.spyOn(HTMLElement.prototype, 'focus')
 
-    act(() => seed({ id: 'i2', revealed: true }))
-    act(() => seed({ id: 'i3', revealed: false }))
+    act(() => seed({ id: itemIdOf('i2'), revealed: true }))
+    act(() => seed({ id: itemIdOf('i3'), revealed: false }))
 
     expect(spy).not.toHaveBeenCalled()
     spy.mockRestore()

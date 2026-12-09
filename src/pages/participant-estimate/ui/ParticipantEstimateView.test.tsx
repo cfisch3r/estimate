@@ -23,6 +23,7 @@ import {
   participantIdOf,
   participantNamesOf,
   itemTitleOf,
+  itemIdOf,
 } from '../../../domain/testFixtures'
 import type { LiveRound } from '../../../domain/types'
 
@@ -64,7 +65,7 @@ function renderView() {
 }
 
 const item = {
-  id: 'item-1',
+  id: itemIdOf('item-1'),
   title: itemTitleOf('Retry queue'),
   description: 'exponential backoff',
 }
@@ -226,7 +227,11 @@ describe('ParticipantEstimateView', () => {
 
   it('resets the Phase Picker selection when the round advances to a different item (guards the existing key={round.item.id} against a future regression)', async () => {
     const user = userEvent.setup()
-    const itemB = { id: 'item-2', title: itemTitleOf('Second item'), description: '' }
+    const itemB = {
+      id: itemIdOf('item-2'),
+      title: itemTitleOf('Second item'),
+      description: '',
+    }
     useRoundStore.setState({
       liveRound: {
         item,
@@ -742,7 +747,7 @@ describe('ParticipantEstimateView', () => {
         useRoundStore.setState({
           liveRound: {
             ...finalized,
-            item: { ...item, id: 'item-2', title: itemTitleOf('Search') },
+            item: { ...item, id: itemIdOf('item-2'), title: itemTitleOf('Search') },
           },
         }),
       )
@@ -760,7 +765,7 @@ describe('ParticipantEstimateView', () => {
 
       act(() =>
         useRoundStore.setState({
-          liveRound: { ...finalized, item: { ...item, id: 'item-2' } },
+          liveRound: { ...finalized, item: { ...item, id: itemIdOf('item-2') } },
         }),
       )
       // The region empties, then says the same words again, so a screen

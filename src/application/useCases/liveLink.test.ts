@@ -4,6 +4,7 @@ import {
   displayNameOf,
   sessionCodeOf,
   participantIdOf,
+  itemIdOf,
 } from '../../domain/testFixtures'
 import { useConnectionStore } from '../stores/connection'
 import { useRoundStore } from '../stores/round'
@@ -198,7 +199,7 @@ describe('opening and reopening', () => {
     facilitator.open(sessionCodeOf('K7F9Q2'))
 
     await expect(
-      participant.sendEstimate('i1', estimateOf('p-self'), 0),
+      participant.sendEstimate(itemIdOf('i1'), estimateOf('p-self'), 0),
     ).rejects.toMatchObject({ kind: 'disconnected' })
     expect(fakeSession.sendEstimate).not.toHaveBeenCalled()
   })

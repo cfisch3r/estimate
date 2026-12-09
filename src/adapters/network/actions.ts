@@ -1,3 +1,4 @@
+import { createItemId, type ItemId } from '../../domain/itemId'
 import { createItemTitle } from '../../domain/itemTitle'
 import { createParticipantId } from '../../domain/participantId'
 import type { Estimate, Result } from '../../domain/estimate'
@@ -15,7 +16,7 @@ import type { RosterEntry, SessionSnapshot, SnapshotItem } from '../../domain/ty
  *  straggler (or peer-join re-broadcast) submission for a just-finalized item
  *  from being recorded against whatever item became active next. */
 interface EstimateMessage {
-  itemId: string
+  itemId: ItemId
   round: number
   estimate: Estimate
 }
@@ -65,7 +66,7 @@ export interface TypedActions {
    *  `aborted` | `rejected`) that the caller applies the shared kind-driven retry
    *  policy to (ADR-003, "Acknowledged submissions"). */
   sendEstimate(
-    itemId: string,
+    itemId: ItemId,
     estimate: Estimate,
     round: number,
     target: string,
@@ -94,7 +95,7 @@ export interface TypedActions {
 /** A valid incoming estimate, with the item and round it was sent for and the
  *  peer it came from. */
 export interface IncomingEstimate {
-  itemId: string
+  itemId: ItemId
   estimate: Estimate
   peerId: string
   round: number
@@ -147,13 +148,23 @@ function sanitizeRoster(roster: unknown): RosterEntry[] {
   return roster.filter(isValidRosterEntry)
 }
 
+/** Same tolerance as `sanitizeRoster`: a blank id is dropped on its own. */
+function sanitizeItemIds(ids: string[]): ItemId[] {
+  return ids.flatMap((raw) => {
+    const id = createItemId(raw)
+    return id.ok ? [id.value] : []
+  })
+}
+
 function parseSnapshotItem(value: unknown): SnapshotItem | null {
   if (typeof value !== 'object' || value === null) return null
   const { id, title, description } = value as Record<string, unknown>
   if (typeof id !== 'string' || typeof title !== 'string') return null
   if (typeof description !== 'string') return null
+  const itemId = createItemId(id)
   const itemTitle = createItemTitle(title)
-  return itemTitle.ok ? { id, title: itemTitle.value, description } : null
+  if (!itemId.ok || !itemTitle.ok) return null
+  return { id: itemId.value, title: itemTitle.value, description }
 }
 
 /** A snapshot payload before parsing: only `finalizedItemIds` is vouched for. */
@@ -172,9 +183,8 @@ function parseEstimateMessage(data: unknown): Result<Omit<IncomingEstimate, 'pee
   if (typeof data !== 'object' || data === null)
     return { ok: false, error: 'not an object' }
   const message = data as Record<string, unknown>
-  if (typeof message.itemId !== 'string' || message.itemId.length === 0) {
-    return { ok: false, error: 'missing item id' }
-  }
+  const itemId = typeof message.itemId === 'string' ? createItemId(message.itemId) : null
+  if (!itemId?.ok) return { ok: false, error: 'blank item id' }
   const { round } = message
   if (typeof round !== 'number' || !Number.isInteger(round) || round < 0) {
     return { ok: false, error: 'no whole-number round' }
@@ -184,7 +194,7 @@ function parseEstimateMessage(data: unknown): Result<Omit<IncomingEstimate, 'pee
   return {
     ok: true,
     value: {
-      itemId: message.itemId,
+      itemId: itemId.value,
       round,
       estimate: estimate.value,
     },
@@ -213,7 +223,7 @@ function parseSnapshot(data: unknown): SessionSnapshot | null {
     // Same tolerance for `round` (older builds omit it): default to 0.
     round: typeof data.round === 'number' ? data.round : 0,
     roster: sanitizeRoster(data.roster),
-    finalizedItemIds: data.finalizedItemIds,
+    finalizedItemIds: sanitizeItemIds(data.finalizedItemIds),
     // Tolerate a missing or invalid final result (older builds omit it): none,
     // so the participant falls back to the round view it had before.
     finalResult: parseWireFinalResult(data.finalResult),

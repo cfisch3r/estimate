@@ -14,6 +14,7 @@ import {
   type RevealOverrides,
   participantIdOf,
   itemTitleOf,
+  itemIdOf,
 } from './testFixtures'
 import type { LiveRound, SessionSnapshot } from './types'
 
@@ -41,12 +42,27 @@ describe('upsertByParticipant', () => {
 
 describe('isNewRound', () => {
   it('is a new round when the same item moved to another round', () => {
-    expect(isNewRound({ itemId: 'a', round: 0 }, { itemId: 'a', round: 1 })).toBe(true)
+    expect(
+      isNewRound(
+        { itemId: itemIdOf('a'), round: 0 },
+        { itemId: itemIdOf('a'), round: 1 },
+      ),
+    ).toBe(true)
   })
 
   it('is not a new round for the same round, or for another item', () => {
-    expect(isNewRound({ itemId: 'a', round: 1 }, { itemId: 'a', round: 1 })).toBe(false)
-    expect(isNewRound({ itemId: 'a', round: 0 }, { itemId: 'b', round: 1 })).toBe(false)
+    expect(
+      isNewRound(
+        { itemId: itemIdOf('a'), round: 1 },
+        { itemId: itemIdOf('a'), round: 1 },
+      ),
+    ).toBe(false)
+    expect(
+      isNewRound(
+        { itemId: itemIdOf('a'), round: 0 },
+        { itemId: itemIdOf('b'), round: 1 },
+      ),
+    ).toBe(false)
   })
 })
 
@@ -55,25 +71,25 @@ describe('acceptRemoteEstimate', () => {
   const incoming = estimateOf('b')
 
   it('drops an estimate when there is no active item', () => {
-    expect(acceptRemoteEstimate(undefined, 'i1', incoming, 1)).toBeNull()
+    expect(acceptRemoteEstimate(undefined, itemIdOf('i1'), incoming, 1)).toBeNull()
   })
 
   it('records an estimate for the active item and round', () => {
-    expect(acceptRemoteEstimate(active, 'i1', incoming, 1)).toEqual([
+    expect(acceptRemoteEstimate(active, itemIdOf('i1'), incoming, 1)).toEqual([
       estimateOf('a'),
       incoming,
     ])
   })
 
   it('drops an estimate for another item or another round', () => {
-    expect(acceptRemoteEstimate(active, 'i2', incoming, 1)).toBeNull()
-    expect(acceptRemoteEstimate(active, 'i1', incoming, 0)).toBeNull()
+    expect(acceptRemoteEstimate(active, itemIdOf('i2'), incoming, 1)).toBeNull()
+    expect(acceptRemoteEstimate(active, itemIdOf('i1'), incoming, 0)).toBeNull()
   })
 })
 
 describe('recordOwnSubmission', () => {
   const round: LiveRound = {
-    item: { id: 'i1', title: itemTitleOf('T'), description: '' },
+    item: { id: itemIdOf('i1'), title: itemTitleOf('T'), description: '' },
     submissions: [],
     revealed: false,
     round: 0,
@@ -106,7 +122,7 @@ describe('recordOwnSubmission', () => {
 })
 
 const currentItem = {
-  id: 'i1',
+  id: itemIdOf('i1'),
   title: itemTitleOf('Retry queue'),
   description: 'backoff',
 }
