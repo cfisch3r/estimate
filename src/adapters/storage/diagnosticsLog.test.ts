@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { shortPeerId } from '../../domain/diagnosis/peerIds'
 import { createDiagnosticsLog } from './diagnosticsLog'
-import { tabIdOf } from '../../domain/testFixtures'
+import { shortPeerIdOf, tabIdOf } from '../../domain/testFixtures'
 
 const PREFIX = 'estimate.diagnostics.'
 
@@ -43,9 +42,9 @@ describe('createDiagnosticsLog', () => {
     const first = createDiagnosticsLog({ tabId: tabIdOf('one'), now })
     const second = createDiagnosticsLog({ tabId: tabIdOf('two'), now })
 
-    first.record({ kind: 'peer-join', peer: shortPeerId('aaaaaa') })
-    second.record({ kind: 'peer-join', peer: shortPeerId('bbbbbb') })
-    first.record({ kind: 'peer-leave', peer: shortPeerId('aaaaaa') })
+    first.record({ kind: 'peer-join', peer: shortPeerIdOf('aaaaaa') })
+    second.record({ kind: 'peer-join', peer: shortPeerIdOf('bbbbbb') })
+    first.record({ kind: 'peer-leave', peer: shortPeerIdOf('aaaaaa') })
 
     expect(Object.keys(localStorage).sort()).toEqual([`${PREFIX}one`, `${PREFIX}two`])
     const tabs = (log: typeof first) => log.read().entries.map((entry) => entry.tab)
@@ -56,7 +55,7 @@ describe('createDiagnosticsLog', () => {
   it('reads only the newest 500 entries across tabs', () => {
     const now = clock()
     const other = createDiagnosticsLog({ tabId: tabIdOf('other'), now })
-    other.record({ kind: 'peer-join', peer: shortPeerId('oldest') })
+    other.record({ kind: 'peer-join', peer: shortPeerIdOf('oldest') })
     const log = createDiagnosticsLog({ tabId: tabIdOf('mine'), now })
     for (let i = 0; i < 500; i++) log.record({ kind: 'status', status: 'connected' })
 
@@ -68,7 +67,7 @@ describe('createDiagnosticsLog', () => {
   it("never writes another tab's key while recording", () => {
     const now = clock()
     const other = createDiagnosticsLog({ tabId: tabIdOf('other'), now })
-    other.record({ kind: 'peer-join', peer: shortPeerId('oldest') })
+    other.record({ kind: 'peer-join', peer: shortPeerIdOf('oldest') })
     const log = createDiagnosticsLog({ tabId: tabIdOf('mine'), now })
     const setItem = vi.spyOn(Storage.prototype, 'setItem')
     const removeItem = vi.spyOn(Storage.prototype, 'removeItem')
@@ -91,7 +90,7 @@ describe('createDiagnosticsLog', () => {
     const now = clock()
     createDiagnosticsLog({ tabId: tabIdOf('old'), now }).record({
       kind: 'peer-join',
-      peer: shortPeerId('old'),
+      peer: shortPeerIdOf('old'),
     })
     const busy = createDiagnosticsLog({ tabId: tabIdOf('busy'), now })
     for (let i = 0; i < 500; i++) busy.record({ kind: 'status', status: 'connected' })
@@ -107,9 +106,9 @@ describe('createDiagnosticsLog', () => {
     const log = createDiagnosticsLog({ tabId: tabIdOf('one'), now: clock() })
     createDiagnosticsLog({ tabId: tabIdOf('two'), now: clock() }).record({
       kind: 'peer-join',
-      peer: shortPeerId('bbbbbb'),
+      peer: shortPeerIdOf('bbbbbb'),
     })
-    log.record({ kind: 'peer-join', peer: shortPeerId('aaaaaa') })
+    log.record({ kind: 'peer-join', peer: shortPeerIdOf('aaaaaa') })
 
     log.clear()
 
@@ -121,7 +120,7 @@ describe('createDiagnosticsLog', () => {
     localStorage.setItem(`${PREFIX}broken`, '{not json')
     localStorage.setItem(`${PREFIX}object`, '{"kind":"status"}')
     const log = createDiagnosticsLog({ tabId: tabIdOf('one'), now: clock() })
-    log.record({ kind: 'peer-join', peer: shortPeerId('aaaaaa') })
+    log.record({ kind: 'peer-join', peer: shortPeerIdOf('aaaaaa') })
 
     expect(log.read().entries.map((entry) => entry.tab)).toEqual(['one'])
   })
@@ -154,7 +153,7 @@ describe('createDiagnosticsLog', () => {
     expect(log.read().entries.map((entry) => entry.tab)).toEqual(['k3x9'])
   })
 
-  it('skips a key that names no tab', () => {
+  it('removes, when a tab opens, a key that names no tab', () => {
     localStorage.setItem(
       PREFIX,
       JSON.stringify([
@@ -164,6 +163,7 @@ describe('createDiagnosticsLog', () => {
     const log = createDiagnosticsLog({ tabId: tabIdOf('one'), now: clock() })
 
     expect(log.read().entries).toEqual([])
+    expect(localStorage.getItem(PREFIX)).toBeNull()
   })
 
   it('records nothing, and says so, when storage refuses writes', () => {
@@ -173,20 +173,20 @@ describe('createDiagnosticsLog', () => {
     const log = createDiagnosticsLog({ tabId: tabIdOf('one'), now: clock() })
 
     expect(() =>
-      log.record({ kind: 'peer-join', peer: shortPeerId('aaaaaa') }),
+      log.record({ kind: 'peer-join', peer: shortPeerIdOf('aaaaaa') }),
     ).not.toThrow()
     expect(log.read()).toMatchObject({ available: false, entries: [] })
   })
 
   it('stops recording when a write fails later on', () => {
     const log = createDiagnosticsLog({ tabId: tabIdOf('one'), now: clock() })
-    log.record({ kind: 'peer-join', peer: shortPeerId('aaaaaa') })
+    log.record({ kind: 'peer-join', peer: shortPeerIdOf('aaaaaa') })
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')
     })
 
     expect(() =>
-      log.record({ kind: 'peer-leave', peer: shortPeerId('aaaaaa') }),
+      log.record({ kind: 'peer-leave', peer: shortPeerIdOf('aaaaaa') }),
     ).not.toThrow()
     expect(log.read().available).toBe(false)
   })
@@ -212,7 +212,7 @@ describe('createDiagnosticsLog', () => {
     })
 
     expect(() =>
-      log.record({ kind: 'peer-join', peer: shortPeerId('aaaaaa') }),
+      log.record({ kind: 'peer-join', peer: shortPeerIdOf('aaaaaa') }),
     ).not.toThrow()
     expect(() => log.clear()).not.toThrow()
     expect(log.read()).toMatchObject({ available: false, entries: [] })
@@ -220,7 +220,7 @@ describe('createDiagnosticsLog', () => {
 
   it('defaults to a random tab id, the current time and the browser user agent', () => {
     const log = createDiagnosticsLog()
-    log.record({ kind: 'peer-join', peer: shortPeerId('aaaaaa') })
+    log.record({ kind: 'peer-join', peer: shortPeerIdOf('aaaaaa') })
 
     const [entry] = log.read().entries
     expect(entry?.tab).toMatch(/^[a-z0-9]{4}$/)

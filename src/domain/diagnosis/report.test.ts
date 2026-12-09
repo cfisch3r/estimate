@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { describeUserAgent, diagnosisFileName, formatDiagnosisReport } from './report'
-import { shortPeerId } from './peerIds'
 import { isoTimestampOf, localDateTimeOf } from '../timestamps'
 import type { DiagnosticEntry } from './types'
-import { tabIdOf } from '../testFixtures'
+import { attemptOf, sessionCodeOf, shortPeerIdOf, tabIdOf } from '../testFixtures'
 
 const CHROME_MAC =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
@@ -55,17 +54,17 @@ describe('formatDiagnosisReport', () => {
     { kind: 'status', status: 'connected', at: at(3), tab: tabIdOf('f1') },
     {
       kind: 'session-start',
-      sessionCode: 'QX7K2M',
+      sessionCode: sessionCodeOf('QX7K2M'),
       role: 'participant',
       at: at(0),
       tab: tabIdOf('p1'),
     },
     { kind: 'status', status: 'connecting', at: at(1), tab: tabIdOf('p1') },
-    { kind: 'peer-join', peer: shortPeerId('abcdef'), at: at(2), tab: tabIdOf('p1') },
+    { kind: 'peer-join', peer: shortPeerIdOf('abcdef'), at: at(2), tab: tabIdOf('p1') },
     {
       kind: 'join-error',
       error: 'incorrect password (abcdef)',
-      peer: shortPeerId('abcdef'),
+      peer: shortPeerIdOf('abcdef'),
       at: at(4),
       tab: tabIdOf('p1'),
     },
@@ -74,13 +73,13 @@ describe('formatDiagnosisReport', () => {
     {
       kind: 'room-error',
       code: 'peer-error',
-      peer: shortPeerId('abcdef'),
+      peer: shortPeerIdOf('abcdef'),
       at: at(5),
       tab: tabIdOf('p1'),
     },
     {
       kind: 'rtc-candidates',
-      attempt: 1,
+      attempt: attemptOf(1),
       side: 'local',
       candidates: [
         { type: 'host', protocol: 'udp' },
@@ -91,7 +90,7 @@ describe('formatDiagnosisReport', () => {
     },
     {
       kind: 'rtc-candidates',
-      attempt: 1,
+      attempt: attemptOf(1),
       side: 'remote',
       candidates: [],
       at: at(7),
@@ -99,7 +98,7 @@ describe('formatDiagnosisReport', () => {
     },
     {
       kind: 'rtc-state',
-      attempt: 1,
+      attempt: attemptOf(1),
       connectionState: 'connected',
       iceConnectionState: 'connected',
       at: at(8),
@@ -107,13 +106,13 @@ describe('formatDiagnosisReport', () => {
     },
     {
       kind: 'rtc-selected',
-      attempt: 1,
+      attempt: attemptOf(1),
       local: { type: 'host', protocol: 'udp' },
       remote: { type: 'srflx', protocol: 'udp' },
       at: at(9),
       tab: tabIdOf('p1'),
     },
-    { kind: 'peer-leave', peer: shortPeerId('abcdef'), at: at(10), tab: tabIdOf('p1') },
+    { kind: 'peer-leave', peer: shortPeerIdOf('abcdef'), at: at(10), tab: tabIdOf('p1') },
     { kind: 'status', status: 'idle', at: at(11), tab: tabIdOf('p1') },
   ]
 
@@ -151,7 +150,7 @@ describe('formatDiagnosisReport', () => {
         { kind: 'status', status: 'connecting', at: at(0), tab: tabIdOf('t1') },
         {
           kind: 'session-start',
-          sessionCode: 'AAAAAA',
+          sessionCode: sessionCodeOf('AAAAAA'),
           role: 'facilitator',
           at: at(1),
           tab: tabIdOf('t1'),
@@ -160,7 +159,7 @@ describe('formatDiagnosisReport', () => {
         { kind: 'status', status: 'connected', at: at(3), tab: tabIdOf('t2') },
         {
           kind: 'session-start',
-          sessionCode: 'BBBBBB',
+          sessionCode: sessionCodeOf('BBBBBB'),
           role: 'participant',
           at: at(4),
           tab: tabIdOf('t1'),

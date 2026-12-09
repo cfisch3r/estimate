@@ -11,7 +11,6 @@ const status = (at: string, tab: string): DiagnosticEntry => ({
   tab: tabIdOf(tab),
 })
 
-/** Entries by tab, from a plain object for brevity. */
 const byTab = (entries: Record<string, DiagnosticEntry[]>) =>
   new Map(Object.entries(entries).map(([tab, list]) => [tabIdOf(tab), list]))
 

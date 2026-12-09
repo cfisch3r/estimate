@@ -55,6 +55,20 @@ describe('parseStoredEntry', () => {
     ['no time', { kind: 'status', status: 'idle', at: undefined }],
     ['an unknown role', { kind: 'session-start', sessionCode: 'QX7K2M', role: 'host' }],
     ['no session code', { kind: 'session-start', role: 'participant' }],
+    [
+      'an empty session code',
+      { kind: 'session-start', sessionCode: ' ', role: 'participant' },
+    ],
+    [
+      'an attempt that is not a number',
+      {
+        kind: 'rtc-state',
+        attempt: '1',
+        connectionState: 'new',
+        iceConnectionState: 'new',
+      },
+    ],
+    ['a peer that is not text', { kind: 'peer-join', peer: 42 }],
     ['an unknown status', { kind: 'status', status: 'online' }],
     ['a blank peer', { kind: 'peer-join', peer: '  ' }],
     ['no peer', { kind: 'peer-leave' }],

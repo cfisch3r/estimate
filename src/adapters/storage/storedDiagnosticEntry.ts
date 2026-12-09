@@ -1,15 +1,21 @@
+import {
+  createAttemptNumber,
+  type AttemptNumber,
+} from '../../domain/diagnosis/attemptNumber'
 import { candidateKind } from '../../domain/diagnosis/candidates'
 import {
   iceConnectionStateOf,
   peerConnectionStateOf,
 } from '../../domain/diagnosis/connectionStates'
-import { shortPeerId, type ShortPeerId } from '../../domain/diagnosis/peerIds'
+import { createShortPeerId, type ShortPeerId } from '../../domain/diagnosis/peerIds'
 import type { TabId } from '../../domain/diagnosis/tabId'
-import type {
-  CandidateKind,
-  DiagnosticEntry,
-  DiagnosticEvent,
+import {
+  CANDIDATE_SIDES,
+  type CandidateKind,
+  type DiagnosticEntry,
+  type DiagnosticEvent,
 } from '../../domain/diagnosis/types'
+import { parseSessionCode, type SessionCode } from '../../domain/sessionCode'
 import { createIsoTimestamp } from '../../domain/timestamps'
 import { LIVE_CONNECTION_STATUSES, SESSION_ROLES } from '../../domain/types'
 
@@ -23,16 +29,24 @@ const oneOf = <T extends string>(values: readonly T[], value: unknown): T | null
 
 const text = (value: unknown): string | null => (typeof value === 'string' ? value : null)
 
-const attemptOf = (value: unknown): number | null =>
-  Number.isInteger(value) && (value as number) >= 1 ? (value as number) : null
-
-/** A blank peer would print a line naming no one; a long one is cut to the
- *  length the recorder writes, and still names the same peer. */
-function peerOf(value: unknown): ShortPeerId | null {
-  return typeof value === 'string' && value.trim() !== '' ? shortPeerId(value) : null
+function attemptOf(value: unknown): AttemptNumber | null {
+  if (typeof value !== 'number') return null
+  const attempt = createAttemptNumber(value)
+  return attempt.ok ? attempt.value : null
 }
 
-/** An optional peer: absent is fine, present must be one. */
+function peerOf(value: unknown): ShortPeerId | null {
+  if (typeof value !== 'string') return null
+  const peer = createShortPeerId(value)
+  return peer.ok ? peer.value : null
+}
+
+function sessionCodeOf(value: unknown): SessionCode | null {
+  if (typeof value !== 'string') return null
+  const code = parseSessionCode(value)
+  return code.ok ? code.value : null
+}
+
 function optionalPeer(value: unknown): { peer?: ShortPeerId } | null {
   if (value === undefined) return {}
   const peer = peerOf(value)
@@ -54,11 +68,9 @@ function candidatesOf(value: unknown): CandidateKind[] | null {
 function eventOf(fields: Fields): DiagnosticEvent | null {
   switch (fields['kind']) {
     case 'session-start': {
-      const sessionCode = text(fields['sessionCode'])
+      const sessionCode = sessionCodeOf(fields['sessionCode'])
       const role = oneOf(SESSION_ROLES, fields['role'])
-      return sessionCode !== null && role
-        ? { kind: 'session-start', sessionCode, role }
-        : null
+      return sessionCode && role ? { kind: 'session-start', sessionCode, role } : null
     }
     case 'status': {
       const status = oneOf(LIVE_CONNECTION_STATUSES, fields['status'])
@@ -81,7 +93,7 @@ function eventOf(fields: Fields): DiagnosticEvent | null {
     }
     case 'rtc-candidates': {
       const attempt = attemptOf(fields['attempt'])
-      const side = oneOf(['local', 'remote'] as const, fields['side'])
+      const side = oneOf(CANDIDATE_SIDES, fields['side'])
       const candidates = candidatesOf(fields['candidates'])
       return attempt && side && candidates
         ? { kind: 'rtc-candidates', attempt, side, candidates }

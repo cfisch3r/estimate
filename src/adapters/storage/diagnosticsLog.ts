@@ -40,6 +40,8 @@ function freshTabId(): TabId {
 
 const keyOf = (tab: TabId) => `${KEY_PREFIX}${tab}`
 
+const tabOf = (key: string) => createTabId(key.slice(KEY_PREFIX.length))
+
 /** The diagnostics log in browser storage. Recording must never get
  *  in the way of the live session: every storage access is caught, and after
  *  the first failure the log stops recording and reports itself unavailable.
@@ -93,7 +95,7 @@ export function createDiagnosticsLog(
   function readAll(store: Storage): Map<TabId, DiagnosticEntry[]> {
     const perTab = new Map<TabId, DiagnosticEntry[]>()
     for (const key of diagnosticsKeys(store)) {
-      const tab = createTabId(key.slice(KEY_PREFIX.length))
+      const tab = tabOf(key)
       if (tab.ok) perTab.set(tab.value, readTab(store, tab.value))
     }
     return perTab
@@ -102,6 +104,9 @@ export function createDiagnosticsLog(
   function removeStaleTabs(): void {
     try {
       const store = storage()
+      for (const key of diagnosticsKeys(store)) {
+        if (!tabOf(key).ok) store.removeItem(key)
+      }
       for (const tab of staleTabs(readAll(store), DIAGNOSTICS_CAP)) {
         store.removeItem(keyOf(tab))
       }

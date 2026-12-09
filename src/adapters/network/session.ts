@@ -9,7 +9,7 @@ import type {
   LiveSession,
   ParticipantSession,
 } from '../../application/ports/outbound/networkTransport'
-import { shortPeerId, shortenPeerIdsIn } from '../../domain/diagnosis/peerIds'
+import { createShortPeerId, shortenPeerIdsIn } from '../../domain/diagnosis/peerIds'
 import type { DiagnosticEvent } from '../../domain/diagnosis/types'
 import { FACILITATOR_PARTICIPANT_ID } from '../../domain/participantId'
 import type { SessionSnapshot } from '../../domain/types'
@@ -57,8 +57,14 @@ function openRoom(sessionId: string, options: JoinSessionOptions) {
 
   const actions = createTypedActions(room)
 
+  /** The peer a diagnosis entry names, or none for a blank id. */
+  const peerOf = (peerId: string | undefined) => {
+    const peer = createShortPeerId(peerId ?? '')
+    return peer.ok ? { peer: peer.value } : null
+  }
+
   room.onError(({ code, message, peerId }) => {
-    const peer = peerId ? { peer: shortPeerId(peerId) } : {}
+    const peer = peerOf(peerId) ?? {}
     if (!JOIN_FAILURES.has(code)) {
       record({ kind: 'room-error', code, ...peer })
       return
@@ -72,13 +78,15 @@ function openRoom(sessionId: string, options: JoinSessionOptions) {
   })
   room.onPeerJoin(({ peerId }) => {
     // Trystero may report a peer it already reported; the tracker ignores that.
-    if (!connection.getState().peerIds.includes(peerId)) {
-      record({ kind: 'peer-join', peer: shortPeerId(peerId) })
+    const peer = peerOf(peerId)
+    if (peer && !connection.getState().peerIds.includes(peerId)) {
+      record({ kind: 'peer-join', ...peer })
     }
     connection.handlePeerJoin(peerId)
   })
   room.onPeerLeave(({ peerId }) => {
-    record({ kind: 'peer-leave', peer: shortPeerId(peerId) })
+    const peer = peerOf(peerId)
+    if (peer) record({ kind: 'peer-leave', ...peer })
     connection.handlePeerLeave(peerId)
   })
 
