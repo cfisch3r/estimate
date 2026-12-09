@@ -8,6 +8,7 @@ import {
   mergeByTime,
   staleTabs,
 } from '../../domain/diagnosis/log'
+import { createTabId, type TabId } from '../../domain/diagnosis/tabId'
 import type { DiagnosticEntry } from '../../domain/diagnosis/types'
 import { isoTimestampOf } from '../../domain/timestamps'
 
@@ -22,10 +23,18 @@ export interface DiagnosticsLogOptions {
    *  touching `localStorage` throws in some locked-down browsers. */
   storage?: () => Storage
   /** This tab's label in the report; random by default. */
-  tabId?: string
+  tabId?: TabId
   /** The time of an entry; the current time by default. */
   now?: () => Date
   userAgent?: string
+}
+
+/** Four random lowercase letters and digits: short enough to label every report
+ *  line, and safe inside a storage key. */
+function freshTabId(): TabId {
+  const id = createTabId(Math.random().toString(36).slice(2, 6).padEnd(4, '0'))
+  if (!id.ok) throw new Error('a padded random tab id came out blank')
+  return id.value
 }
 
 function isEntryList(value: unknown): value is DiagnosticEntry[] {
@@ -43,7 +52,7 @@ export function createDiagnosticsLog(
   options: DiagnosticsLogOptions = {},
 ): DiagnosticsLog {
   const storage = options.storage ?? (() => localStorage)
-  const tabId = options.tabId ?? Math.random().toString(36).slice(2, 6).padEnd(4, '0')
+  const tabId = options.tabId ?? freshTabId()
   const now = options.now ?? (() => new Date())
   const userAgent = options.userAgent ?? globalThis.navigator?.userAgent ?? ''
 

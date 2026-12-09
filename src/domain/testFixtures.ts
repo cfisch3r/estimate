@@ -1,3 +1,4 @@
+import { createTabId, type TabId } from './diagnosis/tabId'
 import { savedSessionOf } from './savedSession'
 import {
   loadedSession,
@@ -153,4 +154,11 @@ export function loadedAs(name: string, fileName: string): LoadedSession {
     savedSessionOf({ sessionName: sessionNameOf(name), unit: 'days', items: [] }),
     fileName,
   )
+}
+
+/** A tab id a test names; throws on a blank one. */
+export function tabIdOf(raw: string): TabId {
+  const id = createTabId(raw)
+  if (!id.ok) throw new Error(`tabIdOf: invalid id "${raw}"`)
+  return id.value
 }

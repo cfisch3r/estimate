@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { DIAGNOSTICS_CAP, keepNewest, mergeByTime, staleTabs } from './log'
 import { isoTimestampOf } from '../timestamps'
 import type { DiagnosticEntry } from './types'
+import { tabIdOf } from '../testFixtures'
 
 const status = (at: string, tab: string): DiagnosticEntry => ({
   kind: 'status',
   status: 'connected',
   at: isoTimestampOf(new Date(at)),
-  tab,
+  tab: tabIdOf(tab),
 })
 
 describe('mergeByTime', () => {

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { shortPeerId } from '../../domain/diagnosis/peerIds'
 import { createDiagnosticsLog } from './diagnosticsLog'
+import { tabIdOf } from '../../domain/testFixtures'
 
 const PREFIX = 'estimate.diagnostics.'
 
@@ -15,7 +16,11 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('createDiagnosticsLog', () => {
   it('reads back what it recorded, with time and tab', () => {
-    const log = createDiagnosticsLog({ tabId: 'tab1', now: clock(), userAgent: 'UA' })
+    const log = createDiagnosticsLog({
+      tabId: tabIdOf('tab1'),
+      now: clock(),
+      userAgent: 'UA',
+    })
 
     log.record({ kind: 'status', status: 'connecting' })
 
@@ -27,7 +32,7 @@ describe('createDiagnosticsLog', () => {
           kind: 'status',
           status: 'connecting',
           at: '2026-11-20T10:00:00.000Z',
-          tab: 'tab1',
+          tab: tabIdOf('tab1'),
         },
       ],
     })
@@ -35,8 +40,8 @@ describe('createDiagnosticsLog', () => {
 
   it('keeps each tab under its own key, and reads every tab in time order', () => {
     const now = clock()
-    const first = createDiagnosticsLog({ tabId: 'one', now })
-    const second = createDiagnosticsLog({ tabId: 'two', now })
+    const first = createDiagnosticsLog({ tabId: tabIdOf('one'), now })
+    const second = createDiagnosticsLog({ tabId: tabIdOf('two'), now })
 
     first.record({ kind: 'peer-join', peer: shortPeerId('aaaaaa') })
     second.record({ kind: 'peer-join', peer: shortPeerId('bbbbbb') })
@@ -50,9 +55,9 @@ describe('createDiagnosticsLog', () => {
 
   it('reads only the newest 500 entries across tabs', () => {
     const now = clock()
-    const other = createDiagnosticsLog({ tabId: 'other', now })
+    const other = createDiagnosticsLog({ tabId: tabIdOf('other'), now })
     other.record({ kind: 'peer-join', peer: shortPeerId('oldest') })
-    const log = createDiagnosticsLog({ tabId: 'mine', now })
+    const log = createDiagnosticsLog({ tabId: tabIdOf('mine'), now })
     for (let i = 0; i < 500; i++) log.record({ kind: 'status', status: 'connected' })
 
     const { entries } = log.read()
@@ -62,9 +67,9 @@ describe('createDiagnosticsLog', () => {
 
   it("never writes another tab's key while recording", () => {
     const now = clock()
-    const other = createDiagnosticsLog({ tabId: 'other', now })
+    const other = createDiagnosticsLog({ tabId: tabIdOf('other'), now })
     other.record({ kind: 'peer-join', peer: shortPeerId('oldest') })
-    const log = createDiagnosticsLog({ tabId: 'mine', now })
+    const log = createDiagnosticsLog({ tabId: tabIdOf('mine'), now })
     const setItem = vi.spyOn(Storage.prototype, 'setItem')
     const removeItem = vi.spyOn(Storage.prototype, 'removeItem')
 
@@ -76,7 +81,7 @@ describe('createDiagnosticsLog', () => {
   })
 
   it('keeps at most 500 entries under its own key', () => {
-    const log = createDiagnosticsLog({ tabId: 'mine', now: clock() })
+    const log = createDiagnosticsLog({ tabId: tabIdOf('mine'), now: clock() })
     for (let i = 0; i < 501; i++) log.record({ kind: 'status', status: 'connected' })
 
     expect(JSON.parse(localStorage.getItem(`${PREFIX}mine`) ?? '[]')).toHaveLength(500)
@@ -84,14 +89,14 @@ describe('createDiagnosticsLog', () => {
 
   it('removes, when a tab opens, the tabs whose entries are all too old to be read', () => {
     const now = clock()
-    createDiagnosticsLog({ tabId: 'old', now }).record({
+    createDiagnosticsLog({ tabId: tabIdOf('old'), now }).record({
       kind: 'peer-join',
       peer: shortPeerId('old'),
     })
-    const busy = createDiagnosticsLog({ tabId: 'busy', now })
+    const busy = createDiagnosticsLog({ tabId: tabIdOf('busy'), now })
     for (let i = 0; i < 500; i++) busy.record({ kind: 'status', status: 'connected' })
 
-    createDiagnosticsLog({ tabId: 'new', now })
+    createDiagnosticsLog({ tabId: tabIdOf('new'), now })
 
     expect(localStorage.getItem(`${PREFIX}old`)).toBeNull()
     expect(localStorage.getItem(`${PREFIX}busy`)).not.toBeNull()
@@ -99,8 +104,8 @@ describe('createDiagnosticsLog', () => {
 
   it('clears every tab and nothing else', () => {
     localStorage.setItem('estimate.participantId', 'kept')
-    const log = createDiagnosticsLog({ tabId: 'one', now: clock() })
-    createDiagnosticsLog({ tabId: 'two', now: clock() }).record({
+    const log = createDiagnosticsLog({ tabId: tabIdOf('one'), now: clock() })
+    createDiagnosticsLog({ tabId: tabIdOf('two'), now: clock() }).record({
       kind: 'peer-join',
       peer: shortPeerId('bbbbbb'),
     })
@@ -115,7 +120,7 @@ describe('createDiagnosticsLog', () => {
   it('skips a stored value that is not a list of entries', () => {
     localStorage.setItem(`${PREFIX}broken`, '{not json')
     localStorage.setItem(`${PREFIX}object`, '{"kind":"status"}')
-    const log = createDiagnosticsLog({ tabId: 'one', now: clock() })
+    const log = createDiagnosticsLog({ tabId: tabIdOf('one'), now: clock() })
     log.record({ kind: 'peer-join', peer: shortPeerId('aaaaaa') })
 
     expect(log.read().entries.map((entry) => entry.tab)).toEqual(['one'])
@@ -125,7 +130,7 @@ describe('createDiagnosticsLog', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')
     })
-    const log = createDiagnosticsLog({ tabId: 'one', now: clock() })
+    const log = createDiagnosticsLog({ tabId: tabIdOf('one'), now: clock() })
 
     expect(() =>
       log.record({ kind: 'peer-join', peer: shortPeerId('aaaaaa') }),
@@ -134,7 +139,7 @@ describe('createDiagnosticsLog', () => {
   })
 
   it('stops recording when a write fails later on', () => {
-    const log = createDiagnosticsLog({ tabId: 'one', now: clock() })
+    const log = createDiagnosticsLog({ tabId: tabIdOf('one'), now: clock() })
     log.record({ kind: 'peer-join', peer: shortPeerId('aaaaaa') })
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')

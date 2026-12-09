@@ -1,6 +1,7 @@
 import type { LiveConnectionStatus, SessionRole } from '../types'
 import type { IceConnectionState, PeerConnectionState } from './connectionStates'
 import type { ShortPeerId } from './peerIds'
+import type { TabId } from './tabId'
 import type { IsoTimestamp } from '../timestamps'
 
 // What the connection diagnosis records. Plain data, so an entry
@@ -47,6 +48,5 @@ export type DiagnosticEvent =
 /** A recorded event with when and where it happened. */
 export type DiagnosticEntry = DiagnosticEvent & {
   at: IsoTimestamp
-  /** A short random id of the browser tab that recorded it. */
-  tab: string
+  tab: TabId
 }
