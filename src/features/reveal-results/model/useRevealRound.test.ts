@@ -1,13 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { createEstimate, estimateErrorText } from '../../../domain/estimate'
 import {
   useConnectionStore,
-  useRoundStore,
+  useFacilitatorRoundStore,
   useSessionStore,
 } from '../../../application/testing'
-import type { Item } from '../../../domain/types'
-import { itemOf, participantIdOf, participantNamesOf } from '../../../domain/testFixtures'
+import { roundFor } from '../../../domain/round'
+import type { FacilitatorRound, Item } from '../../../domain/types'
+import {
+  estimateOf,
+  facilitatorRoundOf,
+  itemOf,
+  participantNamesOf,
+} from '../../../domain/testFixtures'
 import { useRevealRound } from './useRevealRound'
 
 function currentItem(): Item {
@@ -16,14 +21,21 @@ function currentItem(): Item {
   return item
 }
 
+const currentRound = () =>
+  roundFor(useFacilitatorRoundStore.getState().rounds, currentItem().id)
+const seedRound = (round: FacilitatorRound) =>
+  act(() =>
+    useFacilitatorRoundStore.setState({ rounds: new Map([[currentItem().id, round]]) }),
+  )
+
 beforeEach(() => {
   useSessionStore.setState({
     lifecycle: { status: 'new' },
     unit: 'days',
-    items: [],
+    items: [itemOf({ id: 'story', title: 'Story' })],
     activeItemId: null,
   })
-  useSessionStore.setState({ items: [itemOf({ id: 'story', title: 'Story' })] })
+  useFacilitatorRoundStore.getState().clear()
   useConnectionStore.setState({ participantNames: participantNamesOf({ p1: 'Ada' }) })
 })
 
@@ -34,50 +46,31 @@ describe('useRevealRound', () => {
     expect(result.current.roster).toEqual([{ id: 'p1', label: 'Ada', submission: null }])
   })
 
-  it('reveals and retries the given item', () => {
-    const id = currentItem().id
+  it("reveals and retries the given item's round", () => {
     const { result } = renderHook(() => useRevealRound(currentItem()))
 
     act(() => result.current.reveal())
-    expect(currentItem().revealed).toBe(true)
+    expect(currentRound().revealed).toBe(true)
 
     act(() => result.current.retry())
-    expect(currentItem().revealed).toBe(false)
-    expect(currentItem().id).toBe(id)
-    expect(currentItem().round).toBe(1)
+    expect(currentRound()).toMatchObject({ revealed: false, round: 1 })
+    expect(result.current.round).toBe(1)
   })
 
   it('finalizes from the submissions, or reports why it cannot', () => {
-    useSessionStore.setState((s) => ({
-      items: s.items.map((i) => ({ ...i, revealed: true })),
-    }))
+    seedRound(facilitatorRoundOf({ revealed: true }))
     const { result } = renderHook(() => useRevealRound(currentItem()))
     const empty = result.current.finalize()
     expect(empty.ok).toBe(false)
     expect(empty).not.toEqual({ ok: false, error: 'Reveal the round first.' })
 
-    const estimate = createEstimate({
-      participantId: participantIdOf('p1'),
-      best: 1,
-      likely: 2,
-      worst: 3,
-    })
-    if (!estimate.ok) throw new Error(estimateErrorText(estimate.error))
-    useSessionStore.setState((s) => ({
-      items: s.items.map((i) => ({
-        ...i,
-        revealed: true,
-        submissions: [estimate.value],
-      })),
-    }))
-
+    seedRound(facilitatorRoundOf({ revealed: true, submissions: [estimateOf('p1')] }))
     let outcome: { ok: boolean } | undefined
     act(() => {
       outcome = result.current.finalize()
     })
     expect(outcome?.ok).toBe(true)
     expect(currentItem().finalResult).not.toBeNull()
-    expect(useRoundStore.getState().liveRound).toBeNull()
   })
 
   it('moves on only once finalizing worked', () => {
@@ -86,20 +79,7 @@ describe('useRevealRound', () => {
     act(() => result.current.finalizeAndAdvance())
     expect(onAdvance).not.toHaveBeenCalled()
 
-    const estimate = createEstimate({
-      participantId: participantIdOf('p1'),
-      best: 1,
-      likely: 2,
-      worst: 3,
-    })
-    if (!estimate.ok) throw new Error(estimateErrorText(estimate.error))
-    useSessionStore.setState((s) => ({
-      items: s.items.map((i) => ({
-        ...i,
-        revealed: true,
-        submissions: [estimate.value],
-      })),
-    }))
+    seedRound(facilitatorRoundOf({ revealed: true, submissions: [estimateOf('p1')] }))
     act(() => result.current.finalizeAndAdvance())
     expect(onAdvance).toHaveBeenCalledTimes(1)
   })
@@ -118,20 +98,17 @@ describe('useRevealRound', () => {
 
   it('aggregates the submissions present at call time, not at render time', () => {
     const { result } = renderHook(() => useRevealRound(currentItem()))
-    const estimate = createEstimate({
-      participantId: participantIdOf('p1'),
-      best: 2,
-      likely: 4,
-      worst: 8,
+    useFacilitatorRoundStore.setState({
+      rounds: new Map([
+        [
+          currentItem().id,
+          facilitatorRoundOf({
+            revealed: true,
+            submissions: [estimateOf('p1', 2, 4, 8)],
+          }),
+        ],
+      ]),
     })
-    if (!estimate.ok) throw new Error(estimateErrorText(estimate.error))
-    useSessionStore.setState((s) => ({
-      items: s.items.map((i) => ({
-        ...i,
-        revealed: true,
-        submissions: [estimate.value],
-      })),
-    }))
 
     expect(result.current.finalize()).toEqual({ ok: true })
     expect(currentItem().finalResult).toMatchObject({ min: 2, max: 8 })

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEstimate, estimateErrorText, type Estimate } from '../../domain/estimate'
 import { useConnectionStore } from '../stores/connection'
-import { useRoundStore } from '../stores/round'
+import { useParticipantRoundStore } from '../stores/participantRound'
 import { useSessionStore } from '../stores/session'
 import { roundReveal } from '../../domain/round'
 import { applyFacilitatorSnapshot } from './applyFacilitatorSnapshot'
@@ -53,7 +53,7 @@ beforeEach(() => {
     role: 'facilitator',
     participantId: null,
   })
-  useRoundStore.setState({ liveRound: null })
+  useParticipantRoundStore.setState({ liveRound: null })
 })
 
 describe('applyFacilitatorSnapshot', () => {
@@ -73,7 +73,7 @@ describe('applyFacilitatorSnapshot', () => {
       finalResult: null,
     })
 
-    const round = useRoundStore.getState().liveRound
+    const round = useParticipantRoundStore.getState().liveRound
     expect(round).toMatchObject({
       item: snapshotItem,
       revealed: false,
@@ -84,7 +84,7 @@ describe('applyFacilitatorSnapshot', () => {
   })
 
   it('clears the live round when the facilitator has no active item', () => {
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item: snapshotItem,
         submissions: [],
@@ -108,12 +108,12 @@ describe('applyFacilitatorSnapshot', () => {
       finalResult: null,
     })
 
-    expect(useRoundStore.getState().liveRound).toBeNull()
+    expect(useParticipantRoundStore.getState().liveRound).toBeNull()
     expect(useSessionStore.getState().unit).toBe('hours')
   })
 
   it('holds no estimate values pre-reveal, even across a same-item snapshot', () => {
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item: snapshotItem,
         submissions: [],
@@ -140,13 +140,13 @@ describe('applyFacilitatorSnapshot', () => {
       finalResult: null,
     })
 
-    const round = useRoundStore.getState().liveRound
+    const round = useParticipantRoundStore.getState().liveRound
     expect(round?.mySubmission).toMatchObject({ best: 2, likely: 4, worst: 8 })
     expect(round?.submissions).toEqual([])
   })
 
   it('takes the frozen submission set from a revealed snapshot', () => {
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item: snapshotItem,
         submissions: [],
@@ -186,13 +186,13 @@ describe('applyFacilitatorSnapshot', () => {
       finalResult: null,
     })
 
-    const round = useRoundStore.getState().liveRound
+    const round = useParticipantRoundStore.getState().liveRound
     expect(round?.revealed).toBe(true)
     expect(round?.submissions.map((s) => s.participantId)).toEqual(['a', 'b'])
   })
 
   it('drops stale round-local state when a same-item snapshot bumps the round (Retry)', () => {
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item: snapshotItem,
         submissions: [makeEstimate()],
@@ -216,7 +216,7 @@ describe('applyFacilitatorSnapshot', () => {
       finalResult: null,
     })
 
-    const round = useRoundStore.getState().liveRound
+    const round = useParticipantRoundStore.getState().liveRound
     expect(round?.revealed).toBe(false)
     expect(round?.round).toBe(1)
     expect(round?.submissions).toEqual([])
@@ -224,7 +224,7 @@ describe('applyFacilitatorSnapshot', () => {
   })
 
   it('drops stale round-local state on a round bump even without ever seeing the Reveal (missed both events)', () => {
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item: snapshotItem,
         submissions: [],
@@ -248,13 +248,13 @@ describe('applyFacilitatorSnapshot', () => {
       finalResult: null,
     })
 
-    const round = useRoundStore.getState().liveRound
+    const round = useParticipantRoundStore.getState().liveRound
     expect(round?.submissions).toEqual([])
     expect(round?.mySubmission).toBeNull()
   })
 
   it('adopts revealed:true from the snapshot for a peer with no prior round', () => {
-    useRoundStore.setState({ liveRound: null })
+    useParticipantRoundStore.setState({ liveRound: null })
 
     applyFacilitatorSnapshot({
       currentItem: snapshotItem,
@@ -271,14 +271,14 @@ describe('applyFacilitatorSnapshot', () => {
       finalResult: null,
     })
 
-    expect(useRoundStore.getState().liveRound).toMatchObject({
+    expect(useParticipantRoundStore.getState().liveRound).toMatchObject({
       item: snapshotItem,
       revealed: true,
     })
   })
 
   it('resets round-local state when the active item changes', () => {
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item: snapshotItem,
         submissions: [makeEstimate()],
@@ -307,7 +307,7 @@ describe('applyFacilitatorSnapshot', () => {
       finalResult: null,
     })
 
-    expect(useRoundStore.getState().liveRound).toMatchObject({
+    expect(useParticipantRoundStore.getState().liveRound).toMatchObject({
       item: nextItem,
       submissions: [],
       revealed: false,

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  FRESH_ROUND,
+  canFinalizeLive,
   isNewRound,
+  nextRound,
+  roundFor,
   acceptRemoteEstimate,
   adoptSnapshot,
   recordOwnSubmission,
@@ -10,6 +14,8 @@ import {
 import {
   aggregateOf,
   estimateOf,
+  facilitatorRoundOf,
+  finalizedItemOf,
   itemOf,
   type RevealOverrides,
   participantIdOf,
@@ -67,24 +73,70 @@ describe('isNewRound', () => {
   })
 })
 
+describe('roundFor', () => {
+  it("gives an item's own round, or the fresh round when it has none", () => {
+    const round = facilitatorRoundOf({ round: 2 })
+    const rounds = new Map([[itemIdOf('a'), round]])
+    expect(roundFor(rounds, itemIdOf('a'))).toBe(round)
+    expect(roundFor(rounds, itemIdOf('b'))).toBe(FRESH_ROUND)
+  })
+})
+
+describe('nextRound', () => {
+  it('starts the next round open and empty', () => {
+    expect(
+      nextRound(
+        facilitatorRoundOf({ round: 1, revealed: true, submissions: [estimateOf('a')] }),
+      ),
+    ).toEqual({ round: 2, revealed: false, submissions: [] })
+  })
+})
+
+describe('canFinalizeLive', () => {
+  it('allows finalizing only a revealed round', () => {
+    expect(canFinalizeLive(facilitatorRoundOf({ revealed: true }))).toEqual({ ok: true })
+    expect(canFinalizeLive(FRESH_ROUND)).toEqual({
+      ok: false,
+      error: 'Reveal the round first.',
+    })
+  })
+})
+
 describe('acceptRemoteEstimate', () => {
-  const active = itemOf({ id: 'i1', round: 1, submissions: [estimateOf('a')] })
+  const active = itemOf({ id: 'i1' })
+  const current = facilitatorRoundOf({ round: 1, submissions: [estimateOf('a')] })
   const incoming = estimateOf('b')
 
   it('drops an estimate when there is no active item', () => {
-    expect(acceptRemoteEstimate(undefined, itemIdOf('i1'), incoming, 1)).toBeNull()
+    expect(
+      acceptRemoteEstimate(undefined, current, itemIdOf('i1'), incoming, 1),
+    ).toBeNull()
   })
 
   it('records an estimate for the active item and round', () => {
-    expect(acceptRemoteEstimate(active, itemIdOf('i1'), incoming, 1)).toEqual([
-      estimateOf('a'),
-      incoming,
-    ])
+    expect(acceptRemoteEstimate(active, current, itemIdOf('i1'), incoming, 1)).toEqual({
+      ...current,
+      submissions: [estimateOf('a'), incoming],
+    })
   })
 
   it('drops an estimate for another item or another round', () => {
-    expect(acceptRemoteEstimate(active, itemIdOf('i2'), incoming, 1)).toBeNull()
-    expect(acceptRemoteEstimate(active, itemIdOf('i1'), incoming, 0)).toBeNull()
+    expect(acceptRemoteEstimate(active, current, itemIdOf('i2'), incoming, 1)).toBeNull()
+    expect(acceptRemoteEstimate(active, current, itemIdOf('i1'), incoming, 0)).toBeNull()
+  })
+
+  it('drops an estimate once the round is revealed or the item finalized', () => {
+    const revealed = facilitatorRoundOf({ round: 1, revealed: true })
+    expect(acceptRemoteEstimate(active, revealed, itemIdOf('i1'), incoming, 1)).toBeNull()
+    expect(
+      acceptRemoteEstimate(
+        finalizedItemOf({ id: 'i1' }),
+        current,
+        itemIdOf('i1'),
+        incoming,
+        1,
+      ),
+    ).toBeNull()
   })
 })
 

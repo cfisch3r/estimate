@@ -4,8 +4,8 @@ import type { ItemId } from './itemId'
 import type { ParticipantId, ParticipantNames } from './participantId'
 import { isFinalized } from './item'
 import { buildRoster } from './roster'
-import { roundReveal } from './round'
-import type { Item, SessionSnapshot } from './types'
+import { FRESH_ROUND, roundFor, roundReveal } from './round'
+import type { FacilitatorRound, Item, SessionSnapshot } from './types'
 import type { EstimationUnit } from './estimate'
 
 interface SnapshotInput {
@@ -13,6 +13,7 @@ interface SnapshotInput {
   unit: EstimationUnit
   items: readonly Item[]
   activeItemId: ItemId | null
+  rounds: ReadonlyMap<ItemId, FacilitatorRound>
   participantNames: ParticipantNames
   /** participantIds with at least one live connection right now. */
   connectedParticipantIds: ReadonlySet<ParticipantId>
@@ -23,17 +24,18 @@ interface SnapshotInput {
  *  `requestSnapshot` pull. */
 export function buildSessionSnapshot(input: SnapshotInput): SessionSnapshot {
   const active = input.items.find((item) => item.id === input.activeItemId) ?? null
+  const round = active ? roundFor(input.rounds, active.id) : FRESH_ROUND
   return {
     currentItem: active
       ? { id: active.id, title: active.title, description: active.description }
       : null,
     sessionName: input.sessionName,
     unit: input.unit,
-    ...roundReveal(active?.revealed ?? false, active?.submissions ?? []),
-    round: active?.round ?? 0,
+    ...roundReveal(round.revealed, round.submissions),
+    round: round.round,
     roster: buildRoster(
       input.participantNames,
-      active?.submissions.map((s) => s.participantId) ?? [],
+      round.submissions.map((s) => s.participantId),
       input.connectedParticipantIds,
     ),
     finalizedItemIds: input.items.filter(isFinalized).map((item) => item.id),

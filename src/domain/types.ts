@@ -11,18 +11,17 @@ export interface Item {
   description: string
   notes: string
   finalResult: AggregateResult | null
-  /** Live mode (facilitator side): participant submissions received for the
-   *  current round on this item, keyed by participantId (last write wins).
-   *  Always empty in Manual mode and after a Retry. */
-  submissions: Estimate[]
-  /** Live mode (facilitator side): whether this round's estimates have been
-   *  revealed — Workspace state 1d. Reset to false by Retry. */
-  revealed: boolean
-  /** Live mode: this item's round number, bumped by Retry. Lets a participant
-   *  that reconnects after missing both a Reveal and the following Retry tell
-   *  the new round apart from the old one, which a `revealed` transition alone
-   *  can't do (ADR-003, "Versioned rounds"). */
+}
+
+/** One item's live round, as the facilitator runs it (ADR-013). */
+export interface FacilitatorRound {
+  /** Bumped by Retry. Lets a participant that reconnects after missing both a
+   *  Reveal and the following Retry tell the new round apart from the old one,
+   *  which a `revealed` transition alone can't do (ADR-003, "Versioned rounds"). */
   round: number
+  revealed: boolean
+  /** One per participant (last write wins), in submission order. */
+  submissions: Estimate[]
 }
 
 /** What a participant client knows about the round the facilitator is running —

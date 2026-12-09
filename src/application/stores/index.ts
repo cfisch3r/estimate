@@ -3,4 +3,5 @@
 // through the layer barrel (`src/application/index.ts`).
 export { useSessionStore } from './session'
 export { useConnectionStore } from './connection'
-export { useRoundStore } from './round'
+export { useFacilitatorRoundStore } from './facilitatorRound'
+export { useParticipantRoundStore } from './participantRound'

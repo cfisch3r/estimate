@@ -4,9 +4,14 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { Workspace } from './Workspace'
 import { createEstimate, type Estimate } from '../../../domain/estimate'
-import { useSessionStore, useConnectionStore } from '../../../application/testing'
+import {
+  useConnectionStore,
+  useFacilitatorRoundStore,
+  useSessionStore,
+} from '../../../application/testing'
+import { roundFor } from '../../../domain/round'
 import { ROUTES } from '../../../shared/lib/routes'
-import type { Item } from '../../../domain/types'
+import type { FacilitatorRound, Item } from '../../../domain/types'
 import {
   aggregateOf,
   sessionCodeOf,
@@ -46,9 +51,6 @@ function item(overrides: Partial<Item> = {}): Item {
     description: '',
     notes: '',
     finalResult: null,
-    submissions: [],
-    revealed: false,
-    round: 0,
     ...overrides,
   }
 }
@@ -307,7 +309,10 @@ describe('Workspace', () => {
 })
 
 describe('Workspace — live facilitator reveal flow', () => {
-  function setupRound(overrides: Partial<Item> = {}) {
+  function setupRound({
+    finalResult = null,
+    ...round
+  }: Partial<Pick<Item, 'finalResult'> & FacilitatorRound> = {}) {
     useConnectionStore.setState({
       mode: 'live',
       role: 'facilitator',
@@ -323,11 +328,19 @@ describe('Workspace — live facilitator reveal flow', () => {
     useSessionStore.setState({
       lifecycle: startedAs('Sprint'),
       items: [
-        item({ id: itemIdOf('i1'), title: itemTitleOf('Retry queue'), ...overrides }),
+        item({ id: itemIdOf('i1'), title: itemTitleOf('Retry queue'), finalResult }),
       ],
       activeItemId: itemIdOf('i1'),
     })
+    useFacilitatorRoundStore.setState({
+      rounds: new Map([
+        [itemIdOf('i1'), { round: 0, revealed: false, submissions: [], ...round }],
+      ]),
+    })
   }
+
+  const storedRound = () =>
+    roundFor(useFacilitatorRoundStore.getState().rounds, itemIdOf('i1'))
 
   it('lists participants with waiting/submitted status and gates Reveal on a submission', () => {
     setupRound({ submissions: [estimate('p1')] })
@@ -363,7 +376,7 @@ describe('Workspace — live facilitator reveal flow', () => {
 
     await user.click(screen.getByRole('button', { name: /Reveal estimates/ }))
 
-    expect(useSessionStore.getState().items[0]!.revealed).toBe(true)
+    expect(storedRound().revealed).toBe(true)
     expect(screen.getByText('Participant estimates')).toBeInTheDocument()
     expect(screen.getByText('2d / 4d / 8d')).toBeInTheDocument()
     expect(screen.getByText('best case')).toBeInTheDocument()
@@ -405,9 +418,7 @@ describe('Workspace — live facilitator reveal flow', () => {
 
     await user.click(screen.getByRole('button', { name: 'Retry round' }))
 
-    const stored = useSessionStore.getState().items[0]!
-    expect(stored.revealed).toBe(false)
-    expect(stored.submissions).toHaveLength(0)
+    expect(storedRound()).toMatchObject({ revealed: false, submissions: [] })
     expect(screen.getByText('Participants')).toBeInTheDocument()
   })
 
@@ -444,10 +455,8 @@ describe('Workspace — live facilitator reveal flow', () => {
     expect(useSessionStore.getState().items[0]!.finalResult).not.toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Click again to reopen' }))
-    const stored = useSessionStore.getState().items[0]!
-    expect(stored.finalResult).toBeNull()
-    expect(stored.revealed).toBe(false)
-    expect(stored.submissions).toHaveLength(0)
+    expect(useSessionStore.getState().items[0]!.finalResult).toBeNull()
+    expect(storedRound()).toMatchObject({ revealed: false, submissions: [] })
   })
 
   it('leaves the manual estimate inputs in place for single-user mode', () => {

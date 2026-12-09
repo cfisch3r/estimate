@@ -6,17 +6,14 @@ import { isNewRound } from '../../../domain/round'
  *  unmount the footer button that had focus (the pre-reveal footer's Reveal
  *  button is disabled with no submissions), which would drop focus to
  *  <body>; attach the ref to an element that is on screen in every state. */
-export function useFocusOnNewRound<T extends HTMLElement>(item: {
-  id: ItemId
-  round: number
-}) {
+export function useFocusOnNewRound<T extends HTMLElement>(itemId: ItemId, round: number) {
   const ref = useRef<T>(null)
-  const previous = useRef({ itemId: item.id, round: item.round })
+  const previous = useRef({ itemId, round })
   useEffect(() => {
-    const current = { itemId: item.id, round: item.round }
+    const current = { itemId, round }
     const was = previous.current
     previous.current = current
     if (isNewRound(was, current)) ref.current?.focus()
-  }, [item.id, item.round])
+  }, [itemId, round])
   return ref
 }

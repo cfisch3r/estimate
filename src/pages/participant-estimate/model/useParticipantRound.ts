@@ -2,7 +2,11 @@ import {
   useConnectionPhase,
   type ConnectionPhase,
 } from '../../../shared/lib/useConnectionPhase'
-import { useConnectionStore, useRoundStore, useSessionStore } from '../../../application'
+import {
+  useConnectionStore,
+  useParticipantRoundStore,
+  useSessionStore,
+} from '../../../application'
 import { ownParticipantId } from '../../../domain/connection'
 import { livePhaseOf } from '../../../domain/item'
 import type { SessionCode } from '../../../domain/sessionCode'
@@ -32,7 +36,7 @@ export function useParticipantRound() {
   const peerCount = useConnectionStore((s) => s.peerCount)
   const participantId = useConnectionStore(ownParticipantId)
   const participantNames = useConnectionStore((s) => s.participantNames)
-  const liveRound = useRoundStore((s) => s.liveRound)
+  const liveRound = useParticipantRoundStore((s) => s.liveRound)
   // Down = we reached the session at some point and now hold no peers. Derived
   // from the store rather than the tracker's status because every (re)open builds a
   // fresh tracker: keying off status alone would clear the alarm the instant

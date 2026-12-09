@@ -2,7 +2,7 @@ import { createItemId, type ItemId } from '../../domain/itemId'
 import type { ItemTitle } from '../../domain/itemTitle'
 import { create } from 'zustand'
 import { DEFAULT_ESTIMATION_UNIT } from '../../domain/estimate'
-import type { EstimationUnit } from '../../domain/estimate'
+import type { AggregateResult, EstimationUnit } from '../../domain/estimate'
 import {
   appendItem,
   firstPendingItemId,
@@ -11,7 +11,6 @@ import {
   renameItem,
   updateItem,
 } from '../../domain/item'
-import { restoredItems } from '../../domain/savedSession'
 import type { CalendarDay } from '../../domain/calendarDay'
 import type { SessionName } from '../../domain/sessionName'
 import type { SavedSession } from '../../domain/savedSession'
@@ -64,6 +63,9 @@ export interface SessionStore {
   loadSession: (session: SavedSession, fileName: string) => void
   /** A started session was saved as `saved`. */
   markSaved: (saved: SavedSession) => void
+  /** Record item `id`'s agreed result, or clear it (`null`) when the item is
+   *  reopened. The caller validates and aggregates. */
+  setFinalResult: (id: ItemId, finalResult: AggregateResult | null) => void
 }
 
 const NEW_SESSION = {
@@ -116,22 +118,15 @@ export const useSessionStore = create<SessionStore>((set) => ({
     set({
       lifecycle: loadedSession(session, fileName),
       unit: session.unit,
-      items: restoredItems(session),
+      items: [...session.items],
       activeItemId: null,
     }),
 
   markSaved: (saved) => set({ lifecycle: savedAs(saved) }),
-}))
 
-/** Merge a round outcome into item `id`. Module-level (not a store action) and
- *  consumed only by `round.ts`, so round mechanics stay out of this store's
- *  interface — see ADR-005, Option D. */
-export function patchItem(
-  id: ItemId,
-  patch: Partial<Pick<Item, 'finalResult' | 'revealed' | 'round' | 'submissions'>>,
-): void {
-  useSessionStore.setState((state) => ({ items: updateItem(state.items, id, patch) }))
-}
+  setFinalResult: (id, finalResult) =>
+    set((state) => ({ items: updateItem(state.items, id, { finalResult }) })),
+}))
 
 function freshItemId(): ItemId {
   const id = createItemId(crypto.randomUUID())

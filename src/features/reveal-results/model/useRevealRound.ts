@@ -1,4 +1,9 @@
-import { useConnectionStore, useRevealActions } from '../../../application'
+import {
+  useConnectionStore,
+  useFacilitatorRoundStore,
+  useRevealActions,
+} from '../../../application'
+import { roundFor } from '../../../domain/round'
 import type { ActionResult } from '../../../domain/estimate'
 import type { Item } from '../../../domain/types'
 import { buildFacilitatorRows, type FacilitatorRow } from '../lib/facilitatorRows'
@@ -13,6 +18,8 @@ interface RevealRound {
   /** Finalize, and move on only if that worked. */
   finalizeAndAdvance: () => void
   view: RevealPanelView
+  /** The item's round number, bumped by Retry and Reopen. */
+  round: number
 }
 
 /** The facilitator's reveal panel model for one item: its labelled roster (a view
@@ -23,14 +30,16 @@ export function useRevealRound(
   onAdvance: () => void = () => {},
 ): RevealRound {
   const participantNames = useConnectionStore((s) => s.participantNames)
+  const round = useFacilitatorRoundStore((s) => roundFor(s.rounds, item.id))
   const actions = useRevealActions(item.id)
 
   return {
-    roster: buildFacilitatorRows(item, participantNames),
+    roster: buildFacilitatorRows(round, participantNames),
     ...actions,
     finalizeAndAdvance: () => {
       if (actions.finalize().ok) onAdvance()
     },
-    view: revealPanelView(item),
+    view: revealPanelView(item, round),
+    round: round.round,
   }
 }

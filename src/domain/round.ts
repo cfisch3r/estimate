@@ -1,7 +1,28 @@
 import type { ItemId } from './itemId'
 import type { ActionResult, Estimate } from './estimate'
 import { isFinalized } from './item'
-import type { Item, LiveRound, RoundReveal, SessionSnapshot } from './types'
+import type {
+  FacilitatorRound,
+  Item,
+  LiveRound,
+  RoundReveal,
+  SessionSnapshot,
+} from './types'
+
+/** The round of an item that has none yet: the first, open, with nothing
+ *  submitted. One shared value, so a store selector returning it is stable. */
+export const FRESH_ROUND: FacilitatorRound = Object.freeze({
+  round: 0,
+  revealed: false,
+  submissions: [],
+}) as FacilitatorRound
+
+export function roundFor(
+  rounds: ReadonlyMap<ItemId, FacilitatorRound>,
+  itemId: ItemId,
+): FacilitatorRound {
+  return rounds.get(itemId) ?? FRESH_ROUND
+}
 
 /** A round's reveal state; the submissions are kept only once it is revealed. */
 export function roundReveal(revealed: boolean, submissions: Estimate[]): RoundReveal {
@@ -22,8 +43,8 @@ export function upsertByParticipant(list: Estimate[], next: Estimate): Estimate[
  *  round is revealed, so the group has seen what it records. This is also what
  *  lets `livePhaseOf` read "finalized, not revealed" as "finalized before the
  *  load" — a live session can never produce that state itself. */
-export function canFinalizeLive(item: Pick<Item, 'revealed'>): ActionResult {
-  return item.revealed ? { ok: true } : { ok: false, error: 'Reveal the round first.' }
+export function canFinalizeLive(round: Pick<FacilitatorRound, 'revealed'>): ActionResult {
+  return round.revealed ? { ok: true } : { ok: false, error: 'Reveal the round first.' }
 }
 
 /** Whether `current` is a new round of the same item as `previous`: a Retry
@@ -35,20 +56,18 @@ export function isNewRound(
   return previous.itemId === current.itemId && previous.round !== current.round
 }
 
-/** The round fields a Retry resets. Discards the round's submissions and returns
- *  it to the waiting state. Also used, behind a confirm step in the UI, to reopen
- *  an already-finalized item — clearing `finalResult` so a stale range doesn't
- *  linger next to the new round. Bumping `round` is what lets a participant that
- *  reconnects after missing both the Reveal and this Retry tell the new round
- *  apart from the old one (ADR-003, "Versioned rounds"). */
-export function retryRoundPatch(
-  item: Item,
-): Pick<Item, 'submissions' | 'revealed' | 'round' | 'finalResult'> {
-  return { submissions: [], revealed: false, round: item.round + 1, finalResult: null }
+/** The round after a Retry: its submissions discarded, back to waiting. Also
+ *  used, behind a confirm step in the UI, to reopen an already-finalized item,
+ *  whose `finalResult` the caller clears so a stale range doesn't linger next to
+ *  the new round. Bumping `round` is what lets a participant that reconnects
+ *  after missing both the Reveal and this Retry tell the new round apart from
+ *  the old one (ADR-003, "Versioned rounds"). */
+export function nextRound(current: FacilitatorRound): FacilitatorRound {
+  return { round: current.round + 1, revealed: false, submissions: [] }
 }
 
-/** The facilitator's submission list for the active item after an incoming
- *  targeted estimate, or `null` when the estimate must be dropped.
+/** The active item's round after an incoming targeted estimate, or `null` when
+ *  the estimate must be dropped.
  *
  *  Facilitator-only: `sendEstimate` targets the facilitator alone, so a
  *  participant never receives another peer's estimate (ADR-003, "Single owner").
@@ -58,22 +77,23 @@ export function retryRoundPatch(
  *  group has seen. */
 export function acceptRemoteEstimate(
   active: Item | undefined,
+  current: FacilitatorRound,
   itemId: ItemId,
   estimate: Estimate,
   round: number,
-): Estimate[] | null {
+): FacilitatorRound | null {
   if (
     !active ||
     itemId !== active.id ||
-    active.revealed ||
+    current.revealed ||
     isFinalized(active) ||
     // A round mismatch means this submission belongs to a round the participant
     // hasn't caught up past yet (a stale in-flight send from before a Retry).
-    round !== active.round
+    round !== current.round
   ) {
     return null
   }
-  return upsertByParticipant(active.submissions, estimate)
+  return { ...current, submissions: upsertByParticipant(current.submissions, estimate) }
 }
 
 /** The participant's round view after submitting their own (already valid)

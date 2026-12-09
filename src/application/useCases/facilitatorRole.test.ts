@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { createEstimate } from '../../domain/estimate'
 import { useConnectionStore } from '../stores/connection'
-import { useRoundStore } from '../stores/round'
+import { useFacilitatorRoundStore } from '../stores/facilitatorRound'
 import {
   emit,
   fakeSession,
@@ -18,6 +18,7 @@ import {
   participantNamesOf,
   itemTitleOf,
   itemIdOf,
+  facilitatorRoundOf,
 } from '../../domain/testFixtures'
 let link: LiveSessionUnderTest['link']
 let facilitator: FacilitatorRole
@@ -60,9 +61,6 @@ describe('the facilitator role', () => {
           description: 'backoff',
           notes: '',
           finalResult: null,
-          submissions: [],
-          revealed: false,
-          round: 0,
         },
       ],
       activeItemId: itemIdOf('i1'),
@@ -89,9 +87,6 @@ describe('the facilitator role', () => {
           description: 'backoff',
           notes: '',
           finalResult: null,
-          submissions: [],
-          revealed: false,
-          round: 0,
         },
       ],
       activeItemId: itemIdOf('i1'),
@@ -134,16 +129,18 @@ describe('the facilitator role', () => {
           description: 'backoff',
           notes: '',
           finalResult: null,
-          submissions: [sub.value],
-          revealed: false,
-          round: 0,
         },
       ],
       activeItemId: itemIdOf('i1'),
     })
+    useFacilitatorRoundStore.setState({
+      rounds: new Map([
+        [itemIdOf('i1'), facilitatorRoundOf({ submissions: [sub.value] })],
+      ]),
+    })
     fakeSession.sendSnapshot.mockClear()
 
-    useRoundStore.getState().revealRound(itemIdOf('i1'))
+    useFacilitatorRoundStore.getState().revealRound(itemIdOf('i1'))
 
     expect(fakeSession.sendSnapshot).toHaveBeenCalledWith(
       expect.objectContaining({ revealed: true, submissions: [sub.value] }),
@@ -209,12 +206,14 @@ describe('the facilitator role', () => {
           description: 'backoff',
           notes: '',
           finalResult: null,
-          submissions: [sub.value],
-          revealed: false,
-          round: 0,
         },
       ],
       activeItemId: itemIdOf('i1'),
+    })
+    useFacilitatorRoundStore.setState({
+      rounds: new Map([
+        [itemIdOf('i1'), facilitatorRoundOf({ submissions: [sub.value] })],
+      ]),
     })
     facilitator.open(sessionCodeOf('K7F9Q2'))
 

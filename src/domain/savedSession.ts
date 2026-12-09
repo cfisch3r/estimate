@@ -143,16 +143,6 @@ export function savedSessionOf(session: SessionContent): SavedSession {
   } as SavedSession
 }
 
-/** The items of a restored session: each one outside any live round. */
-export function restoredItems(saved: SavedSession): Item[] {
-  return saved.items.map((item) => ({
-    ...item,
-    submissions: [],
-    revealed: false,
-    round: 0,
-  }))
-}
-
 function sameFinalResult(a: AggregateResult | null, b: AggregateResult | null): boolean {
   if (a === null || b === null) return a === b
   return (

@@ -2,7 +2,7 @@ import type { ParticipantId, ParticipantNames } from '../../../domain/participan
 import type { EstimateValues } from '../../../domain/estimate'
 import { participantLabels } from '../../../domain/participantLabel'
 import { roundMemberIds } from '../../../domain/roster'
-import type { Item } from '../../../domain/types'
+import type { FacilitatorRound } from '../../../domain/types'
 
 export interface FacilitatorRow {
   id: ParticipantId
@@ -16,13 +16,13 @@ export interface FacilitatorRow {
  *  participant's revealed list). Distinct from the values-free wire roster
  *  built by `buildRoster`. */
 export function buildFacilitatorRows(
-  item: Item,
+  round: FacilitatorRound,
   participantNames: ParticipantNames,
 ): FacilitatorRow[] {
-  const submissionById = new Map(item.submissions.map((s) => [s.participantId, s]))
+  const submissionById = new Map(round.submissions.map((s) => [s.participantId, s]))
   const ids = roundMemberIds(
     participantNames,
-    item.submissions.map((s) => s.participantId),
+    round.submissions.map((s) => s.participantId),
   )
   const labels = participantLabels(ids, participantNames)
   return ids.map((id, index) => {

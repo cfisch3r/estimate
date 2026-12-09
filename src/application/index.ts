@@ -1,4 +1,9 @@
-export { useSessionStore, useConnectionStore, useRoundStore } from './stores/publicStores'
+export {
+  useSessionStore,
+  useConnectionStore,
+  useFacilitatorRoundStore,
+  useParticipantRoundStore,
+} from './stores/publicStores'
 export { useJoinLiveSession } from './useCases/useJoinLiveSession'
 export { useEndSession } from './useCases/useEndSession'
 export { useReconnect } from './useCases/useReconnect'

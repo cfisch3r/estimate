@@ -7,6 +7,7 @@ import {
 import {
   aggregateOf,
   estimateOf,
+  facilitatorRoundOf,
   finalizedItemOf,
   itemOf,
   participantIdOf,
@@ -20,6 +21,7 @@ const base = {
   unit: 'days' as const,
   participantNames: { facilitator: 'Facilitator', a: 'Ada' },
   connectedParticipantIds: new Set([participantIdOf('a')]),
+  rounds: new Map(),
 }
 
 describe('buildSessionSnapshot', () => {
@@ -52,14 +54,38 @@ describe('buildSessionSnapshot', () => {
     })
     expect(snapshot.finalResult).toBeNull()
   })
+
+  it("carries the active item's round, its values only once revealed", () => {
+    const rounds = new Map([
+      [itemIdOf('x'), facilitatorRoundOf({ round: 2, submissions: [estimateOf('a')] })],
+    ])
+    const snapshot = buildSessionSnapshot({
+      ...base,
+      items: [itemOf({ id: 'x' })],
+      activeItemId: itemIdOf('x'),
+      rounds,
+    })
+    expect(snapshot).toMatchObject({ round: 2, revealed: false, submissions: [] })
+    expect(snapshot.roster).toContainEqual({
+      participantId: 'a',
+      submitted: true,
+      connected: true,
+    })
+  })
 })
 
 describe('snapshotChangeKey', () => {
   it('ignores the frozen submission values but tracks everything else', () => {
     const snapshot = buildSessionSnapshot({
       ...base,
-      items: [itemOf({ id: 'x', revealed: true, submissions: [estimateOf('a')] })],
+      items: [itemOf({ id: 'x' })],
       activeItemId: itemIdOf('x'),
+      rounds: new Map([
+        [
+          itemIdOf('x'),
+          facilitatorRoundOf({ revealed: true, submissions: [estimateOf('a')] }),
+        ],
+      ]),
     })
     expect(snapshotChangeKey({ ...snapshot, submissions: [] })).toBe(
       snapshotChangeKey(snapshot),

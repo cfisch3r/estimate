@@ -21,7 +21,6 @@ import { DEFAULT_ESTIMATION_UNIT } from '../../../src/domain/estimate'
 import {
   createSavedSession,
   hasUnsavedChanges,
-  restoredItems,
   savedSessionOf,
 } from '../../../src/domain/savedSession'
 import type {
@@ -33,12 +32,13 @@ import type {
 import {
   aggregateOf,
   estimateOf,
+  facilitatorRoundOf,
   itemOf,
   itemTitleOf,
   itemIdOf,
   sessionNameOf,
 } from '../../../src/domain/testFixtures'
-import type { Item } from '../../../src/domain/types'
+import type { FacilitatorRound, Item } from '../../../src/domain/types'
 
 /** What one scenario builds up step by step. */
 type Data = {
@@ -53,6 +53,13 @@ type Data = {
   input?: SavedSessionInput
   /** The session a restore gave back, or why it was refused. */
   restored?: Result<SessionContent, SavedSessionError>
+  /** Live rounds, held beside the session as the facilitator's round store
+   *  holds them: no save or load reaches them. */
+  rounds?: Map<ItemId, FacilitatorRound>
+}
+
+function rounds(state: Data): Map<ItemId, FacilitatorRound> {
+  return (state.rounds ??= new Map())
 }
 
 function data(world: QuickPickleWorld): Data {
@@ -71,17 +78,21 @@ function required<K extends keyof Data>(state: Data, key: K): NonNullable<Data[K
  *  values estimation-method/domain/final-result.feature accepts. */
 const FINAL_VALUES: AggregateValues = { min: 3, expected: 5.8, max: 12, ci90: 9.64 }
 
-function itemWithState(base: Partial<Item>, state: string | undefined): Item {
+function itemWithState(data: Data, base: Partial<Item>, state: string | undefined): Item {
   if (state === 'estimated')
     return itemOf({ ...base, finalResult: aggregateOf(3, 5.8, 12) })
   if (state === 'not estimated') return itemOf(base)
   if (state === 'in a running round') {
-    return itemOf({
-      ...base,
-      submissions: [estimateOf('p1'), estimateOf('p2')],
-      revealed: true,
-      round: 2,
-    })
+    const item = itemOf(base)
+    rounds(data).set(
+      item.id,
+      facilitatorRoundOf({
+        round: 2,
+        revealed: true,
+        submissions: [estimateOf('p1'), estimateOf('p2')],
+      }),
+    )
+    return item
   }
   throw new Error(
     `Unknown item state "${state}" — use estimated / not estimated / in a running round`,
@@ -128,8 +139,10 @@ function expectItems(items: (Item | SavedSession['items'][number])[], table: Dat
 Given(
   'a session named {string} estimated in {word} with the items',
   (world: QuickPickleWorld, sessionName: string, unit: string, table: DataTable) => {
+    const state = data(world)
     const items = table.hashes().map((row, index) =>
       itemWithState(
+        state,
         {
           id: itemIdOf(row.id ?? `item-${index + 1}`),
           title: itemTitleOf(row.item ?? ''),
@@ -137,7 +150,6 @@ Given(
         row.state,
       ),
     )
-    const state = data(world)
     state.session = {
       sessionName: sessionNameOf(sessionName),
       unit: unit as EstimationUnit,
@@ -217,7 +229,7 @@ When('it is saved and restored', (world: QuickPickleWorld) => {
   const state = data(world)
   save(state)
   const saved = required(state, 'saved')
-  state.restored = { ok: true, value: { ...saved, items: restoredItems(saved) } }
+  state.restored = { ok: true, value: { ...saved, items: [...saved.items] } }
 })
 
 /** Loading puts the restored items in the session and makes what was loaded
@@ -228,7 +240,7 @@ When('it is saved and then loaded', (world: QuickPickleWorld) => {
   state.session = {
     sessionName: saved.sessionName,
     unit: saved.unit,
-    items: restoredItems(saved),
+    items: [...saved.items],
   }
   state.baseline = saved
 })
@@ -323,7 +335,7 @@ Given(
 function restore(state: Data, loadedOn: CalendarDay): void {
   const result = createSavedSession(required(state, 'input'), loadedOn)
   state.restored = result.ok
-    ? { ok: true, value: { ...result.value, items: restoredItems(result.value) } }
+    ? { ok: true, value: { ...result.value, items: [...result.value.items] } }
     : result
 }
 
@@ -358,7 +370,13 @@ Then('it has the items', (world: QuickPickleWorld, table: DataTable) => {
 
 Then('no item is in a running round', (world: QuickPickleWorld) => {
   for (const item of restoredSession(data(world)).items) {
-    expect(item).toMatchObject({ submissions: [], revealed: false, round: 0 })
+    expect(Object.keys(item).sort()).toEqual([
+      'description',
+      'finalResult',
+      'id',
+      'notes',
+      'title',
+    ])
   }
 })
 
@@ -528,13 +546,11 @@ When('the item {string} is finalized', (world: QuickPickleWorld, title: string) 
 When(
   'a round on {string} starts and collects an estimate',
   (world: QuickPickleWorld, title: string) => {
-    edit(world, (session) => ({
-      ...session,
-      items: updateItem(session.items, idOf(session, title), {
-        round: 1,
-        submissions: [estimateOf('p1')],
-      }),
-    }))
+    const state = data(world)
+    rounds(state).set(
+      idOf(required(state, 'session'), title),
+      facilitatorRoundOf({ round: 1, submissions: [estimateOf('p1')] }),
+    )
   },
 )
 

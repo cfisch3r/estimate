@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createElement, type ReactNode } from 'react'
 import { renderHook } from '@testing-library/react'
 import { ParticipantIdentityContext } from '../ports/participantIdentityContext'
-import { useConnectionStore, useRoundStore } from '../stores'
+import {
+  useConnectionStore,
+  useFacilitatorRoundStore,
+  useParticipantRoundStore,
+} from '../stores'
 import { useJoinLiveSession } from './useJoinLiveSession'
 import {
   displayNameOf,
@@ -30,7 +34,7 @@ function wrapper({ children }: { children: ReactNode }) {
 
 function resetStore() {
   useConnectionStore.setState({ mode: 'manual', sessionCode: null })
-  useRoundStore.setState({
+  useParticipantRoundStore.setState({
     liveRound: {
       item: { id: itemIdOf('stale-item'), title: itemTitleOf('Stale'), description: '' },
       submissions: [],
@@ -41,6 +45,7 @@ function resetStore() {
       finalResult: null,
     },
   })
+  useFacilitatorRoundStore.getState().revealRound(itemIdOf('stale-item'))
 }
 
 beforeEach(() => {
@@ -50,13 +55,14 @@ beforeEach(() => {
 })
 
 describe('useJoinLiveSession', () => {
-  it('joins and clears the stale round view on a valid code and name', () => {
+  it('joins and clears both round stores on a valid code and name', () => {
     const { result } = renderHook(() => useJoinLiveSession(), { wrapper })
 
     result.current(sessionCodeOf('K7F9Q2'), displayNameOf('Sam'))
 
     expect(useConnectionStore.getState().sessionCode).toBe('K7F9Q2')
-    expect(useRoundStore.getState().liveRound).toBeNull()
+    expect(useParticipantRoundStore.getState().liveRound).toBeNull()
+    expect(useFacilitatorRoundStore.getState().rounds.size).toBe(0)
     expect(openMock).toHaveBeenCalledTimes(1)
     expect(openMock).toHaveBeenCalledWith('K7F9Q2')
   })

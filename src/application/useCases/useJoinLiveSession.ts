@@ -1,6 +1,10 @@
 import type { DisplayName } from '../../domain/displayName'
 import type { SessionCode } from '../../domain/sessionCode'
-import { useConnectionStore, useRoundStore } from '../stores'
+import {
+  useConnectionStore,
+  useFacilitatorRoundStore,
+  useParticipantRoundStore,
+} from '../stores'
 import { useLiveSession } from './useLiveSession'
 import { useParticipantIdentity } from '../ports/participantIdentityContext'
 
@@ -11,13 +15,15 @@ export function useJoinLiveSession(): (
   name: DisplayName,
 ) => void {
   const joinLiveSession = useConnectionStore((s) => s.joinLiveSession)
-  const clearRound = useRoundStore((s) => s.clearRound)
+  const clearFacilitatorRounds = useFacilitatorRoundStore((s) => s.clear)
+  const clearParticipantRound = useParticipantRoundStore((s) => s.clear)
   const { participant } = useLiveSession()
   const { getOrCreateParticipantId } = useParticipantIdentity()
 
   return (sessionCode, name) => {
     joinLiveSession(sessionCode, name, getOrCreateParticipantId())
-    clearRound()
+    clearFacilitatorRounds()
+    clearParticipantRound()
     participant.open(sessionCode)
   }
 }

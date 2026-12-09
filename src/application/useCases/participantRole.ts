@@ -5,7 +5,7 @@ import type { Estimate } from '../../domain/estimate'
 import { needsResend, roundKey } from '../../domain/resend'
 import type { ParticipantSession } from '../ports/outbound/networkTransport'
 import { useConnectionStore } from '../stores/connection'
-import { useRoundStore } from '../stores/round'
+import { useParticipantRoundStore } from '../stores/participantRound'
 import { applyFacilitatorSnapshot } from './applyFacilitatorSnapshot'
 import type { LiveLink, OpenLink, RoleOpening } from './liveLink'
 import { withKindDrivenRetry } from './retryPolicy'
@@ -93,7 +93,7 @@ export function createParticipantRole(deps: { link: LiveLink }): ParticipantRole
           // This is what recovers a submission that arrived but whose ack was
           // lost on the way back, as well as one that never arrived at all.
           const participantId = ownParticipantId(useConnectionStore.getState())
-          const { liveRound } = useRoundStore.getState()
+          const { liveRound } = useParticipantRoundStore.getState()
           if (!liveRound || !needsResend(liveRound, participantId)) return
           // Don't stack a second resend on top of one already in flight for
           // the same item/round.

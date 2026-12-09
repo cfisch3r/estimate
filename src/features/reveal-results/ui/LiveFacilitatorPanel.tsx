@@ -37,11 +37,11 @@ export function LiveFacilitatorPanel({
   onAdvance,
   onNavigatePrev,
 }: LiveFacilitatorPanelProps) {
-  const { roster, reveal, retry, finalizeAndAdvance, view } = useRevealRound(
+  const { roster, reveal, retry, finalizeAndAdvance, view, round } = useRevealRound(
     item,
     onAdvance,
   )
-  const participantsRef = useFocusOnNewRound<HTMLSpanElement>(item)
+  const participantsRef = useFocusOnNewRound<HTMLSpanElement>(item.id, round)
   const {
     openKey: infoOpen,
     open: openInfo,

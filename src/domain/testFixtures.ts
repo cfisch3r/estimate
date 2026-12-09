@@ -27,7 +27,7 @@ import { createItemId, type ItemId } from './itemId'
 import { createSessionName, type SessionName } from './sessionName'
 import { createItemTitle, type ItemTitle } from './itemTitle'
 import { parseSessionCode, type SessionCode } from './sessionCode'
-import type { Item, RoundReveal } from './types'
+import type { FacilitatorRound, Item, RoundReveal } from './types'
 
 /** Overrides for a fixture typed by `RoundReveal`: other fields freely, and the
  *  reveal state only as a whole arm. */
@@ -63,9 +63,6 @@ export function itemOf({
     description: '',
     notes: '',
     finalResult: null,
-    submissions: [],
-    revealed: false,
-    round: 0,
     ...overrides,
   }
 }
@@ -177,4 +174,11 @@ export function attemptOf(raw: number): AttemptNumber {
   const attempt = createAttemptNumber(raw)
   if (!attempt.ok) throw new Error(`attemptOf: invalid attempt ${raw}`)
   return attempt.value
+}
+
+/** A facilitator's round a test names; the first, open and empty by default. */
+export function facilitatorRoundOf(
+  overrides: Partial<FacilitatorRound> = {},
+): FacilitatorRound {
+  return { round: 0, revealed: false, submissions: [], ...overrides }
 }

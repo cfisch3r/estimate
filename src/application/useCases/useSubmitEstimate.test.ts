@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { useSubmitEstimate } from './useSubmitEstimate'
-import { useConnectionStore, useRoundStore } from '../stores'
+import { useConnectionStore, useParticipantRoundStore } from '../stores'
 import {
   displayNameOf,
   participantIdOf,
@@ -22,7 +22,7 @@ function setRound(submitted: boolean) {
   useConnectionStore
     .getState()
     .joinLiveSession(sessionCodeOf('K7F9Q2'), displayNameOf('Sam'), participantIdOf('me'))
-  useRoundStore.setState({
+  useParticipantRoundStore.setState({
     liveRound: {
       item: { id: itemIdOf('item-1'), title: itemTitleOf('T'), description: '' },
       round: 1,
@@ -91,7 +91,7 @@ describe('useSubmitEstimate', () => {
 
     expect(outcome?.ok).toBe(false)
     expect(sendEstimateMock).not.toHaveBeenCalled()
-    expect(useRoundStore.getState().liveRound?.mySubmission).toBeNull()
+    expect(useParticipantRoundStore.getState().liveRound?.mySubmission).toBeNull()
   })
 
   it("records a valid estimate under the participant's own id and sends it once", () => {
@@ -102,7 +102,7 @@ describe('useSubmitEstimate', () => {
       result.current.submit(2, 4, 8)
     })
 
-    expect(useRoundStore.getState().liveRound?.mySubmission).toMatchObject({
+    expect(useParticipantRoundStore.getState().liveRound?.mySubmission).toMatchObject({
       participantId: 'me',
       best: 2,
       likely: 4,
@@ -117,7 +117,7 @@ describe('useSubmitEstimate', () => {
   })
 
   it('fails without sending when there is no active round', () => {
-    useRoundStore.setState({ liveRound: null })
+    useParticipantRoundStore.setState({ liveRound: null })
     const { result } = renderHook(() => useSubmitEstimate())
 
     let outcome: ReturnType<typeof result.current.submit> | undefined
@@ -135,7 +135,7 @@ describe('useSubmitEstimate', () => {
     // A submit closure captured before the facilitator moved to the next round.
     const staleSubmit = result.current.submit
     act(() => {
-      useRoundStore.setState((state) => ({
+      useParticipantRoundStore.setState((state) => ({
         liveRound: state.liveRound && {
           ...state.liveRound,
           item: { id: itemIdOf('item-2'), title: itemTitleOf('Next'), description: '' },
@@ -161,7 +161,7 @@ describe('useSubmitEstimate', () => {
     const { result } = renderHook(() => useSubmitEstimate())
     const staleSubmit = result.current.submit
     act(() => {
-      useRoundStore.setState({ liveRound: null })
+      useParticipantRoundStore.setState({ liveRound: null })
     })
 
     let outcome: ReturnType<typeof staleSubmit> | undefined

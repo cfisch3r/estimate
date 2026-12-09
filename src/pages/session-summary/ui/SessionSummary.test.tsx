@@ -31,9 +31,6 @@ function item(id: string, title: string, finalResult: Item['finalResult'] = null
     description: '',
     notes: '',
     finalResult,
-    submissions: [],
-    revealed: false,
-    round: 0,
   }
 }
 

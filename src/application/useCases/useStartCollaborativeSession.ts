@@ -1,5 +1,10 @@
 import { today } from './today'
-import { useConnectionStore, useSessionStore } from '../stores'
+import {
+  useConnectionStore,
+  useFacilitatorRoundStore,
+  useParticipantRoundStore,
+  useSessionStore,
+} from '../stores'
 import { useLiveSession } from './useLiveSession'
 import { generateSessionCode } from './sessionCode'
 
@@ -8,11 +13,15 @@ import { generateSessionCode } from './sessionCode'
 export function useStartCollaborativeSession(): () => void {
   const startCollaborative = useConnectionStore((s) => s.startCollaborative)
   const startSession = useSessionStore((s) => s.startSession)
+  const clearFacilitatorRounds = useFacilitatorRoundStore((s) => s.clear)
+  const clearParticipantRound = useParticipantRoundStore((s) => s.clear)
   const { facilitator } = useLiveSession()
 
   return () => {
     const sessionCode = generateSessionCode()
     startSession(today())
+    clearFacilitatorRounds()
+    clearParticipantRound()
     startCollaborative(sessionCode)
     facilitator.open(sessionCode)
   }
