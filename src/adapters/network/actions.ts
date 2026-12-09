@@ -1,3 +1,4 @@
+import { createParticipantId } from '../../domain/participantId'
 import type { Estimate, Result } from '../../domain/estimate'
 import type { ParticipantAnnounce } from '../../domain/types'
 import { roundReveal } from '../../domain/round'
@@ -132,7 +133,7 @@ function isValidRosterEntry(value: unknown): value is RosterEntry {
   const entry = value as Record<string, unknown>
   return (
     typeof entry.participantId === 'string' &&
-    entry.participantId.length > 0 &&
+    createParticipantId(entry.participantId).ok &&
     typeof entry.submitted === 'boolean' &&
     typeof entry.connected === 'boolean'
   )

@@ -1,3 +1,4 @@
+import type { ParticipantId } from '../../domain/participantId'
 import type { SessionCode } from '../../domain/sessionCode'
 import { deriveConnectionStatus, shouldBroadcastSnapshot } from '../../domain/connection'
 import { shouldPruneDeparted } from '../../domain/roster'
@@ -27,7 +28,7 @@ export function createFacilitatorRole(deps: { link: LiveLink }): FacilitatorRole
       // participantId (a person): this map, built from inbound announces, is
       // what lets a departure be resolved back to the participant who left,
       // and lets the roster report who's currently connected.
-      const peerParticipants = new Map<string, string>()
+      const peerParticipants = new Map<string, ParticipantId>()
 
       // Computed fresh on demand: both as the payload of a change broadcast and
       // as the answer to a participant's `requestSnapshot` pull.

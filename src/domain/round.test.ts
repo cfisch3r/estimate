@@ -7,7 +7,13 @@ import {
   roundReveal,
   upsertByParticipant,
 } from './round'
-import { aggregateOf, estimateOf, itemOf, type RevealOverrides } from './testFixtures'
+import {
+  aggregateOf,
+  estimateOf,
+  itemOf,
+  type RevealOverrides,
+  participantIdOf,
+} from './testFixtures'
 import type { LiveRound, SessionSnapshot } from './types'
 
 describe('roundReveal', () => {
@@ -107,7 +113,7 @@ function snapshotOf(overrides: RevealOverrides<SessionSnapshot> = {}): SessionSn
     unit: 'weeks',
     revealed: false,
     round: 0,
-    roster: [{ participantId: 'a', submitted: true, connected: true }],
+    roster: [{ participantId: participantIdOf('a'), submitted: true, connected: true }],
     submissions: [],
     finalizedItemIds: [],
     finalResult: null,

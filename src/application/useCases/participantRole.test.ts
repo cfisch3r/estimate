@@ -1,6 +1,11 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { createEstimate } from '../../domain/estimate'
-import { estimateOf, displayNameOf, sessionCodeOf } from '../../domain/testFixtures'
+import {
+  estimateOf,
+  displayNameOf,
+  sessionCodeOf,
+  participantIdOf,
+} from '../../domain/testFixtures'
 import { useConnectionStore } from '../stores/connection'
 import { useRoundStore } from '../stores/round'
 import {
@@ -32,7 +37,7 @@ describe('the participant role', () => {
     setSessionState({
       mode: 'live',
       role: 'participant',
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       myName: displayNameOf('Sam Rivera'),
     })
     participant.open(sessionCodeOf('K7F9Q2'))
@@ -48,7 +53,7 @@ describe('the participant role', () => {
     setSessionState({
       mode: 'live',
       role: 'participant',
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       myName: displayNameOf('Sam Rivera'),
     })
     participant.open(sessionCodeOf('K7F9Q2'))
@@ -65,7 +70,7 @@ describe('the participant role', () => {
     setSessionState({
       mode: 'live',
       role: 'participant',
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       myName: displayNameOf('Sam Rivera'),
     })
     participant.open(sessionCodeOf('K7F9Q2'))
@@ -162,7 +167,7 @@ describe('the participant role', () => {
     setSessionState({
       mode: 'live',
       role: 'participant',
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       myName: displayNameOf('Sam Rivera'),
     })
     participant.open(sessionCodeOf('K7F9Q2'))
@@ -172,7 +177,9 @@ describe('the participant role', () => {
       unit: 'days' as const,
       revealed: false,
       round: 0,
-      roster: [{ participantId: 'p-self', submitted: false, connected: true }],
+      roster: [
+        { participantId: participantIdOf('p-self'), submitted: false, connected: true },
+      ],
       submissions: [],
       finalizedItemIds: [],
       finalResult: null,
@@ -187,7 +194,11 @@ describe('the participant role', () => {
   })
 
   it('rejects a participant estimate as disconnected when no session is open', async () => {
-    setSessionState({ mode: 'live', role: 'participant', participantId: 'p-self' })
+    setSessionState({
+      mode: 'live',
+      role: 'participant',
+      participantId: participantIdOf('p-self'),
+    })
 
     await expect(
       participant.sendEstimate('i1', estimateOf('p-self'), 0),
@@ -199,7 +210,7 @@ describe('the participant role', () => {
     setSessionState({
       mode: 'live',
       role: 'participant',
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       myName: displayNameOf('Sam Rivera'),
     })
     participant.open(sessionCodeOf('K7F9Q2'))
@@ -214,7 +225,7 @@ describe('the participant role', () => {
     setSessionState({
       mode: 'live',
       role: 'participant',
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       myName: displayNameOf('Sam Rivera'),
     })
     participant.open(sessionCodeOf('K7F9Q2'))
@@ -233,7 +244,7 @@ describe('the participant role', () => {
     await flushMicrotasks()
 
     const estimate = createEstimate({
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       best: 1,
       likely: 2,
       worst: 3,
@@ -253,7 +264,7 @@ describe('the participant role', () => {
     setSessionState({
       mode: 'live',
       role: 'participant',
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       myName: displayNameOf('Sam Rivera'),
     })
     participant.open(sessionCodeOf('K7F9Q2'))
@@ -274,7 +285,7 @@ describe('the participant role', () => {
     fakeSession.sendEstimate.mockRejectedValueOnce(timeoutError).mockResolvedValueOnce()
 
     const estimate = createEstimate({
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       best: 1,
       likely: 2,
       worst: 3,
@@ -295,7 +306,11 @@ describe('the participant role', () => {
 
   it('stops retrying a sendEstimate once the session it started on is left', async () => {
     vi.useFakeTimers()
-    setSessionState({ mode: 'live', role: 'participant', participantId: 'p-self' })
+    setSessionState({
+      mode: 'live',
+      role: 'participant',
+      participantId: participantIdOf('p-self'),
+    })
     participant.open(sessionCodeOf('K7F9Q2'))
     setFacilitator(true)
     await flushMicrotasks()
@@ -313,7 +328,11 @@ describe('the participant role', () => {
 
   it('stops retrying a pull once the session it started on is left', async () => {
     vi.useFakeTimers()
-    setSessionState({ mode: 'live', role: 'participant', participantId: 'p-self' })
+    setSessionState({
+      mode: 'live',
+      role: 'participant',
+      participantId: participantIdOf('p-self'),
+    })
     participant.open(sessionCodeOf('K7F9Q2'))
     const timeoutError = Object.assign(new Error('timed out'), { kind: 'timeout' })
     fakeSession.requestSnapshot.mockRejectedValueOnce(timeoutError)
@@ -329,7 +348,11 @@ describe('the participant role', () => {
   })
 
   it("doesn't apply a pulled snapshot that arrives after its session is left", async () => {
-    setSessionState({ mode: 'live', role: 'participant', participantId: 'p-self' })
+    setSessionState({
+      mode: 'live',
+      role: 'participant',
+      participantId: participantIdOf('p-self'),
+    })
     participant.open(sessionCodeOf('K7F9Q2'))
     let answer: (snapshot: unknown) => void = () => {}
     fakeSession.requestSnapshot.mockImplementationOnce(
@@ -358,7 +381,7 @@ describe('the participant role', () => {
     setSessionState({
       mode: 'live',
       role: 'participant',
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       myName: displayNameOf('Sam Rivera'),
     })
     participant.open(sessionCodeOf('K7F9Q2'))
@@ -381,7 +404,7 @@ describe('the participant role', () => {
     fakeSession.sendEstimate.mockRejectedValueOnce(disconnectedError)
 
     const estimate = createEstimate({
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       best: 1,
       likely: 2,
       worst: 3,
@@ -398,7 +421,7 @@ describe('the participant role', () => {
     setSessionState({
       mode: 'live',
       role: 'participant',
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       myName: displayNameOf('Sam Rivera'),
     })
     participant.open(sessionCodeOf('K7F9Q2'))
@@ -439,7 +462,7 @@ describe('the participant role', () => {
     setSessionState({
       mode: 'live',
       role: 'participant',
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       myName: displayNameOf('Sam Rivera'),
     })
     participant.open(sessionCodeOf('K7F9Q2'))
@@ -477,7 +500,7 @@ describe('the participant role', () => {
     setSessionState({
       mode: 'live',
       role: 'participant',
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       myName: displayNameOf('Sam Rivera'),
     })
     participant.open(sessionCodeOf('K7F9Q2'))
@@ -521,14 +544,16 @@ describe('the participant role', () => {
     setSessionState({
       mode: 'live',
       role: 'participant',
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       myName: displayNameOf('Sam Rivera'),
     })
     participant.open(sessionCodeOf('K7F9Q2'))
 
-    emit('announce', { participantId: 'p-2', name: 'Jordan' }, 'peer-2')
+    emit('announce', { participantId: participantIdOf('p-2'), name: 'Jordan' }, 'peer-2')
     emit('peerLeave', 'peer-2')
 
-    expect(useConnectionStore.getState().participantNames['p-2']).toBe('Jordan')
+    expect(useConnectionStore.getState().participantNames[participantIdOf('p-2')]).toBe(
+      'Jordan',
+    )
   })
 })

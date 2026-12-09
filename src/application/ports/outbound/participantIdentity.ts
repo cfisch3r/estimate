@@ -3,6 +3,8 @@
 // implements it and `app/` provides it (ADR-009). No React here, so adapters and
 // specs may import it.
 
+import type { ParticipantId } from '../../../domain/participantId'
+
 export interface ParticipantIdentityApi {
-  getOrCreateParticipantId: () => string
+  getOrCreateParticipantId: () => ParticipantId
 }

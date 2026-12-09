@@ -4,7 +4,7 @@ import { useRoundStore } from './round'
 import { useSessionStore } from './session'
 import { useConnectionStore } from './connection'
 import type { Item } from '../../domain/types'
-import { aggregateOf } from '../../domain/testFixtures'
+import { aggregateOf, participantIdOf } from '../../domain/testFixtures'
 
 function resetStore() {
   useSessionStore.setState({
@@ -16,14 +16,14 @@ function resetStore() {
   useConnectionStore.setState({
     mode: 'manual',
     role: 'facilitator',
-    participantId: '',
+    participantId: null,
   })
   useRoundStore.setState({ liveRound: null })
 }
 
 function makeEstimate(overrides: Partial<Estimate> = {}): Estimate {
   const result = createEstimate({
-    participantId: 'p1',
+    participantId: participantIdOf('p1'),
     best: 2,
     likely: 4,
     worst: 8,
@@ -82,20 +82,39 @@ describe('applyRemoteEstimate', () => {
     seedActiveItem()
     const round = useRoundStore.getState()
 
-    round.applyRemoteEstimate('i1', makeEstimate({ participantId: 'a' }), 0)
-    round.applyRemoteEstimate('i1', makeEstimate({ participantId: 'a', worst: 9 }), 0)
-    round.applyRemoteEstimate('i1', makeEstimate({ participantId: 'b' }), 0)
+    round.applyRemoteEstimate(
+      'i1',
+      makeEstimate({ participantId: participantIdOf('a') }),
+      0,
+    )
+    round.applyRemoteEstimate(
+      'i1',
+      makeEstimate({ participantId: participantIdOf('a'), worst: 9 }),
+      0,
+    )
+    round.applyRemoteEstimate(
+      'i1',
+      makeEstimate({ participantId: participantIdOf('b') }),
+      0,
+    )
 
     const { submissions } = useSessionStore.getState().items[0]!
     expect(submissions).toHaveLength(2)
-    expect(submissions[0]).toMatchObject({ participantId: 'a', worst: 9 })
+    expect(submissions[0]).toMatchObject({
+      participantId: participantIdOf('a'),
+      worst: 9,
+    })
   })
 
   it('drops a straggler submission whose item is no longer the active one', () => {
     seedActiveItem()
     useRoundStore
       .getState()
-      .applyRemoteEstimate('a-finalized-item', makeEstimate({ participantId: 'a' }), 0)
+      .applyRemoteEstimate(
+        'a-finalized-item',
+        makeEstimate({ participantId: participantIdOf('a') }),
+        0,
+      )
     expect(useSessionStore.getState().items[0]!.submissions).toHaveLength(0)
   })
 
@@ -103,7 +122,7 @@ describe('applyRemoteEstimate', () => {
     seedActiveItem({ revealed: true })
     useRoundStore
       .getState()
-      .applyRemoteEstimate('i1', makeEstimate({ participantId: 'a' }), 0)
+      .applyRemoteEstimate('i1', makeEstimate({ participantId: participantIdOf('a') }), 0)
     expect(useSessionStore.getState().items[0]!.submissions).toHaveLength(0)
   })
 
@@ -117,7 +136,7 @@ describe('applyRemoteEstimate', () => {
     seedActiveItem({ round: 2 })
     useRoundStore
       .getState()
-      .applyRemoteEstimate('i1', makeEstimate({ participantId: 'a' }), 1)
+      .applyRemoteEstimate('i1', makeEstimate({ participantId: participantIdOf('a') }), 1)
     expect(useSessionStore.getState().items[0]!.submissions).toHaveLength(0)
   })
 
@@ -125,7 +144,7 @@ describe('applyRemoteEstimate', () => {
     seedActiveItem({ round: 2 })
     useRoundStore
       .getState()
-      .applyRemoteEstimate('i1', makeEstimate({ participantId: 'a' }), 2)
+      .applyRemoteEstimate('i1', makeEstimate({ participantId: participantIdOf('a') }), 2)
     expect(useSessionStore.getState().items[0]!.submissions).toHaveLength(1)
   })
 })
@@ -168,7 +187,10 @@ describe('revealRound / retryRound / finalizeLiveItem (facilitator)', () => {
   })
 
   it('retryRound clears submissions and the revealed flag', () => {
-    seed({ revealed: true, submissions: [makeEstimate({ participantId: 'a' })] })
+    seed({
+      revealed: true,
+      submissions: [makeEstimate({ participantId: participantIdOf('a') })],
+    })
     useRoundStore.getState().retryRound('i1')
     expect(useSessionStore.getState().items[0]!).toMatchObject({
       revealed: false,
@@ -197,7 +219,7 @@ describe('revealRound / retryRound / finalizeLiveItem (facilitator)', () => {
 
 describe('submitEstimate', () => {
   beforeEach(() => {
-    useConnectionStore.setState({ participantId: 'me-123' })
+    useConnectionStore.setState({ participantId: participantIdOf('me-123') })
     useRoundStore.setState({
       liveRound: {
         item: snapshotItem,
@@ -212,11 +234,14 @@ describe('submitEstimate', () => {
   })
 
   it('records the estimate as the own submission, keeping it out of the unrevealed round', () => {
-    useRoundStore
-      .getState()
-      .submitEstimate(
-        makeEstimate({ participantId: 'me-123', best: 3, likely: 5, worst: 8 }),
-      )
+    useRoundStore.getState().submitEstimate(
+      makeEstimate({
+        participantId: participantIdOf('me-123'),
+        best: 3,
+        likely: 5,
+        worst: 8,
+      }),
+    )
 
     const round = useRoundStore.getState().liveRound!
     expect(round.mySubmission).toMatchObject({ best: 3, likely: 5, worst: 8 })
@@ -224,16 +249,22 @@ describe('submitEstimate', () => {
   })
 
   it('replaces the earlier submission on a revise', () => {
-    useRoundStore
-      .getState()
-      .submitEstimate(
-        makeEstimate({ participantId: 'me-123', best: 3, likely: 5, worst: 8 }),
-      )
-    useRoundStore
-      .getState()
-      .submitEstimate(
-        makeEstimate({ participantId: 'me-123', best: 3, likely: 5, worst: 13 }),
-      )
+    useRoundStore.getState().submitEstimate(
+      makeEstimate({
+        participantId: participantIdOf('me-123'),
+        best: 3,
+        likely: 5,
+        worst: 8,
+      }),
+    )
+    useRoundStore.getState().submitEstimate(
+      makeEstimate({
+        participantId: participantIdOf('me-123'),
+        best: 3,
+        likely: 5,
+        worst: 13,
+      }),
+    )
 
     const round = useRoundStore.getState().liveRound!
     expect(round.mySubmission).toMatchObject({ best: 3, likely: 5, worst: 13 })

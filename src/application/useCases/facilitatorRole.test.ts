@@ -11,7 +11,12 @@ import {
   type LiveSessionUnderTest,
 } from './liveSession.testKit'
 import type { FacilitatorRole } from './facilitatorRole'
-import { displayNameOf, sessionCodeOf } from '../../domain/testFixtures'
+import {
+  displayNameOf,
+  sessionCodeOf,
+  participantIdOf,
+  participantNamesOf,
+} from '../../domain/testFixtures'
 let link: LiveSessionUnderTest['link']
 let facilitator: FacilitatorRole
 
@@ -104,7 +109,12 @@ describe('the facilitator role', () => {
   it('broadcasts revealed:true plus the frozen submissions once the facilitator reveals', async () => {
     facilitator.open(sessionCodeOf('K7F9Q2'))
 
-    const sub = createEstimate({ participantId: 'p1', best: 2, likely: 4, worst: 8 })
+    const sub = createEstimate({
+      participantId: participantIdOf('p1'),
+      best: 2,
+      likely: 4,
+      worst: 8,
+    })
     if (!sub.ok) throw new Error('bad fixture')
 
     setSessionState({
@@ -143,11 +153,15 @@ describe('the facilitator role', () => {
     facilitator.open(sessionCodeOf('K7F9Q2'))
 
     emit('announce', { participantId: 'p-2', name: 'Jordan' }, 'peer-2')
-    expect(useConnectionStore.getState().participantNames['p-2']).toBe('Jordan')
+    expect(useConnectionStore.getState().participantNames[participantIdOf('p-2')]).toBe(
+      'Jordan',
+    )
 
     emit('peerLeave', 'peer-2')
 
-    expect(useConnectionStore.getState().participantNames['p-2']).toBeUndefined()
+    expect(
+      useConnectionStore.getState().participantNames[participantIdOf('p-2')],
+    ).toBeUndefined()
   })
 
   it('keeps a name backed by another live connection (two tabs, one participantId)', async () => {
@@ -165,11 +179,18 @@ describe('the facilitator role', () => {
 
     emit('peerLeave', 'peer-2a')
 
-    expect(useConnectionStore.getState().participantNames['p-2']).toBe('Jordan')
+    expect(useConnectionStore.getState().participantNames[participantIdOf('p-2')]).toBe(
+      'Jordan',
+    )
   })
 
   it('keeps the name of a participant who already submitted this round', async () => {
-    const sub = createEstimate({ participantId: 'p-2', best: 2, likely: 4, worst: 8 })
+    const sub = createEstimate({
+      participantId: participantIdOf('p-2'),
+      best: 2,
+      likely: 4,
+      worst: 8,
+    })
     if (!sub.ok) throw new Error('bad fixture')
     setSessionState({
       mode: 'live',
@@ -194,7 +215,9 @@ describe('the facilitator role', () => {
     emit('announce', { participantId: 'p-2', name: 'Jordan' }, 'peer-2')
     emit('peerLeave', 'peer-2')
 
-    expect(useConnectionStore.getState().participantNames['p-2']).toBe('Jordan')
+    expect(useConnectionStore.getState().participantNames[participantIdOf('p-2')]).toBe(
+      'Jordan',
+    )
   })
 
   it('does nothing when an unannounced peer leaves', async () => {
@@ -202,7 +225,7 @@ describe('the facilitator role', () => {
       mode: 'live',
       role: 'facilitator',
       myName: displayNameOf('Facilitator'),
-      participantNames: { p2: displayNameOf('Jordan') },
+      participantNames: participantNamesOf({ p2: 'Jordan' }),
     })
     facilitator.open(sessionCodeOf('K7F9Q2'))
 

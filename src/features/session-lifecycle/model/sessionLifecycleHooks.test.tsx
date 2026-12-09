@@ -8,7 +8,12 @@ import {
   useRoundStore,
   useSessionStore,
 } from '../../../application/testing'
-import { itemOf, displayNameOf, sessionCodeOf } from '../../../domain/testFixtures'
+import {
+  itemOf,
+  displayNameOf,
+  sessionCodeOf,
+  participantIdOf,
+} from '../../../domain/testFixtures'
 import { ROUTES } from '../../../shared/lib/routes'
 import { useLeaveLiveSession } from './useLeaveLiveSession'
 import { useLeaveWorkspace } from './useLeaveWorkspace'
@@ -104,7 +109,7 @@ function seedLiveParticipant() {
     role: 'participant',
     sessionCode: sessionCodeOf('K7F9Q2'),
     myName: displayNameOf('Sam'),
-    participantId: 'p-1',
+    participantId: participantIdOf('p-1'),
     connectionStatus: 'connecting',
   })
   useSessionStore.setState({ unit: 'weeks' })

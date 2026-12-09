@@ -1,5 +1,10 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
-import { estimateOf, displayNameOf, sessionCodeOf } from '../../domain/testFixtures'
+import {
+  estimateOf,
+  displayNameOf,
+  sessionCodeOf,
+  participantIdOf,
+} from '../../domain/testFixtures'
 import { useConnectionStore } from '../stores/connection'
 import { useRoundStore } from '../stores/round'
 import {
@@ -63,19 +68,21 @@ describe('the live link', () => {
     setSessionState({
       mode: 'live',
       role: 'participant',
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       myName: displayNameOf('Sam Rivera'),
     })
 
     participant.open(sessionCodeOf('K7F9Q2'))
 
     expect(fakeSession.sendAnnounce).toHaveBeenCalledWith({
-      participantId: 'p-self',
+      participantId: participantIdOf('p-self'),
       name: 'Sam Rivera',
     })
 
-    emit('announce', { participantId: 'p-2', name: 'Jordan' })
-    expect(useConnectionStore.getState().participantNames['p-2']).toBe('Jordan')
+    emit('announce', { participantId: participantIdOf('p-2'), name: 'Jordan' })
+    expect(useConnectionStore.getState().participantNames[participantIdOf('p-2')]).toBe(
+      'Jordan',
+    )
   })
 
   it('re-announces the local client when a peer joins', async () => {

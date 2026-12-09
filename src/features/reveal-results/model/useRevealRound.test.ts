@@ -7,7 +7,7 @@ import {
   useSessionStore,
 } from '../../../application/testing'
 import type { Item } from '../../../domain/types'
-import { itemOf, displayNameOf } from '../../../domain/testFixtures'
+import { itemOf, participantIdOf, participantNamesOf } from '../../../domain/testFixtures'
 import { useRevealRound } from './useRevealRound'
 
 function currentItem(): Item {
@@ -24,7 +24,7 @@ beforeEach(() => {
     activeItemId: null,
   })
   useSessionStore.setState({ items: [itemOf({ id: 'story', title: 'Story' })] })
-  useConnectionStore.setState({ participantNames: { p1: displayNameOf('Ada') } })
+  useConnectionStore.setState({ participantNames: participantNamesOf({ p1: 'Ada' }) })
 })
 
 describe('useRevealRound', () => {
@@ -56,7 +56,12 @@ describe('useRevealRound', () => {
     expect(empty.ok).toBe(false)
     expect(empty).not.toEqual({ ok: false, error: 'Reveal the round first.' })
 
-    const estimate = createEstimate({ participantId: 'p1', best: 1, likely: 2, worst: 3 })
+    const estimate = createEstimate({
+      participantId: participantIdOf('p1'),
+      best: 1,
+      likely: 2,
+      worst: 3,
+    })
     if (!estimate.ok) throw new Error(estimateErrorText(estimate.error))
     useSessionStore.setState((s) => ({
       items: s.items.map((i) => ({
@@ -81,7 +86,12 @@ describe('useRevealRound', () => {
     act(() => result.current.finalizeAndAdvance())
     expect(onAdvance).not.toHaveBeenCalled()
 
-    const estimate = createEstimate({ participantId: 'p1', best: 1, likely: 2, worst: 3 })
+    const estimate = createEstimate({
+      participantId: participantIdOf('p1'),
+      best: 1,
+      likely: 2,
+      worst: 3,
+    })
     if (!estimate.ok) throw new Error(estimateErrorText(estimate.error))
     useSessionStore.setState((s) => ({
       items: s.items.map((i) => ({
@@ -108,7 +118,12 @@ describe('useRevealRound', () => {
 
   it('aggregates the submissions present at call time, not at render time', () => {
     const { result } = renderHook(() => useRevealRound(currentItem()))
-    const estimate = createEstimate({ participantId: 'p1', best: 2, likely: 4, worst: 8 })
+    const estimate = createEstimate({
+      participantId: participantIdOf('p1'),
+      best: 2,
+      likely: 4,
+      worst: 8,
+    })
     if (!estimate.ok) throw new Error(estimateErrorText(estimate.error))
     useSessionStore.setState((s) => ({
       items: s.items.map((i) => ({

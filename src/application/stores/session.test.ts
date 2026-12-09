@@ -6,6 +6,7 @@ import {
   estimateErrorText,
 } from '../../domain/estimate'
 import { patchItem, useSessionStore } from './session'
+import { participantIdOf } from '../../domain/testFixtures'
 
 function resetStore() {
   useSessionStore.setState({
@@ -120,7 +121,12 @@ describe('startSession', () => {
     addItem('A')
     addItem('B')
     const [first, second] = useSessionStore.getState().items
-    const estimate = createEstimate({ participantId: 'p', best: 1, likely: 2, worst: 3 })
+    const estimate = createEstimate({
+      participantId: participantIdOf('p'),
+      best: 1,
+      likely: 2,
+      worst: 3,
+    })
     if (!estimate.ok) throw new Error(estimateErrorText(estimate.error))
     patchItem(first!.id, { finalResult: aggregateEstimates([estimate.value]) })
 

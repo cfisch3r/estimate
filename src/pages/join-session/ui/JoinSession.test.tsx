@@ -6,7 +6,7 @@ import { JoinSession } from './JoinSession'
 import { RECONNECT_GRACE_MS } from '../../../shared/lib/useConnectionPhase'
 import { ParticipantIdentityContext } from '../../../application/composition'
 import { useSessionStore, useConnectionStore } from '../../../application/testing'
-import { sessionCodeOf } from '../../../domain/testFixtures'
+import { sessionCodeOf, participantIdOf } from '../../../domain/testFixtures'
 
 const { connectMock, disconnectMock, navigateMock } = vi.hoisted(() => ({
   connectMock: vi.fn(),
@@ -30,7 +30,7 @@ vi.mock('react-router', async (importOriginal) => {
 function renderJoinSession() {
   return render(
     <ParticipantIdentityContext.Provider
-      value={{ getOrCreateParticipantId: () => 'p-1' }}
+      value={{ getOrCreateParticipantId: () => participantIdOf('p-1') }}
     >
       <MemoryRouter>
         <JoinSession />

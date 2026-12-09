@@ -6,12 +6,21 @@ import { createEstimate, estimateErrorText } from '../../../domain/estimate'
 import { useConnectionStore, useSessionStore } from '../../../application/testing'
 import type { Item } from '../../../domain/types'
 import { LiveFacilitatorPanel } from './LiveFacilitatorPanel'
-import { aggregateOf, displayNameOf } from '../../../domain/testFixtures'
+import {
+  aggregateOf,
+  participantIdOf,
+  participantNamesOf,
+} from '../../../domain/testFixtures'
 
 const A11Y = { rules: { 'color-contrast': { enabled: false } } }
 
 function estimate(participantId: string) {
-  const result = createEstimate({ participantId, best: 1, likely: 2, worst: 3 })
+  const result = createEstimate({
+    participantId: participantIdOf(participantId),
+    best: 1,
+    likely: 2,
+    worst: 3,
+  })
   if (!result.ok) throw new Error(estimateErrorText(result.error))
   return result.value
 }
@@ -33,7 +42,7 @@ function seed(patch: Partial<Item>) {
     items: [{ ...base, ...patch }],
     activeItemId: 'i1',
   })
-  useConnectionStore.setState({ participantNames: { p1: displayNameOf('Ada') } })
+  useConnectionStore.setState({ participantNames: participantNamesOf({ p1: 'Ada' }) })
 }
 
 function Host({ onAdvance = () => {} }: { onAdvance?: () => void }) {

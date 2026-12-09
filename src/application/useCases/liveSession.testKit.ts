@@ -184,7 +184,7 @@ export function setUpLiveSession(): LiveSessionUnderTest {
     role: 'facilitator',
     sessionCode: null,
     myName: null,
-    participantId: '',
+    participantId: null,
     items: [],
     activeItemId: null,
     liveRound: null,

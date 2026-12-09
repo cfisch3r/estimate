@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createTypedActions, type ActionRoom } from './actions'
 import { computeCI90, createEstimate } from '../../domain/estimate'
 import type { SessionSnapshot } from '../../domain/types'
-import { displayNameOf } from '../../domain/testFixtures'
+import { displayNameOf, participantIdOf } from '../../domain/testFixtures'
 
 /** A fake message action. `deliver` is the handler the code under test
  *  subscribed with `onMessage`, so a test calls it as an incoming message. */
@@ -55,7 +55,12 @@ function makeFakeRoom() {
   return { room, actionsByName, requestActionsByName }
 }
 
-const validEstimate = createEstimate({ participantId: 'a', best: 1, likely: 2, worst: 3 })
+const validEstimate = createEstimate({
+  participantId: participantIdOf('a'),
+  best: 1,
+  likely: 2,
+  worst: 3,
+})
 if (!validEstimate.ok) throw new Error('test fixture invalid')
 
 describe('createTypedActions', () => {
@@ -216,7 +221,9 @@ describe('createTypedActions', () => {
       unit: 'weeks' as const,
       revealed: false,
       round: 3,
-      roster: [{ participantId: 'a', submitted: false, connected: true }],
+      roster: [
+        { participantId: participantIdOf('a'), submitted: false, connected: true },
+      ],
       submissions: [],
       finalizedItemIds: [],
       finalResult: null,
@@ -246,7 +253,10 @@ describe('createTypedActions', () => {
       finalizedItemIds: [],
       finalResult: null,
     })
-    actions.sendAnnounce({ participantId: 'p-1', name: displayNameOf('Sam') })
+    actions.sendAnnounce({
+      participantId: participantIdOf('p-1'),
+      name: displayNameOf('Sam'),
+    })
 
     expect(caught).toHaveBeenCalledTimes(2)
     await expect(failed.catch(() => 'dropped')).resolves.toBe('dropped')
@@ -694,10 +704,13 @@ describe('createTypedActions', () => {
     const { room, actionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
 
-    actions.sendAnnounce({ participantId: 'p-1', name: displayNameOf('Sam Rivera') })
+    actions.sendAnnounce({
+      participantId: participantIdOf('p-1'),
+      name: displayNameOf('Sam Rivera'),
+    })
 
     expect(actionsByName.announce!.send).toHaveBeenCalledWith({
-      participantId: 'p-1',
+      participantId: participantIdOf('p-1'),
       name: 'Sam Rivera',
     })
   })

@@ -1,8 +1,9 @@
+import type { ParticipantId, ParticipantNames } from '../../../domain/participantId'
 import type { Estimate } from '../../../domain/estimate'
 import { participantLabels } from '../../../domain/participantLabel'
 
 export interface RevealedRow {
-  participantId: string
+  participantId: ParticipantId
   label: string
   estimate: Estimate
 }
@@ -14,8 +15,8 @@ export interface RevealedRow {
  *  matches the facilitator's view. */
 export function buildRevealedRows(
   submissions: Estimate[],
-  participantId: string,
-  participantNames: Record<string, string>,
+  participantId: ParticipantId,
+  participantNames: ParticipantNames,
 ): RevealedRow[] {
   const labels = participantLabels(
     submissions.map((e) => e.participantId),

@@ -16,11 +16,22 @@ import {
   useRoundStore,
 } from '../../../application/testing'
 import { ROUTES } from '../../../shared/lib/routes'
-import { aggregateOf, displayNameOf, sessionCodeOf } from '../../../domain/testFixtures'
+import {
+  aggregateOf,
+  displayNameOf,
+  sessionCodeOf,
+  participantIdOf,
+  participantNamesOf,
+} from '../../../domain/testFixtures'
 import type { LiveRound } from '../../../domain/types'
 
 function mine(best: number, likely: number, worst: number): Estimate {
-  const result = createEstimate({ participantId: 'me-123', best, likely, worst })
+  const result = createEstimate({
+    participantId: participantIdOf('me-123'),
+    best,
+    likely,
+    worst,
+  })
   if (!result.ok) throw new Error(estimateErrorText(result.error))
   return result.value
 }
@@ -55,7 +66,7 @@ const item = { id: 'item-1', title: 'Retry queue', description: 'exponential bac
 
 function estimate(overrides: Partial<Estimate> = {}): Estimate {
   const result = createEstimate({
-    participantId: 'p1',
+    participantId: participantIdOf('p1'),
     best: 2,
     likely: 4,
     worst: 8,
@@ -75,7 +86,7 @@ beforeEach(() => {
     role: 'participant',
     sessionCode: sessionCodeOf('K7F9Q2'),
     myName: displayNameOf('Sam'),
-    participantId: 'me-123',
+    participantId: participantIdOf('me-123'),
     connectionStatus: 'connected',
     hasEverConnected: true,
     peerCount: 1,
@@ -170,7 +181,9 @@ describe('ParticipantEstimateView', () => {
         submissions: [],
         revealed: false,
         round: 0,
-        roster: [{ participantId: 'me-123', submitted: false, connected: true }],
+        roster: [
+          { participantId: participantIdOf('me-123'), submitted: false, connected: true },
+        ],
         mySubmission: null,
         finalResult: null,
       },
@@ -215,7 +228,9 @@ describe('ParticipantEstimateView', () => {
         submissions: [],
         revealed: false,
         round: 0,
-        roster: [{ participantId: 'me-123', submitted: false, connected: true }],
+        roster: [
+          { participantId: participantIdOf('me-123'), submitted: false, connected: true },
+        ],
         mySubmission: null,
         finalResult: null,
       },
@@ -235,7 +250,13 @@ describe('ParticipantEstimateView', () => {
           submissions: [],
           revealed: false,
           round: 0,
-          roster: [{ participantId: 'me-123', submitted: false, connected: true }],
+          roster: [
+            {
+              participantId: participantIdOf('me-123'),
+              submitted: false,
+              connected: true,
+            },
+          ],
           mySubmission: null,
           finalResult: null,
         },
@@ -264,7 +285,9 @@ describe('ParticipantEstimateView', () => {
         submissions: [],
         revealed: false,
         round: 0,
-        roster: [{ participantId: 'me-123', submitted: false, connected: true }],
+        roster: [
+          { participantId: participantIdOf('me-123'), submitted: false, connected: true },
+        ],
         mySubmission: null,
         finalResult: null,
       },
@@ -304,7 +327,9 @@ describe('ParticipantEstimateView', () => {
         submissions: [],
         revealed: false,
         round: 0,
-        roster: [{ participantId: 'me-123', submitted: false, connected: true }],
+        roster: [
+          { participantId: participantIdOf('me-123'), submitted: false, connected: true },
+        ],
         mySubmission: null,
         finalResult: null,
       },
@@ -334,7 +359,9 @@ describe('ParticipantEstimateView', () => {
         submissions: [],
         revealed: false,
         round: 0,
-        roster: [{ participantId: 'me-123', submitted: false, connected: true }],
+        roster: [
+          { participantId: participantIdOf('me-123'), submitted: false, connected: true },
+        ],
         mySubmission: null,
         finalResult: null,
       },
@@ -358,7 +385,9 @@ describe('ParticipantEstimateView', () => {
         submissions: [],
         revealed: false,
         round: 0,
-        roster: [{ participantId: 'me-123', submitted: false, connected: true }],
+        roster: [
+          { participantId: participantIdOf('me-123'), submitted: false, connected: true },
+        ],
         mySubmission: null,
         finalResult: null,
       },
@@ -377,7 +406,13 @@ describe('ParticipantEstimateView', () => {
       useRoundStore.setState((state) => ({
         liveRound: state.liveRound && {
           ...state.liveRound,
-          roster: [{ participantId: 'me-123', submitted: true, connected: true }],
+          roster: [
+            {
+              participantId: participantIdOf('me-123'),
+              submitted: true,
+              connected: true,
+            },
+          ],
         },
       }))
     })
@@ -394,7 +429,9 @@ describe('ParticipantEstimateView', () => {
         submissions: [],
         revealed: false,
         round: 0,
-        roster: [{ participantId: 'me-123', submitted: false, connected: true }],
+        roster: [
+          { participantId: participantIdOf('me-123'), submitted: false, connected: true },
+        ],
         mySubmission: null,
         finalResult: null,
       },
@@ -431,7 +468,9 @@ describe('ParticipantEstimateView', () => {
         submissions: [],
         revealed: false,
         round: 0,
-        roster: [{ participantId: 'me-123', submitted: true, connected: true }],
+        roster: [
+          { participantId: participantIdOf('me-123'), submitted: true, connected: true },
+        ],
         mySubmission: mine(2, 4, 8),
         finalResult: null,
       },
@@ -447,14 +486,24 @@ describe('ParticipantEstimateView', () => {
       liveRound: {
         item,
         submissions: [
-          estimate({ participantId: 'me-123', best: 3, likely: 5, worst: 8 }),
-          estimate({ participantId: 'p2', best: 2, likely: 6, worst: 12 }),
+          estimate({
+            participantId: participantIdOf('me-123'),
+            best: 3,
+            likely: 5,
+            worst: 8,
+          }),
+          estimate({
+            participantId: participantIdOf('p2'),
+            best: 2,
+            likely: 6,
+            worst: 12,
+          }),
         ],
         revealed: true,
         round: 0,
         roster: [
-          { participantId: 'me-123', submitted: true, connected: true },
-          { participantId: 'p2', submitted: true, connected: true },
+          { participantId: participantIdOf('me-123'), submitted: true, connected: true },
+          { participantId: participantIdOf('p2'), submitted: true, connected: true },
         ],
         mySubmission: mine(3, 5, 8),
         finalResult: null,
@@ -472,18 +521,33 @@ describe('ParticipantEstimateView', () => {
 
   it('labels revealed rows with announced names, own row stays "You", unknowns fall back', () => {
     useConnectionStore.setState({
-      participantNames: {
-        'me-123': displayNameOf('Sam'),
-        p2: displayNameOf('Jordan Lee'),
-      },
+      participantNames: participantNamesOf({
+        'me-123': 'Sam',
+        p2: 'Jordan Lee',
+      }),
     })
     useRoundStore.setState({
       liveRound: {
         item,
         submissions: [
-          estimate({ participantId: 'me-123', best: 3, likely: 5, worst: 8 }),
-          estimate({ participantId: 'p2', best: 2, likely: 6, worst: 12 }),
-          estimate({ participantId: 'p3', best: 1, likely: 4, worst: 9 }),
+          estimate({
+            participantId: participantIdOf('me-123'),
+            best: 3,
+            likely: 5,
+            worst: 8,
+          }),
+          estimate({
+            participantId: participantIdOf('p2'),
+            best: 2,
+            likely: 6,
+            worst: 12,
+          }),
+          estimate({
+            participantId: participantIdOf('p3'),
+            best: 1,
+            likely: 4,
+            worst: 9,
+          }),
         ],
         revealed: true,
         round: 0,
@@ -508,8 +572,18 @@ describe('ParticipantEstimateView', () => {
       liveRound: {
         item,
         submissions: [
-          estimate({ participantId: 'me-123', best: 3, likely: 5, worst: 8 }),
-          estimate({ participantId: 'toString', best: 2, likely: 6, worst: 12 }),
+          estimate({
+            participantId: participantIdOf('me-123'),
+            best: 3,
+            likely: 5,
+            worst: 8,
+          }),
+          estimate({
+            participantId: participantIdOf('toString'),
+            best: 2,
+            likely: 6,
+            worst: 12,
+          }),
         ],
         revealed: true,
         round: 0,
@@ -531,7 +605,9 @@ describe('ParticipantEstimateView', () => {
         submissions: [],
         revealed: false,
         round: 0,
-        roster: [{ participantId: 'me-123', submitted: false, connected: true }],
+        roster: [
+          { participantId: participantIdOf('me-123'), submitted: false, connected: true },
+        ],
         mySubmission: null,
         finalResult: aggregateOf(2, 3, 6),
       },
@@ -552,10 +628,12 @@ describe('ParticipantEstimateView', () => {
     useRoundStore.setState({
       liveRound: {
         item,
-        submissions: [estimate({ participantId: 'me-123' })],
+        submissions: [estimate({ participantId: participantIdOf('me-123') })],
         revealed: true,
         round: 0,
-        roster: [{ participantId: 'me-123', submitted: true, connected: true }],
+        roster: [
+          { participantId: participantIdOf('me-123'), submitted: true, connected: true },
+        ],
         mySubmission: mine(2, 4, 8),
         finalResult: aggregateOf(2, 4, 8),
       },
@@ -567,7 +645,9 @@ describe('ParticipantEstimateView', () => {
   })
 
   describe('accessibility', () => {
-    const roster = [{ participantId: 'me-123', submitted: false, connected: true }]
+    const roster = [
+      { participantId: participantIdOf('me-123'), submitted: false, connected: true },
+    ]
     const estimating: LiveRound = {
       item,
       submissions: [],
@@ -581,7 +661,7 @@ describe('ParticipantEstimateView', () => {
     const revealed: LiveRound = {
       ...waiting,
       revealed: true,
-      submissions: [estimate({ participantId: 'me-123' })],
+      submissions: [estimate({ participantId: participantIdOf('me-123') })],
     }
 
     // color-contrast needs real layout jsdom doesn't provide; see ADR-008.

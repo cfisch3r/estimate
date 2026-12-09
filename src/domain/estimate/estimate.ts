@@ -1,3 +1,6 @@
+import type { ParticipantId } from '../participantId'
+import type { Result } from '../result'
+
 /** A best / likely / worst triple — the three numbers of a three-point estimate,
  *  before any participant is attached to it or its ordering is validated. */
 export interface EstimateValues {
@@ -7,12 +10,8 @@ export interface EstimateValues {
 }
 
 export interface RawEstimateInput extends EstimateValues {
-  participantId: string
+  participantId: ParticipantId
 }
-
-/** A factory's verdict: the value, or why it was refused. The error is a
- *  sentence unless the factory gives a structured one (see `EstimateError`). */
-export type Result<T, E = string> = { ok: true; value: T } | { ok: false; error: E }
 
 /** The outcome of a use case that produces no value, only success or a
  *  user-facing reason it was refused (submit, finalize). */
@@ -23,7 +22,10 @@ declare const EstimateBrand: unique symbol
 /** Only producible via createEstimate(), which enforces every estimate rule. The
  *  brand is compile-time only, so an Estimate stays plain JSON on the wire and in
  *  session files. */
-export type Estimate = RawEstimateInput & { readonly [EstimateBrand]: true }
+export type Estimate = EstimateValues & {
+  participantId: ParticipantId
+  readonly [EstimateBrand]: true
+}
 
 export type EstimateField = 'best' | 'likely' | 'worst'
 
@@ -46,19 +48,15 @@ export type OrderViolation =
 export const MAX_ESTIMATE_VALUE = 1_000_000
 
 /** Why a full best / likely / worst triple was rejected: the rule broken, and
- *  the inputs that break it. */
-export type EstimateValuesError =
+ *  the inputs that break it. Carries no text: one sentence per rule comes from
+ *  `estimateErrorText()`. */
+export type EstimateError =
   | { code: 'not-finite'; fields: EstimateField[] }
   | { code: 'too-large'; fields: EstimateField[] }
   | { code: 'non-positive'; fields: ['best'] }
   | EstimateOrderViolation
 
-export type EstimateValuesResult =
-  { ok: true } | { ok: false; error: EstimateValuesError }
-
-/** Why `createEstimate()` refused an estimate. Carries no text: one sentence per
- *  rule comes from `estimateErrorText()`. */
-export type EstimateError = EstimateValuesError | { code: 'no-participant' }
+export type EstimateValuesResult = { ok: true } | { ok: false; error: EstimateError }
 
 /** The descending pair among best / likely and likely / worst, for the values
  *  filled in so far (null = not yet typed). */
@@ -93,9 +91,9 @@ export function findOrderViolation(
   return null
 }
 
-/** The numeric half of the invariant, usable before there is a participant to
- *  attribute the estimate to (e.g. live form preview). createEstimate() runs it
- *  after its participantId check, so the two can't drift. */
+/** The estimate invariant, usable before there is a participant to attribute
+ *  the estimate to (e.g. live form preview). createEstimate() runs it too, so
+ *  the two can't drift. */
 export function validateEstimateValues(
   best: number,
   likely: number,
@@ -131,14 +129,8 @@ export function validateEstimateValues(
 }
 
 export function createEstimate(input: RawEstimateInput): Result<Estimate, EstimateError> {
-  const { participantId, best, likely, worst } = input
-
-  if (participantId.trim().length === 0) {
-    return { ok: false, error: { code: 'no-participant' } }
-  }
-  const values = validateEstimateValues(best, likely, worst)
+  const values = validateEstimateValues(input.best, input.likely, input.worst)
   if (!values.ok) return values
-
   return { ok: true, value: input as Estimate }
 }
 
@@ -150,7 +142,6 @@ const ESTIMATE_ERROR_TEXT: Record<EstimateError['code'], string> = {
   'non-positive': 'best must be greater than 0',
   'best-above-likely': 'best must be ≤ likely',
   'likely-above-worst': 'likely must be ≤ worst',
-  'no-participant': 'participantId must not be empty',
 }
 
 /** The only place an estimate error becomes a sentence — for logs, thrown

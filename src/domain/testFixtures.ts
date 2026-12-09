@@ -7,6 +7,11 @@ import {
 } from './estimate'
 import type { AggregateResult, Estimate } from './estimate'
 import { createDisplayName, type DisplayName } from './displayName'
+import {
+  createParticipantId,
+  type ParticipantId,
+  type ParticipantNames,
+} from './participantId'
 import { parseSessionCode, type SessionCode } from './sessionCode'
 import type { Item, RoundReveal } from './types'
 
@@ -21,7 +26,12 @@ export function estimateOf(
   likely = 2,
   worst = 3,
 ): Estimate {
-  const result = createEstimate({ participantId, best, likely, worst })
+  const result = createEstimate({
+    participantId: participantIdOf(participantId),
+    best,
+    likely,
+    worst,
+  })
   if (!result.ok) throw new Error(estimateErrorText(result.error))
   return result.value
 }
@@ -66,4 +76,17 @@ export function sessionCodeOf(raw: string): SessionCode {
   const code = parseSessionCode(raw)
   if (!code.ok) throw new Error(`sessionCodeOf: invalid code "${raw}"`)
   return code.value
+}
+
+export function participantIdOf(raw: string): ParticipantId {
+  const id = createParticipantId(raw)
+  if (!id.ok) throw new Error(`participantIdOf: invalid id "${raw}"`)
+  return id.value
+}
+
+/** A name map from plain ids and names, for test literals. */
+export function participantNamesOf(raw: Record<string, string>): ParticipantNames {
+  return Object.fromEntries(
+    Object.entries(raw).map(([id, name]) => [participantIdOf(id), displayNameOf(name)]),
+  )
 }

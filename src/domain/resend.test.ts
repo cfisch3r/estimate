@@ -3,9 +3,15 @@ import { describe, expect, it } from 'vitest'
 import { createEstimate, estimateErrorText, type Estimate } from './estimate'
 import { needsResend, roundKey } from './resend'
 import type { LiveRound } from './types'
+import { participantIdOf } from './testFixtures'
 
 function mine(best: number, likely: number, worst: number): Estimate {
-  const result = createEstimate({ participantId: 'me', best, likely, worst })
+  const result = createEstimate({
+    participantId: participantIdOf('me'),
+    best,
+    likely,
+    worst,
+  })
   if (!result.ok) throw new Error(estimateErrorText(result.error))
   return result.value
 }
@@ -16,7 +22,7 @@ function round(overrides: RevealOverrides<LiveRound> = {}): LiveRound {
     submissions: [],
     revealed: false,
     round: 0,
-    roster: [{ participantId: 'me', submitted: false, connected: true }],
+    roster: [{ participantId: participantIdOf('me'), submitted: false, connected: true }],
     mySubmission: mine(1, 2, 3),
     finalResult: null,
     ...overrides,
@@ -25,13 +31,15 @@ function round(overrides: RevealOverrides<LiveRound> = {}): LiveRound {
 
 describe('needsResend', () => {
   it('is true when my roster entry is missing entirely', () => {
-    expect(needsResend(round({ roster: [] }), 'me')).toBe(true)
+    expect(needsResend(round({ roster: [] }), participantIdOf('me'))).toBe(true)
   })
 
   it('is false with no round, after reveal, or before I have submitted', () => {
-    expect(needsResend(null, 'me')).toBe(false)
-    expect(needsResend(round({ revealed: true, submissions: [] }), 'me')).toBe(false)
-    expect(needsResend(round({ mySubmission: null }), 'me')).toBe(false)
+    expect(needsResend(null, participantIdOf('me'))).toBe(false)
+    expect(
+      needsResend(round({ revealed: true, submissions: [] }), participantIdOf('me')),
+    ).toBe(false)
+    expect(needsResend(round({ mySubmission: null }), participantIdOf('me'))).toBe(false)
   })
 })
 

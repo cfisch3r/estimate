@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { buildSessionSnapshot, snapshotChangeKey } from './snapshot'
-import { aggregateOf, estimateOf, finalizedItemOf, itemOf } from './testFixtures'
+import {
+  aggregateOf,
+  estimateOf,
+  finalizedItemOf,
+  itemOf,
+  participantIdOf,
+} from './testFixtures'
 
 const base = {
   sessionName: 'Sprint 42',
   unit: 'days' as const,
   participantNames: { facilitator: 'Facilitator', a: 'Ada' },
-  connectedParticipantIds: new Set(['a']),
+  connectedParticipantIds: new Set([participantIdOf('a')]),
 }
 
 describe('buildSessionSnapshot', () => {

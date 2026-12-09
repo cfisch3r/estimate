@@ -1,3 +1,4 @@
+import type { ParticipantId } from './participantId'
 import type { RosterEntry } from './types'
 
 /** Where this participant's own estimate stands with the facilitator, derived
@@ -10,7 +11,7 @@ export type DeliveryState = 'sending' | 'submitted' | 'not-delivered'
 
 export function deliveryStateFor(
   roster: RosterEntry[] | undefined,
-  participantId: string,
+  participantId: ParticipantId,
   sendFailed: boolean,
 ): DeliveryState {
   const mine = roster?.find((entry) => entry.participantId === participantId)
