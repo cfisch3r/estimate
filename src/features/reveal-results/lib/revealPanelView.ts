@@ -2,8 +2,6 @@ import { aggregateEstimates, type AggregateValues } from '../../../domain/estima
 import { isFinalized, livePhaseOf } from '../../../domain/item'
 import type { Item } from '../../../domain/types'
 
-/** What the facilitator's live panel shows, by the item's live phase. A
- *  revealed round nobody submitted to has no range. */
 export type RevealPanelView =
   | { phase: 'open'; submittedCount: number }
   | {
