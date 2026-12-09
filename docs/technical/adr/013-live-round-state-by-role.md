@@ -64,8 +64,8 @@ participant round store holds `liveRound: LiveRound | null`.
   role's own: an empty map or a `null` round means "no round yet", not "wrong role".
 - **Against**<br>
   "Only one role's state at a time" is kept by the use cases that set the connection role
-  (start collaborative clears the participant store, join clears the facilitator store,
-  end clears both), checked by their tests rather than by a type. Retry still writes two
+  (start collaborative, join and end each clear both stores), checked by their tests
+  rather than by a type. Retry still writes two
   stores, through its use case: the next round in the facilitator round store, a cleared
   `finalResult` in the session store.
 
@@ -116,9 +116,8 @@ already runs through a use case that can write both stores.
   No store reads or writes another; `architecture-rules.md`, the glossary and ADR-005 drop
   the `patchItem` exception.
 - **The composers keep one role's state**<br>
-  Starting a collaborative session clears the participant round store, joining clears the
-  facilitator round store, and ending a session clears both; each composer's test checks
-  it.
+  Starting a collaborative session, joining one and ending a session each clear both round
+  stores, beside setting the connection role; each composer's test checks it.
 - **Docs follow**<br>
   The `Item` info model in [live-collaboration.md](../../domain/concepts/live-collaboration.md)
   loses its three Live-mode fields, and the round's fields get their own block.
