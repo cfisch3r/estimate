@@ -1,7 +1,7 @@
 import { useId, type KeyboardEvent } from 'react'
 import { Field, FieldLabel, Input } from '../../../shared/ui/Field'
 import { GuardNote } from '../../../shared/ui/GuardNote'
-import { checkFalsePrecision, UNIT_GRANULARITY } from '../../../domain/estimate'
+import { checkFalsePrecision } from '../../../domain/estimate'
 import type { EstimateField, EstimationUnit } from '../../../domain/estimate'
 
 const inputStyle = {
@@ -40,8 +40,7 @@ export function EstimateInput({
   onCommit,
 }: EstimateInputProps) {
   const noteId = useId()
-  const precision =
-    value !== '' ? checkFalsePrecision(Number(value), UNIT_GRANULARITY[unit]) : null
+  const precision = value !== '' ? checkFalsePrecision(Number(value), unit) : null
   const roundingNote = precision?.fired ?? false
   const describedBy = [roundingNote ? noteId : null, invalid ? issueId : null]
     .filter(Boolean)

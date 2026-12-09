@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import {
   checkSymmetricRange,
-  DEFAULT_UNCERTAINTY_INDEX,
-  UNCERTAINTY_LEVELS,
+  DEFAULT_UNCERTAINTY_LEVEL,
   uncertaintyGuidance,
   validateEstimateValues,
   type EstimateField,
@@ -10,6 +9,7 @@ import {
   type EstimationUnit,
   type GuardResult,
   type UncertaintyGuidance,
+  type UncertaintyLevel,
 } from '../../../domain/estimate'
 import {
   describeEstimateIssue,
@@ -33,10 +33,11 @@ export interface ThreePointDraft {
   flushIssue: () => void
   /** True once the three values form a valid estimate. */
   valid: boolean
+  /** The symmetric-range nudge, or null until the entry is valid. */
   symmetricGuard: GuardResult | null
-  phaseIndex: number
-  setPhaseIndex: (index: number) => void
-  /** The phase's guidance for the entered range, or null until one is meaningful. */
+  level: UncertaintyLevel
+  setLevel: (level: UncertaintyLevel) => void
+  /** The phase's guidance for the entered range, or null until it is valid. */
   guidance: UncertaintyGuidance | null
 }
 
@@ -84,17 +85,14 @@ export function useThreePointDraft(
 
   const { issue, flush: flushIssue } = useSettledIssue(currentIssue)
 
-  const symmetricGuard = allFilled
-    ? checkSymmetricRange(bestNum, likelyNum, worstNum)
-    : null
+  const validValues = validation?.ok ? validation.value : null
+  const symmetricGuard = validValues ? checkSymmetricRange(validValues) : null
 
   // The cone-of-uncertainty phase this person selected for their own view (PRD
   // §5). Only the selection lives here; what the phase means for an entered
-  // range is `uncertaintyGuidance`. An out-of-range index yields no guidance.
-  const [phaseIndex, setPhaseIndex] = useState(DEFAULT_UNCERTAINTY_INDEX)
-  const level = UNCERTAINTY_LEVELS[phaseIndex]
-  const guidance =
-    allFilled && level ? uncertaintyGuidance(bestNum, worstNum, level) : null
+  // range is `uncertaintyGuidance`.
+  const [level, setLevel] = useState(DEFAULT_UNCERTAINTY_LEVEL)
+  const guidance = validValues ? uncertaintyGuidance(validValues, level) : null
 
   return {
     values,
@@ -106,8 +104,8 @@ export function useThreePointDraft(
     flushIssue,
     valid: validation?.ok ?? false,
     symmetricGuard,
-    phaseIndex,
-    setPhaseIndex,
+    level,
+    setLevel,
     guidance,
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { DEFAULT_UNCERTAINTY_INDEX } from '../../../domain/estimate'
+import { DEFAULT_UNCERTAINTY_LEVEL } from '../../../domain/estimate'
 import { ISSUE_SETTLE_MS } from './useSettledIssue'
 import { useThreePointDraft } from './useThreePointDraft'
 
@@ -65,7 +65,7 @@ describe('useThreePointDraft', () => {
     it('starts on the default phase with no guidance until all three values are filled', () => {
       const { result } = renderHook(() => useThreePointDraft(null, 'days'))
 
-      expect(result.current.phaseIndex).toBe(DEFAULT_UNCERTAINTY_INDEX)
+      expect(result.current.level).toBe(DEFAULT_UNCERTAINTY_LEVEL)
       expect(result.current.guidance).toBeNull()
     })
 
@@ -76,20 +76,19 @@ describe('useThreePointDraft', () => {
       const atDefault = result.current.guidance
       expect(atDefault).not.toBeNull()
 
-      act(() => result.current.setPhaseIndex(0))
+      act(() => result.current.setLevel('initial-concept'))
 
-      expect(result.current.phaseIndex).toBe(0)
+      expect(result.current.level).toBe('initial-concept')
       expect(result.current.guidance?.guidanceHigh).not.toBe(atDefault?.guidanceHigh)
     })
 
-    it('yields no guidance for an out-of-range phase index', () => {
+    it('yields no guidance or symmetric nudge for an entry that breaks a rule', () => {
       const { result } = renderHook(() =>
-        useThreePointDraft({ best: 2, likely: 4, worst: 9 }, 'days'),
+        useThreePointDraft({ best: 9, likely: 4, worst: 2 }, 'days'),
       )
 
-      act(() => result.current.setPhaseIndex(99))
-
       expect(result.current.guidance).toBeNull()
+      expect(result.current.symmetricGuard).toBeNull()
     })
   })
 })

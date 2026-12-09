@@ -17,12 +17,21 @@ export interface RawEstimateInput extends EstimateValues {
  *  user-facing reason it was refused (submit, finalize). */
 export type ActionResult = { ok: true } | { ok: false; error: string }
 
+declare const ValidEstimateValuesBrand: unique symbol
+
+/** A best / likely / worst triple that keeps every estimate rule: finite, at
+ *  most MAX_ESTIMATE_VALUE, best above 0 and best ≤ likely ≤ worst. Only
+ *  producible via validateEstimateValues(); the brand is compile-time only. */
+export type ValidEstimateValues = EstimateValues & {
+  readonly [ValidEstimateValuesBrand]: true
+}
+
 declare const EstimateBrand: unique symbol
 
 /** Only producible via createEstimate(), which enforces every estimate rule. The
  *  brand is compile-time only, so an Estimate stays plain JSON on the wire and in
  *  session files. */
-export type Estimate = EstimateValues & {
+export type Estimate = ValidEstimateValues & {
   participantId: ParticipantId
   readonly [EstimateBrand]: true
 }
@@ -56,7 +65,7 @@ export type EstimateError =
   | { code: 'non-positive'; fields: ['best'] }
   | EstimateOrderViolation
 
-export type EstimateValuesResult = { ok: true } | { ok: false; error: EstimateError }
+export type EstimateValuesResult = Result<ValidEstimateValues, EstimateError>
 
 /** The descending pair among best / likely and likely / worst, for the values
  *  filled in so far (null = not yet typed). */
@@ -125,7 +134,7 @@ export function validateEstimateValues(
   }
   const violation = findPairViolation(best, likely, worst)
   if (violation) return { ok: false, error: violation }
-  return { ok: true }
+  return { ok: true, value: { best, likely, worst } as ValidEstimateValues }
 }
 
 export function createEstimate(input: RawEstimateInput): Result<Estimate, EstimateError> {

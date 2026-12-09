@@ -6,7 +6,6 @@ import {
   checkFalsePrecision,
   checkOutlier,
   checkSymmetricRange,
-  checkUncertaintyRange,
   createAggregateResult,
   createEstimate,
   estimateErrorText,
@@ -14,8 +13,8 @@ import {
   isEstimationUnit,
   UNCERTAINTY_GUIDANCE,
   UNCERTAINTY_LEVELS,
-  UNIT_GRANULARITY,
   uncertaintyGuidance,
+  validateEstimateValues,
 } from '../../../src/domain/estimate'
 import type {
   AggregateResult,
@@ -223,9 +222,18 @@ When(
   },
 )
 
+/** `best` / `likely` / `worst` once they pass the estimate rules, or null: the
+ *  form shows the broken rule instead of any nudge. */
+function validValues(best: number, likely: number, worst: number) {
+  const values = validateEstimateValues(best, likely, worst)
+  return values.ok ? values.value : null
+}
+
 Then('the symmetric-range nudge {}', (world: QuickPickleWorld, nudge: string) => {
   const { best, likely, worst } = required(data(world), 'range')
-  expect(checkSymmetricRange(best, likely, worst).fired).toBe(
+  const values = validValues(best, likely, worst)
+  if (values === null) throw new Error(`${best} / ${likely} / ${worst} breaks a rule`)
+  expect(checkSymmetricRange(values).fired).toBe(
     expectation(nudge, 'shows', 'does not show'),
   )
 })
@@ -243,10 +251,9 @@ When('the value {float} is entered', (world: QuickPickleWorld, value: number) =>
 
 Then('the rounding suggestion {}', (world: QuickPickleWorld, suggestion: string) => {
   const state = data(world)
-  const granularity = UNIT_GRANULARITY[required(state, 'unit')]
-  expect(checkFalsePrecision(required(state, 'value'), granularity).fired).toBe(
-    expectation(suggestion, 'shows', 'does not show'),
-  )
+  expect(
+    checkFalsePrecision(required(state, 'value'), required(state, 'unit')).fired,
+  ).toBe(expectation(suggestion, 'shows', 'does not show'))
 })
 
 // Uncertainty range
@@ -268,10 +275,17 @@ When(
   },
 )
 
+/** The phase guidance for a range `best` to `worst`, with Likely at Best, or
+ *  null for a range that breaks an estimate rule, as the estimate form gives it. */
+function guidanceFor(best: number, worst: number, level: UncertaintyLevel) {
+  const values = validValues(best, best, worst)
+  return values === null ? null : uncertaintyGuidance(values, level)
+}
+
 /** The ceiling as the app computes it, so "exactly at" isn't lost to rounding. */
 function guidanceCeiling(state: Data): number {
   const best = required(state, 'best')
-  const guidance = uncertaintyGuidance(best, best, required(state, 'level'))
+  const guidance = guidanceFor(best, best, required(state, 'level'))
   if (guidance === null) throw new Error(`No guidance for a best case of ${best}`)
   return guidance.guidanceHigh
 }
@@ -301,7 +315,7 @@ function enteredRange(world: QuickPickleWorld) {
 
 function expectGuidance(world: QuickPickleWorld, nudged: boolean): void {
   const { best, worst, level } = enteredRange(world)
-  expect(uncertaintyGuidance(best, worst, level)).toMatchObject({
+  expect(guidanceFor(best, worst, level)).toMatchObject({
     covered: !nudged,
     guard: { fired: nudged },
   })
@@ -317,8 +331,7 @@ Then('the range gets a calm confirmation', (world: QuickPickleWorld) => {
 
 Then('the range gets no phase guidance', (world: QuickPickleWorld) => {
   const { best, worst, level } = enteredRange(world)
-  expect(uncertaintyGuidance(best, worst, level)).toBeNull()
-  expect(checkUncertaintyRange(best, worst, level).fired).toBe(false)
+  expect(guidanceFor(best, worst, level)).toBeNull()
 })
 
 // Outlier

@@ -16,13 +16,14 @@ export {
   isEstimationUnit,
   UNCERTAINTY_LEVELS,
   UNCERTAINTY_GUIDANCE,
-  DEFAULT_UNCERTAINTY_INDEX,
+  DEFAULT_UNCERTAINTY_LEVEL,
 } from './types'
 export type {
   ActionResult,
   Estimate,
   EstimateField,
   EstimateValues,
+  ValidEstimateValues,
   EstimateError,
   EstimateValuesResult,
   OrderViolation,

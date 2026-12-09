@@ -122,6 +122,5 @@ export const UNCERTAINTY_GUIDANCE: Record<
   },
 }
 
-/** Default selection when a participant hasn't picked a phase yet — index 2,
- *  "Requirements Complete." */
-export const DEFAULT_UNCERTAINTY_INDEX = 2
+/** The phase selected until a person picks one. */
+export const DEFAULT_UNCERTAINTY_LEVEL: UncertaintyLevel = 'requirements-complete'

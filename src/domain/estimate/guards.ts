@@ -1,19 +1,24 @@
-import type { GuardResult, UncertaintyGuidance, UncertaintyLevel } from './types'
-import type { Estimate } from './estimate'
+import type {
+  EstimationUnit,
+  GuardResult,
+  UncertaintyGuidance,
+  UncertaintyLevel,
+} from './types'
+import type { Estimate, ValidEstimateValues } from './estimate'
 import { median } from './aggregate'
-import { UNCERTAINTY_GUIDANCE } from './types'
+import { UNCERTAINTY_GUIDANCE, UNIT_GRANULARITY } from './types'
 
 /** PRD §5 "symmetric range" nudge: fires when (Likely-Best) and (Worst-Likely) are
  *  close to equal, which usually means the worst case hasn't been given the extra
  *  room software estimates need. A gentle nudge, not a block. */
 export function checkSymmetricRange(
-  best: number,
-  likely: number,
-  worst: number,
+  { best, likely, worst }: ValidEstimateValues,
   tolerance = 0.15,
 ): GuardResult {
   const totalRange = worst - best
-  if (totalRange <= 0) {
+  // Best, likely and worst may all be equal: a range with no width has no spans
+  // to compare.
+  if (totalRange === 0) {
     return { fired: false }
   }
   const bestSpan = likely - best
@@ -22,12 +27,10 @@ export function checkSymmetricRange(
   return { fired: deviationPct <= tolerance, deviationPct }
 }
 
-/** PRD §5 "false precision" nudge: fires when a value isn't a multiple of the
- *  unit's expected rounding granularity (see UNIT_GRANULARITY in types.ts). */
-export function checkFalsePrecision(value: number, granularity: number): GuardResult {
-  if (granularity <= 0) {
-    return { fired: false }
-  }
+/** PRD §5 "false precision" nudge: fires when a value isn't a multiple of
+ *  `unit`'s expected rounding granularity (UNIT_GRANULARITY in types.ts). */
+export function checkFalsePrecision(value: number, unit: EstimationUnit): GuardResult {
+  const granularity = UNIT_GRANULARITY[unit]
   const epsilon = 1e-9
   const remainder = Math.abs(value % granularity)
   const distanceToNearestMultiple = Math.min(remainder, granularity - remainder)
@@ -69,18 +72,11 @@ export function checkOutlier(
  *  uncertainty phase — i.e. the declared range is suspiciously tight for how early/
  *  uncertain the item is. Anchored to Best Case, matching the guidance ceiling shown
  *  on the range bar (guidanceHigh = bestCase * highMult/lowMult). Meets-or-exceeds
- *  guidance does not fire — that case gets a calm confirmation instead, not a nudge.
- *  A non-positive best case or worst < best is a validation error, not a narrow-range
- *  signal, so this doesn't fire for either — validateEstimateValues/createEstimate own
- *  flagging those. */
+ *  guidance does not fire — that case gets a calm confirmation instead, not a nudge. */
 export function checkUncertaintyRange(
-  best: number,
-  worst: number,
+  { best, worst }: ValidEstimateValues,
   level: UncertaintyLevel,
 ): GuardResult {
-  if (best <= 0 || worst < best) {
-    return { fired: false }
-  }
   const { lowMult, highMult } = UNCERTAINTY_GUIDANCE[level]
   const guidanceRatio = highMult / lowMult
   const actualRatio = worst / best
@@ -93,22 +89,16 @@ export function checkUncertaintyRange(
 /** The cone-of-uncertainty guidance for an entered range (PRD §5), in one
  *  place so every consumer applies the same rule: the guidance ceiling
  *  (`guidanceHigh = best * highMult/lowMult`), whether the entered worst case
- *  already `covered`s it, and the `guard` nudge from `checkUncertaintyRange`.
- *  Null when the range is not meaningful to anchor guidance to — a non-positive
- *  best case, or worst below best (validation errors, not narrow-range signals). */
+ *  already `covered`s it, and the `guard` nudge from `checkUncertaintyRange`. */
 export function uncertaintyGuidance(
-  best: number,
-  worst: number,
+  values: ValidEstimateValues,
   level: UncertaintyLevel,
-): UncertaintyGuidance | null {
-  if (best <= 0 || worst < best) {
-    return null
-  }
+): UncertaintyGuidance {
   const { lowMult, highMult } = UNCERTAINTY_GUIDANCE[level]
-  const guidanceHigh = best * (highMult / lowMult)
+  const guidanceHigh = values.best * (highMult / lowMult)
   return {
     guidanceHigh,
-    covered: worst >= guidanceHigh,
-    guard: checkUncertaintyRange(best, worst, level),
+    covered: values.worst >= guidanceHigh,
+    guard: checkUncertaintyRange(values, level),
   }
 }

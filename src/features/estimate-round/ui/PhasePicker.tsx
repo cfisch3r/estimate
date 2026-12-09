@@ -7,11 +7,15 @@ import {
 import './phase-picker.css'
 import { CaretLeftIcon } from '@phosphor-icons/react/dist/csr/CaretLeft'
 import { CaretRightIcon } from '@phosphor-icons/react/dist/csr/CaretRight'
-import { UNCERTAINTY_LEVELS, UNCERTAINTY_GUIDANCE } from '../../../domain/estimate'
+import {
+  UNCERTAINTY_LEVELS,
+  UNCERTAINTY_GUIDANCE,
+  type UncertaintyLevel,
+} from '../../../domain/estimate'
 
 interface PhasePickerProps {
-  index: number
-  onChange: (index: number) => void
+  level: UncertaintyLevel
+  onChange: (level: UncertaintyLevel) => void
   className?: string
 }
 
@@ -130,7 +134,8 @@ const LOG_MIN = Math.log(0.2)
 const LOG_MAX = Math.log(5)
 const logPct = (mult: number) => ((Math.log(mult) - LOG_MIN) / (LOG_MAX - LOG_MIN)) * 100
 
-export function PhasePicker({ index, onChange, className }: PhasePickerProps) {
+export function PhasePicker({ level, onChange, className }: PhasePickerProps) {
+  const index = UNCERTAINTY_LEVELS.indexOf(level)
   const [dragPct, setDragPct] = useState<number | null>(null)
   const [snapping, setSnapping] = useState(false)
   const trackRef = useRef<HTMLDivElement>(null)
@@ -157,7 +162,7 @@ export function PhasePicker({ index, onChange, className }: PhasePickerProps) {
   }, [])
 
   function snapTo(nextIndex: number) {
-    onChange(Math.max(0, Math.min(LAST, nextIndex)))
+    onChange(UNCERTAINTY_LEVELS[Math.max(0, Math.min(LAST, nextIndex))]!)
     setSnapping(true)
     if (snapTimeoutRef.current) {
       clearTimeout(snapTimeoutRef.current)

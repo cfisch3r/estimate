@@ -60,7 +60,7 @@ export function ThreePointEstimateForm({
         onInfoOpen={() => open('phase')}
         onInfoClose={close}
       >
-        <PhasePicker index={draft.phaseIndex} onChange={draft.setPhaseIndex} />
+        <PhasePicker level={draft.level} onChange={draft.setLevel} />
       </GroupBox>
 
       <ThreePointEstimateFields

@@ -10,14 +10,15 @@ import { est } from './testHelpers'
 describe('checkSymmetricRange', () => {
   it('respects a custom tolerance at the boundary', () => {
     // spans of 3 and 5 across a range of 8 -> 25% deviation
-    expect(checkSymmetricRange(2, 5, 10, 0.2).fired).toBe(false)
-    expect(checkSymmetricRange(2, 5, 10, 0.3).fired).toBe(true)
+    expect(checkSymmetricRange(est('a', 2, 5, 10), 0.2).fired).toBe(false)
+    expect(checkSymmetricRange(est('a', 2, 5, 10), 0.3).fired).toBe(true)
   })
 })
 
 describe('checkFalsePrecision', () => {
-  it('does not fire for a non-positive granularity (nothing meaningful to round to)', () => {
-    expect(checkFalsePrecision(3.7, 0).fired).toBe(false)
+  it("rounds to the unit's own granularity", () => {
+    expect(checkFalsePrecision(3.5, 'days').fired).toBe(false)
+    expect(checkFalsePrecision(3.5, 'hours').fired).toBe(true)
   })
 })
 
@@ -36,7 +37,7 @@ describe('checkOutlier', () => {
 describe('checkUncertaintyRange', () => {
   it('computes deviationPct as how far short of the guidance ratio the actual ratio falls', () => {
     // guidance ratio 1.5/0.67 ≈ 2.2388, actual ratio 15/10 = 1.5 -> 1 - 1.5/2.2388 ≈ 0.33
-    const result = checkUncertaintyRange(10, 15, 'requirements-complete')
+    const result = checkUncertaintyRange(est('a', 10, 12, 15), 'requirements-complete')
     expect(result.deviationPct).toBeCloseTo(0.33, 2)
   })
 })
