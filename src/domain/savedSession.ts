@@ -4,6 +4,7 @@ import {
   isEstimationUnit,
 } from './estimate'
 import type { AggregateResult, AggregateValues, EstimationUnit, Result } from './estimate'
+import { createItemId } from './itemId'
 import { createItemTitle } from './itemTitle'
 import type { Item, SessionRole } from './types'
 
@@ -31,7 +32,8 @@ export type SavedSession = {
 export type SavedSessionInput = {
   sessionName: string
   unit: string
-  items: (Pick<Item, 'id' | 'description' | 'notes'> & {
+  items: (Pick<Item, 'description' | 'notes'> & {
+    id: string
     title: string
     finalResult: AggregateValues | null
   })[]
@@ -58,9 +60,8 @@ function savedItemOf(
   item: ItemInput,
   position: number,
 ): Result<SavedItem, SavedSessionError> {
-  if (item.id.trim().length === 0) {
-    return { ok: false, error: { code: 'item-without-id', position } }
-  }
+  const id = createItemId(item.id)
+  if (!id.ok) return { ok: false, error: { code: 'item-without-id', position } }
   const title = createItemTitle(item.title)
   if (!title.ok) return { ok: false, error: { code: 'item-without-title', position } }
   let finalResult: AggregateResult | null = null
@@ -79,8 +80,11 @@ function savedItemOf(
     }
     finalResult = result.value
   }
-  const { id, description, notes } = item
-  return { ok: true, value: { id, title: title.value, description, notes, finalResult } }
+  const { description, notes } = item
+  return {
+    ok: true,
+    value: { id: id.value, title: title.value, description, notes, finalResult },
+  }
 }
 
 /**
@@ -117,7 +121,9 @@ export function createSavedSession(
 
 /** What a save keeps of `session`: everything but a running live round, whose
  *  estimates belong to participants of a session that won't exist when it is
- *  restored. The session's own items already keep every rule. */
+ *  restored. The types carry every item rule but one: unique ids, which hold
+ *  because a new item gets a fresh UUID and a restored one comes from a
+ *  checked saved session. */
 export function savedSessionOf(session: SessionContent): SavedSession {
   return {
     sessionName: session.sessionName,

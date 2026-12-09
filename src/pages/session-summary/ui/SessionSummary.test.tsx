@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router'
 import { SessionSummary } from './SessionSummary'
 import { useSessionStore } from '../../../application/testing'
 import type { Item } from '../../../domain/types'
-import { aggregateOf, itemTitleOf } from '../../../domain/testFixtures'
+import { aggregateOf, itemTitleOf, itemIdOf } from '../../../domain/testFixtures'
 
 const { navigateMock } = vi.hoisted(() => ({ navigateMock: vi.fn() }))
 
@@ -25,7 +25,7 @@ function renderSessionSummary() {
 
 function item(id: string, title: string, finalResult: Item['finalResult'] = null): Item {
   return {
-    id,
+    id: itemIdOf(id),
     title: itemTitleOf(title),
     description: '',
     notes: '',
@@ -80,7 +80,7 @@ describe('SessionSummary', () => {
     const user = userEvent.setup()
     useSessionStore.setState({
       items: [item('1', 'Migrate auth', finalized)],
-      activeItemId: '1',
+      activeItemId: itemIdOf('1'),
     })
 
     renderSessionSummary()

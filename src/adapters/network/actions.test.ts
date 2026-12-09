@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { createTypedActions, type ActionRoom } from './actions'
 import { computeCI90, createEstimate } from '../../domain/estimate'
 import type { SessionSnapshot } from '../../domain/types'
-import { displayNameOf, participantIdOf, itemTitleOf } from '../../domain/testFixtures'
+import {
+  displayNameOf,
+  participantIdOf,
+  itemTitleOf,
+  itemIdOf,
+} from '../../domain/testFixtures'
 
 /** A fake message action. `deliver` is the handler the code under test
  *  subscribed with `onMessage`, so a test calls it as an incoming message. */
@@ -69,7 +74,12 @@ describe('createTypedActions', () => {
     const actions = createTypedActions(room)
     requestActionsByName.submitEstimate!.request.mockResolvedValue({ ok: true })
 
-    await actions.sendEstimate('item-1', validEstimate.value, 2, 'facilitator-peer')
+    await actions.sendEstimate(
+      itemIdOf('item-1'),
+      validEstimate.value,
+      2,
+      'facilitator-peer',
+    )
 
     expect(requestActionsByName.submitEstimate!.request).toHaveBeenCalledWith(
       { itemId: 'item-1', estimate: validEstimate.value, round: 2 },
@@ -84,7 +94,12 @@ describe('createTypedActions', () => {
     requestActionsByName.submitEstimate!.request.mockRejectedValue(error)
 
     await expect(
-      actions.sendEstimate('item-1', validEstimate.value, 2, 'facilitator-peer'),
+      actions.sendEstimate(
+        itemIdOf('item-1'),
+        validEstimate.value,
+        2,
+        'facilitator-peer',
+      ),
     ).rejects.toBe(error)
   })
 
@@ -145,6 +160,14 @@ describe('createTypedActions', () => {
       'an envelope with an empty item id',
       {
         itemId: '',
+        round: 2,
+        estimate: { participantId: 'b', best: 1, likely: 2, worst: 3 },
+      },
+    ],
+    [
+      'an envelope with a whitespace-only item id',
+      {
+        itemId: '   ',
         round: 2,
         estimate: { participantId: 'b', best: 1, likely: 2, worst: 3 },
       },
@@ -211,7 +234,7 @@ describe('createTypedActions', () => {
   })
 
   const item = {
-    id: 'item-1',
+    id: itemIdOf('item-1'),
     title: itemTitleOf('Retry queue'),
     description: 'exponential backoff',
   }
@@ -534,6 +557,39 @@ describe('createTypedActions', () => {
     )
 
     expect(cb).not.toHaveBeenCalled()
+  })
+
+  it('drops an incoming snapshot whose currentItem has a blank id', () => {
+    const { room, actionsByName } = makeFakeRoom()
+    const actions = createTypedActions(room)
+    const cb = vi.fn()
+    actions.onSyncState(cb)
+
+    actionsByName.syncState!.deliver?.(
+      {
+        currentItem: { id: '  ', title: 'Login', description: '' },
+        submissions: [],
+        finalizedItemIds: [],
+      },
+      { peerId: 'peer-1' },
+    )
+
+    expect(cb).not.toHaveBeenCalled()
+  })
+
+  it('drops a blank finalized item id on its own, keeping the snapshot', () => {
+    const { room, actionsByName } = makeFakeRoom()
+    const actions = createTypedActions(room)
+    const cb = vi.fn()
+    actions.onSyncState(cb)
+
+    actionsByName.syncState!.deliver?.(
+      { currentItem: null, submissions: [], finalizedItemIds: ['item-1', ' ', 'item-2'] },
+      { peerId: 'peer-1' },
+    )
+
+    expect(cb).toHaveBeenCalledTimes(1)
+    expect(cb.mock.calls[0]?.[0].finalizedItemIds).toEqual(['item-1', 'item-2'])
   })
 
   it("trims the title of an incoming snapshot's currentItem", () => {

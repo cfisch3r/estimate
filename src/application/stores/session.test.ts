@@ -6,7 +6,7 @@ import {
   estimateErrorText,
 } from '../../domain/estimate'
 import { patchItem, useSessionStore } from './session'
-import { participantIdOf, itemTitleOf } from '../../domain/testFixtures'
+import { participantIdOf, itemTitleOf, itemIdOf } from '../../domain/testFixtures'
 
 function resetStore() {
   useSessionStore.setState({
@@ -136,7 +136,7 @@ describe('startSession', () => {
   })
 
   it('clears the selection when there are no items', () => {
-    useSessionStore.getState().selectItem('stale')
+    useSessionStore.getState().selectItem(itemIdOf('stale'))
     useSessionStore.getState().startSession()
     expect(useSessionStore.getState().activeItemId).toBeNull()
   })

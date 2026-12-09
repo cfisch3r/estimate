@@ -6,6 +6,7 @@ import {
   finalizedItemOf,
   itemOf,
   participantIdOf,
+  itemIdOf,
 } from './testFixtures'
 
 const base = {
@@ -41,7 +42,7 @@ describe('buildSessionSnapshot', () => {
     const snapshot = buildSessionSnapshot({
       ...base,
       items: [itemOf({ id: 'x' }), finalizedItemOf({ id: 'done' })],
-      activeItemId: 'x',
+      activeItemId: itemIdOf('x'),
     })
     expect(snapshot.finalResult).toBeNull()
   })
@@ -52,7 +53,7 @@ describe('snapshotChangeKey', () => {
     const snapshot = buildSessionSnapshot({
       ...base,
       items: [itemOf({ id: 'x', revealed: true, submissions: [estimateOf('a')] })],
-      activeItemId: 'x',
+      activeItemId: itemIdOf('x'),
     })
     expect(snapshotChangeKey({ ...snapshot, submissions: [] })).toBe(
       snapshotChangeKey(snapshot),
@@ -66,7 +67,7 @@ describe('snapshotChangeKey', () => {
     const snapshot = buildSessionSnapshot({
       ...base,
       items: [itemOf({ id: 'x' })],
-      activeItemId: 'x',
+      activeItemId: itemIdOf('x'),
     })
     expect(
       snapshotChangeKey({ ...snapshot, finalResult: aggregateOf(2, 3, 6) }),

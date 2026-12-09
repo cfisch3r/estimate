@@ -1,3 +1,4 @@
+import { createItemId, type ItemId } from '../../domain/itemId'
 import type { ItemTitle } from '../../domain/itemTitle'
 import { create } from 'zustand'
 import { DEFAULT_ESTIMATION_UNIT } from '../../domain/estimate'
@@ -18,7 +19,7 @@ export interface SessionStore {
   sessionName: string
   unit: EstimationUnit
   items: Item[]
-  activeItemId: string | null
+  activeItemId: ItemId | null
   /** What the last save or load held — what "unsaved changes" compares
    *  against. Null until the first save or load. */
   savedBaseline: SavedSession | null
@@ -35,17 +36,17 @@ export interface SessionStore {
   setSessionName: (name: string) => void
   setUnit: (unit: EstimationUnit) => void
   addItem: (title: ItemTitle, description?: string) => void
-  setItemTitle: (id: string, title: ItemTitle) => void
-  removeItem: (id: string) => void
+  setItemTitle: (id: ItemId, title: ItemTitle) => void
+  removeItem: (id: ItemId) => void
   reorderItems: (fromIndex: number, toIndex: number) => void
   /** Passing null clears the selection (e.g. after finalizing the last item
    *  that still needed one), showing the "all items finalized" empty state. */
-  selectItem: (id: string | null) => void
+  selectItem: (id: ItemId | null) => void
   /** Start a mode on this session: mark it started and select the first item
    *  that still needs an estimate (null if none). */
   startSession: () => void
-  setItemNotes: (id: string, notes: string) => void
-  setItemDescription: (id: string, description: string) => void
+  setItemNotes: (id: ItemId, notes: string) => void
+  setItemDescription: (id: ItemId, description: string) => void
   /** Back to a new session: every field as it starts, the default unit
    *  included — a participant's unit and name come from the facilitator's
    *  snapshot and must not leak into the next session. The one definition of
@@ -77,7 +78,7 @@ export const useSessionStore = create<SessionStore>((set) => ({
   setUnit: (unit) => set({ unit }),
 
   addItem: (title, description = '') =>
-    set((state) => appendItem(state, { id: crypto.randomUUID(), title, description })),
+    set((state) => appendItem(state, { id: freshItemId(), title, description })),
 
   setItemTitle: (id, title) =>
     set((state) => ({ items: renameItem(state.items, id, title) })),
@@ -119,8 +120,14 @@ export const useSessionStore = create<SessionStore>((set) => ({
  *  consumed only by `round.ts`, so round mechanics stay out of this store's
  *  interface — see ADR-005, Option D. */
 export function patchItem(
-  id: string,
+  id: ItemId,
   patch: Partial<Pick<Item, 'finalResult' | 'revealed' | 'round' | 'submissions'>>,
 ): void {
   useSessionStore.setState((state) => ({ items: updateItem(state.items, id, patch) }))
+}
+
+function freshItemId(): ItemId {
+  const id = createItemId(crypto.randomUUID())
+  if (!id.ok) throw new Error('crypto.randomUUID() returned a blank id')
+  return id.value
 }

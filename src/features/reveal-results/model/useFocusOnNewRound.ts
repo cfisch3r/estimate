@@ -1,3 +1,4 @@
+import type { ItemId } from '../../../domain/itemId'
 import { useEffect, useRef } from 'react'
 import { isNewRound } from '../../../domain/round'
 
@@ -6,7 +7,7 @@ import { isNewRound } from '../../../domain/round'
  *  button is disabled with no submissions), which would drop focus to
  *  <body>; attach the ref to an element that is on screen in every state. */
 export function useFocusOnNewRound<T extends HTMLElement>(item: {
-  id: string
+  id: ItemId
   round: number
 }) {
   const ref = useRef<T>(null)

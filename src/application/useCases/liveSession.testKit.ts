@@ -2,6 +2,7 @@
 // that serves both roles, a way to seed the three stores, and the wiring under
 // test. A `.testKit.ts` file may be imported by test files only
 // (dependency-cruiser `test-kit-only-in-tests`).
+import type { ItemId } from '../../domain/itemId'
 import { vi } from 'vitest'
 import type { EstimationUnit } from '../../domain/estimate'
 import type { Item, LiveRound } from '../../domain/types'
@@ -23,7 +24,7 @@ type SessionPatch = Partial<{
   sessionName: string
   unit: EstimationUnit
   items: Item[]
-  activeItemId: string | null
+  activeItemId: ItemId | null
 }>
 type ConnectionPatch = Partial<ConnectionFieldsState>
 type RoundPatch = Partial<{ liveRound: LiveRound | null }>

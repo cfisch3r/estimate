@@ -1,3 +1,4 @@
+import type { ItemId } from '../../../src/domain/itemId'
 import { expect } from 'vitest'
 import { Given, When, Then } from 'quickpickle'
 import type { DataTable, QuickPickleWorld } from 'quickpickle'
@@ -31,6 +32,7 @@ import {
   estimateOf,
   itemOf,
   itemTitleOf,
+  itemIdOf,
 } from '../../../src/domain/testFixtures'
 import type { Item } from '../../../src/domain/types'
 
@@ -82,7 +84,7 @@ function itemWithState(base: Partial<Item>, state: string | undefined): Item {
   )
 }
 
-function idOf(session: SessionContent, title: string): string {
+function idOf(session: SessionContent, title: string): ItemId {
   const item = session.items.find((candidate) => candidate.title === title)
   if (!item) throw new Error(`The session has no item "${title}"`)
   return item.id
@@ -122,14 +124,15 @@ function expectItems(items: (Item | SavedSession['items'][number])[], table: Dat
 Given(
   'a session named {string} estimated in {word} with the items',
   (world: QuickPickleWorld, sessionName: string, unit: string, table: DataTable) => {
-    const items = table
-      .hashes()
-      .map((row, index) =>
-        itemWithState(
-          { id: row.id ?? `item-${index + 1}`, title: itemTitleOf(row.item ?? '') },
-          row.state,
-        ),
-      )
+    const items = table.hashes().map((row, index) =>
+      itemWithState(
+        {
+          id: itemIdOf(row.id ?? `item-${index + 1}`),
+          title: itemTitleOf(row.item ?? ''),
+        },
+        row.state,
+      ),
+    )
     const state = data(world)
     state.session = { sessionName, unit: unit as EstimationUnit, items }
     state.baseline = null
@@ -365,7 +368,7 @@ When('the item {string} is added', (world: QuickPickleWorld, title: string) => {
     const added = appendItem(
       { items: session.items, activeItemId: null },
       {
-        id: `added-${session.items.length + 1}`,
+        id: itemIdOf(`added-${session.items.length + 1}`),
         title: itemTitleOf(title),
         description: '',
       },

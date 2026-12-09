@@ -6,11 +6,11 @@ import { axe } from 'jest-axe'
 import { SessionSidebar } from './SessionSidebar'
 import { useSessionStore } from '../../../application/testing'
 import type { Item } from '../../../domain/types'
-import { aggregateOf, itemTitleOf } from '../../../domain/testFixtures'
+import { aggregateOf, itemTitleOf, itemIdOf } from '../../../domain/testFixtures'
 
 function item(id: string, title: string, finalResult: Item['finalResult'] = null): Item {
   return {
-    id,
+    id: itemIdOf(id),
     title: itemTitleOf(title),
     description: '',
     notes: '',
@@ -29,7 +29,7 @@ function renderSidebar(
 ) {
   useSessionStore.setState({
     items: [item('1', 'A'), item('2', 'B')],
-    activeItemId: '1',
+    activeItemId: itemIdOf('1'),
     ...state,
   })
   return render(<SessionSidebar {...props} />)
@@ -49,14 +49,14 @@ describe('SessionSidebar', () => {
   it('shows the finalized/total count', () => {
     renderSidebar({
       items: [item('1', 'A', finalized), item('2', 'B'), item('3', 'C')],
-      activeItemId: '2',
+      activeItemId: itemIdOf('2'),
     })
 
     expect(screen.getByText('1/3 finalized')).toBeInTheDocument()
   })
 
   it('marks the active item row distinctly from inactive rows', () => {
-    renderSidebar({ activeItemId: '1' })
+    renderSidebar({ activeItemId: itemIdOf('1') })
 
     expect(screen.getByText('A').closest('[data-active]')).toHaveAttribute(
       'data-active',
@@ -69,7 +69,7 @@ describe('SessionSidebar', () => {
   })
 
   it('exposes the active row to assistive tech with aria-current and hides the decorative marker', () => {
-    renderSidebar({ activeItemId: '1' })
+    renderSidebar({ activeItemId: itemIdOf('1') })
 
     const active = screen.getByRole('button', { name: 'A' })
     expect(active).toHaveAttribute('aria-current', 'true')
@@ -78,7 +78,7 @@ describe('SessionSidebar', () => {
   })
 
   it('sets no aria-current when the active highlight is turned off', () => {
-    renderSidebar({ activeItemId: '1' }, { highlightActive: false })
+    renderSidebar({ activeItemId: itemIdOf('1') }, { highlightActive: false })
 
     for (const button of screen.getAllByRole('button', { name: /^(A|B)$/ })) {
       expect(button).not.toHaveAttribute('aria-current')
@@ -109,7 +109,7 @@ describe('SessionSidebar', () => {
 
   it('requires a second click to remove an item, and never also selects it', async () => {
     const user = userEvent.setup()
-    renderSidebar({ activeItemId: '1' })
+    renderSidebar({ activeItemId: itemIdOf('1') })
 
     const bRow = screen.getByText('B').closest('.session-sidebar-row')!
     await user.click(bRow.querySelector('button[aria-label="Remove item"]')!)
@@ -197,7 +197,7 @@ describe('SessionSidebar', () => {
   })
 
   it('shows no row as active when highlightActive is off', () => {
-    renderSidebar({ activeItemId: '1' }, { highlightActive: false })
+    renderSidebar({ activeItemId: itemIdOf('1') }, { highlightActive: false })
 
     expect(screen.getByText('A').closest('[data-active]')).toHaveAttribute(
       'data-active',

@@ -8,7 +8,7 @@ import { Header } from './Header'
 import { useSessionStore, useConnectionStore } from '../application/testing'
 import { savedSessionOf } from '../domain/savedSession'
 import type { Item } from '../domain/types'
-import { itemTitleOf } from '../domain/testFixtures'
+import { itemTitleOf, itemIdOf } from '../domain/testFixtures'
 
 const { disconnectMock, navigateMock } = vi.hoisted(() => ({
   disconnectMock: vi.fn(),
@@ -184,7 +184,7 @@ describe('Header', () => {
   )
 
   const storyItem: Item = {
-    id: '1',
+    id: itemIdOf('1'),
     title: itemTitleOf('A'),
     description: '',
     notes: '',
@@ -200,7 +200,7 @@ describe('Header', () => {
     useSessionStore.setState({
       sessionName: 'My session',
       items: [storyItem],
-      activeItemId: '1',
+      activeItemId: itemIdOf('1'),
       savedBaseline: savedSessionOf({
         sessionName: 'My session',
         unit: 'days',

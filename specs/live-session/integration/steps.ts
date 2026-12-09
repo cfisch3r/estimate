@@ -3,6 +3,7 @@ import type { CandidateKind, DiagnosticEntry } from '../../../src/domain/diagnos
 import type { DisplayName } from '../../../src/domain/displayName'
 import type { Estimate } from '../../../src/domain/estimate'
 import type { ItemTitle } from '../../../src/domain/itemTitle'
+import type { ItemId } from '../../../src/domain/itemId'
 import type { ParticipantId } from '../../../src/domain/participantId'
 import type { SessionCode } from '../../../src/domain/sessionCode'
 import type { LiveSession } from '../../../src/application/ports/outbound/networkTransport'
@@ -481,12 +482,14 @@ Then('the two ids differ', ({ state }) => {
  *  domain, written out because integration steps take only types from src/. */
 const FACILITATOR = 'facilitator'
 
+// Casts, not the factories: integration steps take only types from src/. The
+// titles come from the feature file and are never blank.
+const itemIdFor = (title: string) => title.toLowerCase() as ItemId
+
 /** A snapshot whose only distinguishing content is its item's title. */
 function snapshotOf(title: string): SessionSnapshot {
   return {
-    // A cast, not createItemTitle: integration steps take only types from src/.
-    // The titles come from the feature file and are never blank.
-    currentItem: { id: title.toLowerCase(), title: title as ItemTitle, description: '' },
+    currentItem: { id: itemIdFor(title), title: title as ItemTitle, description: '' },
     sessionName: '',
     unit: 'days',
     revealed: false,
@@ -632,7 +635,7 @@ When(
       likely: 2,
       worst: 4,
     }
-    await session.sendEstimate(title.toLowerCase(), estimate as Estimate, 0)
+    await session.sendEstimate(itemIdFor(title), estimate as Estimate, 0)
   },
 )
 

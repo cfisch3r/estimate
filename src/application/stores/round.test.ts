@@ -4,7 +4,12 @@ import { useRoundStore } from './round'
 import { useSessionStore } from './session'
 import { useConnectionStore } from './connection'
 import type { Item } from '../../domain/types'
-import { aggregateOf, participantIdOf, itemTitleOf } from '../../domain/testFixtures'
+import {
+  aggregateOf,
+  participantIdOf,
+  itemTitleOf,
+  itemIdOf,
+} from '../../domain/testFixtures'
 
 function resetStore() {
   useSessionStore.setState({
@@ -34,7 +39,7 @@ function makeEstimate(overrides: Partial<Estimate> = {}): Estimate {
 }
 
 const snapshotItem = {
-  id: 'item-1',
+  id: itemIdOf('item-1'),
   title: itemTitleOf('Retry queue'),
   description: 'backoff',
 }
@@ -67,7 +72,7 @@ describe('applyRemoteEstimate', () => {
     useSessionStore.setState({
       items: [
         {
-          id: 'i1',
+          id: itemIdOf('i1'),
           title: itemTitleOf('Retry queue'),
           description: '',
           notes: '',
@@ -78,7 +83,7 @@ describe('applyRemoteEstimate', () => {
           ...overrides,
         },
       ],
-      activeItemId: 'i1',
+      activeItemId: itemIdOf('i1'),
     })
   }
 
@@ -87,17 +92,17 @@ describe('applyRemoteEstimate', () => {
     const round = useRoundStore.getState()
 
     round.applyRemoteEstimate(
-      'i1',
+      itemIdOf('i1'),
       makeEstimate({ participantId: participantIdOf('a') }),
       0,
     )
     round.applyRemoteEstimate(
-      'i1',
+      itemIdOf('i1'),
       makeEstimate({ participantId: participantIdOf('a'), worst: 9 }),
       0,
     )
     round.applyRemoteEstimate(
-      'i1',
+      itemIdOf('i1'),
       makeEstimate({ participantId: participantIdOf('b') }),
       0,
     )
@@ -115,7 +120,7 @@ describe('applyRemoteEstimate', () => {
     useRoundStore
       .getState()
       .applyRemoteEstimate(
-        'a-finalized-item',
+        itemIdOf('a-finalized-item'),
         makeEstimate({ participantId: participantIdOf('a') }),
         0,
       )
@@ -126,13 +131,17 @@ describe('applyRemoteEstimate', () => {
     seedActiveItem({ revealed: true })
     useRoundStore
       .getState()
-      .applyRemoteEstimate('i1', makeEstimate({ participantId: participantIdOf('a') }), 0)
+      .applyRemoteEstimate(
+        itemIdOf('i1'),
+        makeEstimate({ participantId: participantIdOf('a') }),
+        0,
+      )
     expect(useSessionStore.getState().items[0]!.submissions).toHaveLength(0)
   })
 
   it('is a no-op when no item is active', () => {
     useSessionStore.setState({ items: [], activeItemId: null })
-    useRoundStore.getState().applyRemoteEstimate('i1', makeEstimate(), 0)
+    useRoundStore.getState().applyRemoteEstimate(itemIdOf('i1'), makeEstimate(), 0)
     expect(useSessionStore.getState().items).toEqual([])
   })
 
@@ -140,7 +149,11 @@ describe('applyRemoteEstimate', () => {
     seedActiveItem({ round: 2 })
     useRoundStore
       .getState()
-      .applyRemoteEstimate('i1', makeEstimate({ participantId: participantIdOf('a') }), 1)
+      .applyRemoteEstimate(
+        itemIdOf('i1'),
+        makeEstimate({ participantId: participantIdOf('a') }),
+        1,
+      )
     expect(useSessionStore.getState().items[0]!.submissions).toHaveLength(0)
   })
 
@@ -148,7 +161,11 @@ describe('applyRemoteEstimate', () => {
     seedActiveItem({ round: 2 })
     useRoundStore
       .getState()
-      .applyRemoteEstimate('i1', makeEstimate({ participantId: participantIdOf('a') }), 2)
+      .applyRemoteEstimate(
+        itemIdOf('i1'),
+        makeEstimate({ participantId: participantIdOf('a') }),
+        2,
+      )
     expect(useSessionStore.getState().items[0]!.submissions).toHaveLength(1)
   })
 })
@@ -159,7 +176,7 @@ describe('revealRound / retryRound / finalizeLiveItem (facilitator)', () => {
     useSessionStore.setState({
       items: [
         {
-          id: 'i1',
+          id: itemIdOf('i1'),
           title: itemTitleOf('Retry queue'),
           description: '',
           notes: '',
@@ -170,7 +187,7 @@ describe('revealRound / retryRound / finalizeLiveItem (facilitator)', () => {
           ...overrides,
         },
         {
-          id: 'i2',
+          id: itemIdOf('i2'),
           title: itemTitleOf('Next'),
           description: '',
           notes: '',
@@ -180,13 +197,13 @@ describe('revealRound / retryRound / finalizeLiveItem (facilitator)', () => {
           round: 0,
         },
       ],
-      activeItemId: 'i1',
+      activeItemId: itemIdOf('i1'),
     })
   }
 
   it('revealRound flips the flag on the target item', () => {
     seed()
-    useRoundStore.getState().revealRound('i1')
+    useRoundStore.getState().revealRound(itemIdOf('i1'))
     expect(useSessionStore.getState().items[0]!.revealed).toBe(true)
   })
 
@@ -195,7 +212,7 @@ describe('revealRound / retryRound / finalizeLiveItem (facilitator)', () => {
       revealed: true,
       submissions: [makeEstimate({ participantId: participantIdOf('a') })],
     })
-    useRoundStore.getState().retryRound('i1')
+    useRoundStore.getState().retryRound(itemIdOf('i1'))
     expect(useSessionStore.getState().items[0]!).toMatchObject({
       revealed: false,
       submissions: [],
@@ -204,8 +221,8 @@ describe('revealRound / retryRound / finalizeLiveItem (facilitator)', () => {
 
   it('retryRound bumps the round counter', () => {
     seed({ round: 3 })
-    useRoundStore.getState().retryRound('i1')
-    useRoundStore.getState().retryRound('i1')
+    useRoundStore.getState().retryRound(itemIdOf('i1'))
+    useRoundStore.getState().retryRound(itemIdOf('i1'))
     expect(useSessionStore.getState().items[0]!.round).toBe(5)
   })
 
@@ -215,7 +232,7 @@ describe('revealRound / retryRound / finalizeLiveItem (facilitator)', () => {
 
     // retryRound also backs the confirm-guarded "Reopen item" control for an
     // already-finalized item, so the stale range must not survive the reopen.
-    useRoundStore.getState().retryRound('i1')
+    useRoundStore.getState().retryRound(itemIdOf('i1'))
 
     expect(useSessionStore.getState().items[0]!.finalResult).toBeNull()
   })
