@@ -1,3 +1,7 @@
+import {
+  createAttemptNumber,
+  type AttemptNumber,
+} from '../../domain/diagnosis/attemptNumber'
 import { candidateKind, candidatesInSdp } from '../../domain/diagnosis/candidates'
 import {
   iceConnectionStateOf,
@@ -70,14 +74,15 @@ export function createRecordingPeerConnection(
   }
 
   return class RecordingPeerConnection extends Base {
-    #attempt: number | undefined
+    #attempt: AttemptNumber | undefined
     #candidatesRecorded = false
 
     constructor(...args: ConstructorParameters<typeof RTCPeerConnection>) {
       super(...args)
       this.addEventListener('signalingstatechange', () => {
         if (this.#attempt === undefined && this.remoteDescription) {
-          this.#attempt = ++attempts
+          const next = createAttemptNumber(++attempts)
+          if (next.ok) this.#attempt = next.value
         }
       })
       this.addEventListener('connectionstatechange', () => {
@@ -124,7 +129,7 @@ export function createRecordingPeerConnection(
     }
 
     /** Both sides' candidate kinds, once: they're final when the attempt settles. */
-    #recordCandidates(attempt: number): void {
+    #recordCandidates(attempt: AttemptNumber): void {
       if (this.#candidatesRecorded) return
       this.#candidatesRecorded = true
       for (const [side, description] of [

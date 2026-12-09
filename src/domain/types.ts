@@ -96,13 +96,19 @@ export type SessionSnapshot = RoundReveal & {
 
 export type SessionMode = 'manual' | 'live'
 
-export type SessionRole = 'facilitator' | 'participant'
+export const SESSION_ROLES = ['facilitator', 'participant'] as const
+
+export type SessionRole = (typeof SESSION_ROLES)[number]
+
+export const CONNECTION_STATUSES = ['connecting', 'connected', 'disconnected'] as const
 
 /** The state of this client's link to the session's peers. A link-level type, not an estimate one. */
-export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected'
+export type ConnectionStatus = (typeof CONNECTION_STATUSES)[number]
+
+export const LIVE_CONNECTION_STATUSES = [...CONNECTION_STATUSES, 'idle'] as const
 
 /** The link's ConnectionStatus, plus 'idle' for "not in a live session". */
-export type LiveConnectionStatus = ConnectionStatus | 'idle'
+export type LiveConnectionStatus = (typeof LIVE_CONNECTION_STATUSES)[number]
 
 /** A client announcing which display name belongs to its `participantId`, so
  *  peers can label reveal rows with real names instead of "Teammate N". Kept off

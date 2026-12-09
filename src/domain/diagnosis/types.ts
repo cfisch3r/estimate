@@ -1,5 +1,7 @@
 import type { LiveConnectionStatus, SessionRole } from '../types'
 import type { IceConnectionState, PeerConnectionState } from './connectionStates'
+import type { SessionCode } from '../sessionCode'
+import type { AttemptNumber } from './attemptNumber'
 import type { ShortPeerId } from './peerIds'
 import type { TabId } from './tabId'
 import type { IsoTimestamp } from '../timestamps'
@@ -13,6 +15,11 @@ export type CandidateType = 'host' | 'srflx' | 'prflx' | 'relay'
 
 export type CandidateProtocol = 'udp' | 'tcp'
 
+/** Whose session description a candidate came from. */
+export const CANDIDATE_SIDES = ['local', 'remote'] as const
+
+export type CandidateSide = (typeof CANDIDATE_SIDES)[number]
+
 /** All the diagnosis keeps of a candidate: never its address or port. */
 export interface CandidateKind {
   type: CandidateType
@@ -21,7 +28,7 @@ export interface CandidateKind {
 
 /** One fact about a live session, as recorded. */
 export type DiagnosticEvent =
-  | { kind: 'session-start'; sessionCode: string; role: SessionRole }
+  | { kind: 'session-start'; sessionCode: SessionCode; role: SessionRole }
   | { kind: 'status'; status: LiveConnectionStatus }
   | { kind: 'peer-join' | 'peer-leave'; peer: ShortPeerId }
   /** A join failure: a room error that marks the session disconnected, with
@@ -32,18 +39,22 @@ export type DiagnosticEvent =
   | { kind: 'room-error'; code: string; peer?: ShortPeerId }
   | {
       kind: 'rtc-candidates'
-      /** Numbers the WebRTC attempts of one tab, in the order they began. */
-      attempt: number
-      side: 'local' | 'remote'
+      attempt: AttemptNumber
+      side: CandidateSide
       candidates: CandidateKind[]
     }
   | {
       kind: 'rtc-state'
-      attempt: number
+      attempt: AttemptNumber
       connectionState: PeerConnectionState
       iceConnectionState: IceConnectionState
     }
-  | { kind: 'rtc-selected'; attempt: number; local: CandidateKind; remote: CandidateKind }
+  | {
+      kind: 'rtc-selected'
+      attempt: AttemptNumber
+      local: CandidateKind
+      remote: CandidateKind
+    }
 
 /** A recorded event with when and where it happened. */
 export type DiagnosticEntry = DiagnosticEvent & {

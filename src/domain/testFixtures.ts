@@ -1,3 +1,5 @@
+import { createAttemptNumber, type AttemptNumber } from './diagnosis/attemptNumber'
+import { createShortPeerId, type ShortPeerId } from './diagnosis/peerIds'
 import { createTabId, type TabId } from './diagnosis/tabId'
 import { savedSessionOf } from './savedSession'
 import {
@@ -161,4 +163,18 @@ export function tabIdOf(raw: string): TabId {
   const id = createTabId(raw)
   if (!id.ok) throw new Error(`tabIdOf: invalid id "${raw}"`)
   return id.value
+}
+
+/** A short peer id a test names; throws on a blank one. */
+export function shortPeerIdOf(raw: string): ShortPeerId {
+  const id = createShortPeerId(raw)
+  if (!id.ok) throw new Error(`shortPeerIdOf: invalid id "${raw}"`)
+  return id.value
+}
+
+/** An attempt number a test names; throws below 1 or on a fraction. */
+export function attemptOf(raw: number): AttemptNumber {
+  const attempt = createAttemptNumber(raw)
+  if (!attempt.ok) throw new Error(`attemptOf: invalid attempt ${raw}`)
+  return attempt.value
 }

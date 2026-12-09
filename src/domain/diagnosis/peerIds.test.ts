@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { shortPeerId, shortenPeerIdsIn } from './peerIds'
+import { createShortPeerId, shortenPeerIdsIn } from './peerIds'
 
-describe('shortPeerId', () => {
+describe('createShortPeerId', () => {
   it('keeps the first 6 characters', () => {
-    expect(shortPeerId('abcdefghijklmnop')).toBe('abcdef')
+    expect(createShortPeerId('abcdefghijklmnop')).toEqual({ ok: true, value: 'abcdef' })
   })
 
   it('leaves an id of 6 characters or fewer as it is', () => {
-    expect(shortPeerId('abc')).toBe('abc')
+    expect(createShortPeerId('abc')).toEqual({ ok: true, value: 'abc' })
+  })
+
+  it('refuses a blank id', () => {
+    expect(createShortPeerId('  ')).toEqual({ ok: false, error: 'blank' })
   })
 })
 

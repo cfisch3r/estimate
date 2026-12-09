@@ -149,8 +149,9 @@ none, the pair marked selected.
 ## What is recorded
 
 What each entry kind holds. Every entry also carries its time (`at`, UTC ISO 8601, so
-entries sort as text) and its tab's short random id (`tab`). The report labels each line with its tab and the role of that tab's
-latest `session-start`:
+entries sort as text) and its tab's short random id (`tab`, which a read takes from the key
+the entry is stored under). The report labels each line with its tab and the role of that
+tab's latest `session-start`:
 
 | `kind` | Recorded by | Holds |
 |---|---|---|
@@ -167,6 +168,10 @@ latest `session-start`:
 Names, estimate values, item titles, notes and addresses. A candidate is parsed for its
 type and protocol only, so no IP address, port or mDNS host name reaches storage, and a
 tester can forward the file without reading it.
+
+**An entry that can't be read**<br>
+Reading the log back, and recording into a tab's own key, checks every stored entry and
+leaves out one this app didn't write, such as one from hand-edited browser storage.
 
 **Not tied to a peer**<br>
 Trystero creates a connection without telling it which peer it's for, so an attempt is

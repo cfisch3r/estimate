@@ -11,6 +11,7 @@ import {
 import { createTabId, type TabId } from '../../domain/diagnosis/tabId'
 import type { DiagnosticEntry } from '../../domain/diagnosis/types'
 import { isoTimestampOf } from '../../domain/timestamps'
+import { parseStoredEntry } from './storedDiagnosticEntry'
 
 /** Each tab writes only under its own key, so two tabs never overwrite each
  *  other's entries; reading merges every key. */
@@ -37,9 +38,9 @@ function freshTabId(): TabId {
   return id.value
 }
 
-function isEntryList(value: unknown): value is DiagnosticEntry[] {
-  return Array.isArray(value)
-}
+const keyOf = (tab: TabId) => `${KEY_PREFIX}${tab}`
+
+const tabOf = (key: string) => createTabId(key.slice(KEY_PREFIX.length))
 
 /** The diagnostics log in browser storage. Recording must never get
  *  in the way of the live session: every storage access is caught, and after
@@ -75,34 +76,46 @@ export function createDiagnosticsLog(
     )
   }
 
-  /** The entries under `key`, or none for a value that isn't a list of them. */
-  function readKey(store: Storage, key: string): DiagnosticEntry[] {
+  /** The entries `tab` stored, leaving out any that can't be read: a corrupt
+   *  value or entry is left out of the report, not allowed to break it. */
+  function readTab(store: Storage, tab: TabId): DiagnosticEntry[] {
+    let value: unknown
     try {
-      const value: unknown = JSON.parse(store.getItem(key) ?? '[]')
-      return isEntryList(value) ? value : []
+      value = JSON.parse(store.getItem(keyOf(tab)) ?? '[]')
     } catch {
-      // A corrupt value is left out of the report, not allowed to break it.
       return []
     }
+    if (!Array.isArray(value)) return []
+    return value
+      .map((raw) => parseStoredEntry(raw, tab))
+      .filter((entry) => entry !== null)
   }
 
-  /** Every tab's entries, by key. */
-  function readAll(store: Storage): Record<string, DiagnosticEntry[]> {
-    return Object.fromEntries(
-      diagnosticsKeys(store).map((key) => [key, readKey(store, key)]),
-    )
+  /** Every tab's entries, skipping a key that names no tab. */
+  function readAll(store: Storage): Map<TabId, DiagnosticEntry[]> {
+    const perTab = new Map<TabId, DiagnosticEntry[]>()
+    for (const key of diagnosticsKeys(store)) {
+      const tab = tabOf(key)
+      if (tab.ok) perTab.set(tab.value, readTab(store, tab.value))
+    }
+    return perTab
   }
 
   function removeStaleTabs(): void {
     try {
       const store = storage()
-      for (const key of staleTabs(readAll(store), DIAGNOSTICS_CAP)) store.removeItem(key)
+      for (const key of diagnosticsKeys(store)) {
+        if (!tabOf(key).ok) store.removeItem(key)
+      }
+      for (const tab of staleTabs(readAll(store), DIAGNOSTICS_CAP)) {
+        store.removeItem(keyOf(tab))
+      }
     } catch {
       available = false
     }
   }
 
-  const ownKey = `${KEY_PREFIX}${tabId}`
+  const ownKey = keyOf(tabId)
 
   return {
     record(event) {
@@ -114,7 +127,7 @@ export function createDiagnosticsLog(
           at: isoTimestampOf(now()),
           tab: tabId,
         }
-        const own = readKey(store, ownKey)
+        const own = readTab(store, tabId)
         store.setItem(
           ownKey,
           JSON.stringify(keepNewest([...own, entry], DIAGNOSTICS_CAP)),

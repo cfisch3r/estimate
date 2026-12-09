@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DIAGNOSTICS_CAP, keepNewest, mergeByTime, staleTabs } from './log'
+import { DIAGNOSTICS_CAP, inTimeOrder, keepNewest, mergeByTime, staleTabs } from './log'
 import { isoTimestampOf } from '../timestamps'
 import type { DiagnosticEntry } from './types'
 import { tabIdOf } from '../testFixtures'
@@ -11,15 +11,20 @@ const status = (at: string, tab: string): DiagnosticEntry => ({
   tab: tabIdOf(tab),
 })
 
+const byTab = (entries: Record<string, DiagnosticEntry[]>) =>
+  new Map(Object.entries(entries).map(([tab, list]) => [tabIdOf(tab), list]))
+
 describe('mergeByTime', () => {
   it('merges every tab into one list, oldest first', () => {
-    const merged = mergeByTime({
-      a: [
-        status('2026-11-20T10:00:00.000Z', 'a'),
-        status('2026-11-20T10:00:02.000Z', 'a'),
-      ],
-      b: [status('2026-11-20T10:00:01.000Z', 'b')],
-    })
+    const merged = mergeByTime(
+      byTab({
+        a: [
+          status('2026-11-20T10:00:00.000Z', 'a'),
+          status('2026-11-20T10:00:02.000Z', 'a'),
+        ],
+        b: [status('2026-11-20T10:00:01.000Z', 'b')],
+      }),
+    )
     expect(merged.map((entry) => `${entry.tab}@${entry.at.slice(17, 19)}`)).toEqual([
       'a@00',
       'b@01',
@@ -33,7 +38,7 @@ describe('mergeByTime', () => {
       status: 'connecting' as const,
     }
     const second = status('2026-11-20T10:00:00.000Z', 'a')
-    expect(mergeByTime({ a: [first, second] })).toEqual([first, second])
+    expect(inTimeOrder([first, second])).toEqual([first, second])
   })
 })
 
@@ -53,11 +58,11 @@ describe('keepNewest', () => {
 })
 
 describe('staleTabs', () => {
-  const perTab = {
+  const perTab = byTab({
     a: [status('2026-11-20T10:00:00.000Z', 'a'), status('2026-11-20T10:00:01.000Z', 'a')],
     b: [status('2026-11-20T10:00:02.000Z', 'b'), status('2026-11-20T10:00:04.000Z', 'b')],
     c: [status('2026-11-20T10:00:03.000Z', 'c')],
-  }
+  })
 
   it('names the tabs none of whose entries are among the newest', () => {
     expect(staleTabs(perTab, 3)).toEqual(['a'])
@@ -73,6 +78,6 @@ describe('staleTabs', () => {
   })
 
   it('names an empty tab as stale', () => {
-    expect(staleTabs({ a: [] }, 5)).toEqual(['a'])
+    expect(staleTabs(byTab({ a: [] }), 5)).toEqual(['a'])
   })
 })

@@ -1,7 +1,7 @@
 import type { SessionRole } from '../types'
 import type { TabId } from './tabId'
 import type { CandidateKind, DiagnosticEntry } from './types'
-import { mergeByTime } from './log'
+import { inTimeOrder } from './log'
 import type { IsoTimestamp, LocalDateTime } from '../timestamps'
 
 /** Browser name with major version, and operating system, read from a user
@@ -85,7 +85,7 @@ export function formatDiagnosisReport(input: {
     '',
   ]
   const roles = new Map<TabId, SessionRole>()
-  const lines = mergeByTime({ all: input.entries }).map((entry) => {
+  const lines = inTimeOrder(input.entries).map((entry) => {
     if (entry.kind === 'session-start') roles.set(entry.tab, entry.role)
     const role = roles.get(entry.tab)
     const label = role ? `${entry.tab} ${role}` : entry.tab
