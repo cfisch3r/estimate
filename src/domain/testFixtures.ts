@@ -37,7 +37,6 @@ export function estimateOf(
   return result.value
 }
 
-/** Item overrides, with the title as plain text. */
 type ItemOverrides = Partial<Omit<Item, 'title'>> & { title?: string }
 
 export function itemOf({ title = 'Item', ...overrides }: ItemOverrides = {}): Item {

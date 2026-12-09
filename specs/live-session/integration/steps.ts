@@ -484,6 +484,8 @@ const FACILITATOR = 'facilitator'
 /** A snapshot whose only distinguishing content is its item's title. */
 function snapshotOf(title: string): SessionSnapshot {
   return {
+    // A cast, not createItemTitle: integration steps take only types from src/.
+    // The titles come from the feature file and are never blank.
     currentItem: { id: title.toLowerCase(), title: title as ItemTitle, description: '' },
     sessionName: '',
     unit: 'days',
