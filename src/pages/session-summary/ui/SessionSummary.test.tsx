@@ -1,3 +1,4 @@
+import { startedAs } from '../../../domain/testFixtures'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -40,7 +41,7 @@ const finalized = aggregateOf(2, 5, 8)
 
 function resetStore() {
   useSessionStore.setState({
-    sessionName: 'Sprint 14',
+    lifecycle: startedAs('Sprint 14'),
     unit: 'days',
     items: [],
     activeItemId: null,

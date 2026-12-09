@@ -11,7 +11,7 @@ import {
 function resetStore() {
   localStorage.clear()
   useSessionStore.setState({
-    sessionName: '',
+    lifecycle: { status: 'new' },
     unit: 'days',
     items: [],
     activeItemId: null,

@@ -52,6 +52,8 @@ import {
   participantNamesOf,
   itemTitleOf,
   itemIdOf,
+  sessionNameOf,
+  dayOf,
 } from '../../../src/domain/testFixtures'
 import type {
   ConnectionStatus,
@@ -212,7 +214,7 @@ function join(state: Data, ...people: string[]) {
 function snapshotOf(state: Data): SessionSnapshot {
   const { items, activeItemId } = list(state)
   return buildSessionSnapshot({
-    sessionName: state.sessionName ?? 'Sprint',
+    sessionName: sessionNameOf(state.sessionName ?? 'Sprint'),
     unit: state.unit ?? 'days',
     items,
     activeItemId,
@@ -645,7 +647,7 @@ When('{word} takes the snapshot', (world: QuickPickleWorld, _name: string) => {
   const state = data(world)
   const snapshot = snapshotOf(state)
   state.view = adoptSnapshot(state.view ?? null, snapshot)
-  state.sessionFields = sessionFieldsFromSnapshot(snapshot)
+  state.sessionFields = sessionFieldsFromSnapshot(snapshot, dayOf(2026, 12, 9))
 })
 
 Then(
@@ -905,7 +907,7 @@ When(
       : before
     const snapshot: SessionSnapshot = {
       currentItem: before.item,
-      sessionName: 'Sprint',
+      sessionName: sessionNameOf('Sprint'),
       unit: 'days',
       revealed: state.revealed ?? false,
       round: 0,

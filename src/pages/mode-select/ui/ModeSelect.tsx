@@ -13,17 +13,16 @@ import {
   LoadedSessionCard,
   LoadSessionRow,
   SessionFileFocusScope,
+  useLoadedSession,
 } from '../../../features/session-persistence'
-import { useSessionStore } from '../../../application'
 
 export function ModeSelect() {
   useRunningSessionGuard('modeSelect')
   const startSingleUser = useStartSingleUser()
   const startCollaborative = useStartCollaborative()
   const navigate = useNavigate()
-  const sessionName = useSessionStore((s) => s.sessionName)
-  const loaded = useSessionStore((s) => s.loadedFrom !== null)
-  const continuing = sessionName || 'this session'
+  const loadedSession = useLoadedSession()
+  const loaded = loadedSession !== null
 
   return (
     <div
@@ -77,7 +76,7 @@ export function ModeSelect() {
             title="Start single-user mode"
             description={
               loaded
-                ? `Continue ${continuing} on your own.`
+                ? `Continue ${loadedSession.sessionName} on your own.`
                 : 'Estimate on your own, at your own pace.'
             }
             onClick={startSingleUser}
@@ -87,7 +86,7 @@ export function ModeSelect() {
             title="Start collaborative estimation"
             description={
               loaded
-                ? `Continue ${continuing} live with your team.`
+                ? `Continue ${loadedSession.sessionName} live with your team.`
                 : 'Generate a code and estimate live with your team.'
             }
             onClick={startCollaborative}

@@ -28,7 +28,7 @@ flowchart LR
     UseCases["useSaveSession, useLoadSessionFile<br/>[Use-case hooks]"]
     Context["SessionFilesContext<br/>[React context]"]
     Port["SessionFileApi<br/>[Outbound port]"]
-    Store["useSessionStore (savedBaseline)<br/>[Zustand store]"]
+    Store["useSessionStore (lifecycle)<br/>[Zustand store]"]
   end
   subgraph adlane["ADAPTERS · src/adapters/file"]
     direction TB
@@ -74,11 +74,11 @@ flowchart LR
 | Component | Responsibility |
 |---|---|
 | **`savedSession.ts`** | `SavedSession` (a branded value type made only by `createSavedSession()` (untrusted input, the first broken rule as a `SavedSessionError`) or `savedSessionOf()` (the session itself, without its running round)) and its `SavedItem`s. `restoredItems()` puts each item outside any round. `hasUnsavedChanges()` compares the current session's saved form with the baseline field by field |
-| **`SessionFileApi`** | The port: `save(session, savedOn)` returns the file name, `open(file)` returns the `SavedSession` or a `SessionFileRejection`. `PickedFile` (`name`, `text()`) is the port's own type for a picked file, which a browser `File` already has |
+| **`SessionFileApi`** | The port: `save(session, savedOn)` returns the file name, `open(file, loadedOn)` returns the `SavedSession` or a `SessionFileRejection`; a session saved without a name is named after `loadedOn`. `PickedFile` (`name`, `text()`) is the port's own type for a picked file, which a browser `File` already has |
 | **`SessionFilesContext`** | See [architecture](../architecture.md#how-the-use-cases-reach-the-ports), section 8 |
 | **`App.tsx`** | Puts `sessionFiles` into the context; the one place that imports the adapter |
-| **`useSessionStore`** | Holds `savedBaseline`, what the last save or load held, which the unsaved-changes cues compare against |
-| **`useSaveSession`** | Builds the saved session, saves it dated with today's local date, records it as the store's `savedBaseline`, returns the file name for the save announcement |
+| **`useSessionStore`** | Holds the session's `lifecycle` (`sessionLifecycle.ts`): a loaded or started session carries `savedBaseline`, what the last save or load held or the session as it started, which the unsaved-changes cues compare against |
+| **`useSaveSession`** | Builds the saved session, saves it dated with today's local date, records it as the store's `savedBaseline` (`markSaved`), returns the file name for the save announcement |
 | **`useLoadSessionFile`** | Opens the picked file through the port; on success it loads the session (`loadSession`, which restores the items and makes the loaded session the baseline), otherwise it returns the rejection and changes nothing |
 | **`sessionFiles`** | The adapter: writes, names and downloads on save; on open reads the file's text, turns a failed read into `unreadable`, then reads the format |
 | **`sessionFileFormat`** | The version-1 format: `writeSessionFile()` and `readSessionFile()`, which checks the shape and the version, then hands the values to `createSavedSession()` and passes its refusal on unchanged |
@@ -153,14 +153,16 @@ flowchart LR
    renders the loaded session before the load returns; a rejection withdraws that
    hand-off.
 2. **Open through the port**<br>
-   The use case calls `open(file)` on the adapter from `SessionFilesContext`; it never sees
-   the file's text.
+   The use case calls `open(file, loadedOn)` on the adapter from `SessionFilesContext`,
+   passing today's local date as saving does; it never sees the file's text.
 3. **Read and check the format**<br>
    A failed read (the file was moved, deleted or locked after it was picked) is
    `unreadable`. Text without a version-1 session file's fields is `not-a-session-file`,
    a higher version is `newer-version`. Either way the open ends here, as in 5b.
 4. **Check the rules**<br>
    `createSavedSession()` checks the unit and every item and returns the first broken rule.
+   It trims the name and cuts it to 80 characters, and names a session without one after
+   `loadedOn`: the name is repaired, never refused.
 
    - **5a. Load**<br>
      A session that keeps every rule replaces the session (`loadSession`).
@@ -176,7 +178,7 @@ Version 1, JSON, `application/json`. `writeSessionFile()` writes exactly these f
 ```yaml
 FileShape:               # sessionFileFormat.ts
   version: number        # 1; a higher one is rejected as newer, any other as not a session file
-  sessionName: string
+  sessionName: string    # repaired by createSavedSession, never refused
   unit: string           # must be an EstimationUnit, checked by createSavedSession
   items: FileItem[]      # in order
 
@@ -188,16 +190,19 @@ FileItem:
   finalResult: { min: number, expected: number, max: number, ci90: number } | null
 ```
 
-The field rules (non-blank, unique ids, the final-result rules) are the saved session's,
+The field rules (non-blank titles and ids, unique ids, the final-result rules, the name's
+repair) are the saved session's,
 in the [domain concept](../../domain/concepts/session-persistence.md#information-model).
 
 ## File name
 
 `sessionFileName(sessionName, savedOn)`: the session name as a slug, then the local save
 date, then `.estimate.json`, so saved files in one downloads folder stay apart and sort by
-date per session. The slug drops accents, lowercases, and turns every run of other
-characters into one hyphen; a name with nothing left becomes `estimate-session`. Example:
-`Café Übersicht` saved on 12 November 2026 → `cafe-ubersicht-2026-11-12.estimate.json`.
+date per session. The slug drops Latin accents, lowercases, and turns every run of
+characters other than letters, digits and the marks of other scripts (such as Hindi vowel
+signs) into one hyphen. A name of only symbols, such as emoji, leaves just the date:
+`2026-11-12.estimate.json`. Example: `Café Übersicht` saved on 12 November 2026 →
+`cafe-ubersicht-2026-11-12.estimate.json`.
 
 ## Rejections
 
@@ -218,6 +223,7 @@ characters into one hyphen; a name with nothing left becomes `estimate-session`.
 |---|---|---|
 | [saved-session](../../../specs/session-persistence/domain/saved-session.feature) | `domain` | What a save keeps, restoring whole or refusing with the item |
 | [what-counts-as-unsaved](../../../specs/session-persistence/domain/what-counts-as-unsaved.feature) | `domain` | The unsaved-changes rule |
+| [session-name](../../../specs/session-persistence/domain/session-name.feature) | `domain` | The session's name: the dated default, trim and cap, a loaded session without a name |
 | [session-file](../../../specs/session-persistence/integration/session-file.feature) | `integration` | Reading back a saved file, a file from an earlier release, every rejection the adapter sets |
 | [session-file-name](../../../specs/session-persistence/integration/session-file-name.feature) | `integration` | The file name |
 | [file-download](../../../specs/session-persistence/integration/file-download.feature) | `integration` | A file handed to the browser is saved under its name, its text byte for byte |

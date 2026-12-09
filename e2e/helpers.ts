@@ -154,9 +154,10 @@ export async function startSingleUserSession(page: Page): Promise<void> {
   await page.waitForURL('**/workspace')
 }
 
-/** Workspace: types the session name into the top bar's name field. */
+/** Workspace: renames the session in the top bar's name field; Enter saves it. */
 export async function setSessionName(page: Page, name: string): Promise<void> {
   await page.getByLabel('Session name').fill(name)
+  await page.getByLabel('Session name').press('Enter')
 }
 
 /** Workspace, single-user: selects the item, enters its three points and

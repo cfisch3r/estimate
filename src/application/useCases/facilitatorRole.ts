@@ -1,3 +1,4 @@
+import { sessionNameIn } from '../../domain/sessionLifecycle'
 import type { ParticipantId } from '../../domain/participantId'
 import type { SessionCode } from '../../domain/sessionCode'
 import { deriveConnectionStatus, shouldBroadcastSnapshot } from '../../domain/connection'
@@ -33,9 +34,9 @@ export function createFacilitatorRole(deps: { link: LiveLink }): FacilitatorRole
       // Computed fresh on demand: both as the payload of a change broadcast and
       // as the answer to a participant's `requestSnapshot` pull.
       const computeSnapshot = () => {
-        const { sessionName, unit, items, activeItemId } = useSessionStore.getState()
+        const { lifecycle, unit, items, activeItemId } = useSessionStore.getState()
         return buildSessionSnapshot({
-          sessionName,
+          sessionName: sessionNameIn(lifecycle),
           unit,
           items,
           activeItemId,

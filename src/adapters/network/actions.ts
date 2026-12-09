@@ -1,3 +1,4 @@
+import { createSessionName, type SessionName } from '../../domain/sessionName'
 import { createItemId, type ItemId } from '../../domain/itemId'
 import { createItemTitle } from '../../domain/itemTitle'
 import { createParticipantId } from '../../domain/participantId'
@@ -201,6 +202,13 @@ function parseEstimateMessage(data: unknown): Result<Omit<IncomingEstimate, 'pee
   }
 }
 
+/** An older facilitator build may send no name, or a blank one. */
+function parseSessionName(raw: unknown): SessionName | null {
+  if (typeof raw !== 'string') return null
+  const name = createSessionName(raw)
+  return name.ok ? name.value : null
+}
+
 /** Shared by the `syncState` push (`onMessage`) and the `requestSnapshot` pull
  *  (the resolved response) — a peer's answer is just as untrusted as a broadcast,
  *  so both paths get the same shape check and per-field tolerance/sanitization. */
@@ -211,9 +219,7 @@ function parseSnapshot(data: unknown): SessionSnapshot | null {
   if (data.currentItem !== null && currentItem === null) return null
   return {
     currentItem,
-    // Tolerate a missing sessionName (older facilitator build): fall back to ''
-    // so the participant kicker's own fallback (join code alone) kicks in.
-    sessionName: typeof data.sessionName === 'string' ? data.sessionName : '',
+    sessionName: parseSessionName(data.sessionName),
     // Tolerate a missing/unknown unit (e.g. a facilitator on an older build
     // mid-deploy) rather than dropping the whole snapshot — fall back to the
     // store default so the participant still gets the round.

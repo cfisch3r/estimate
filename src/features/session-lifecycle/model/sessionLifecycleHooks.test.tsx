@@ -1,3 +1,4 @@
+import { dayOf } from '../../../domain/testFixtures'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
@@ -15,6 +16,7 @@ import {
   participantIdOf,
   itemTitleOf,
   itemIdOf,
+  sessionNameOf,
 } from '../../../domain/testFixtures'
 import { ROUTES } from '../../../shared/lib/routes'
 import { useLeaveLiveSession } from './useLeaveLiveSession'
@@ -54,7 +56,7 @@ beforeEach(() => {
   connectMock.mockClear()
   disconnectMock.mockClear()
   useSessionStore.setState({
-    sessionName: '',
+    lifecycle: { status: 'new' },
     unit: 'days',
     items: [],
     activeItemId: null,
@@ -131,7 +133,9 @@ function seedLiveParticipant() {
 describe('useLeaveLiveSession', () => {
   it('disconnects, resets connection, round and the inherited session, and returns to mode-select', () => {
     seedLiveParticipant()
-    useSessionStore.setState({ sessionName: 'Facilitator session' })
+    useSessionStore.setState({
+      lifecycle: { status: 'joined', sessionName: sessionNameOf('Facilitator session') },
+    })
     const { result } = renderWithPath(useLeaveLiveSession, ROUTES.estimate)
 
     act(() => result.current.value())
@@ -139,7 +143,10 @@ describe('useLeaveLiveSession', () => {
     expect(disconnectMock).toHaveBeenCalledTimes(1)
     expect(useConnectionStore.getState().mode).toBe('manual')
     expect(useRoundStore.getState().liveRound).toBeNull()
-    expect(useSessionStore.getState()).toMatchObject({ sessionName: '', unit: 'days' })
+    expect(useSessionStore.getState()).toMatchObject({
+      lifecycle: { status: 'new' },
+      unit: 'days',
+    })
     expect(result.current.path).toBe(ROUTES.modeSelect)
   })
 })
@@ -168,6 +175,7 @@ describe('useLeaveWorkspace confirmation', () => {
   })
 
   it('is unsaved for a session with changes no file holds', () => {
+    useSessionStore.getState().startSession(dayOf(2026, 11, 12))
     useSessionStore.getState().addItem(itemTitleOf('Story'))
     const { result } = renderWithPath(useLeaveWorkspace, ROUTES.workspace)
 

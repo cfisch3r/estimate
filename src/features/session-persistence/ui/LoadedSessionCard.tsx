@@ -4,12 +4,12 @@ import { Button, CardKicker, Tag } from '../../../shared/ui'
 import { useDiscardSession, useSessionStore } from '../../../application'
 import { isFinalized } from '../../../domain/item'
 import { useFocusHandoff } from '../model/focusHandoff'
+import { useLoadedSession } from '../model/useLoadedSession'
 
 /** What a loaded file holds, before a mode starts with it. Renders nothing
  *  while no file is loaded. */
 export function LoadedSessionCard() {
-  const loadedFrom = useSessionStore((s) => s.loadedFrom)
-  const sessionName = useSessionStore((s) => s.sessionName)
+  const loaded = useLoadedSession()
   const unit = useSessionStore((s) => s.unit)
   const items = useSessionStore((s) => s.items)
   const discardSession = useDiscardSession()
@@ -19,10 +19,10 @@ export function LoadedSessionCard() {
 
   useEffect(() => {
     // Just loaded: the Load row that had focus is gone, so focus the result.
-    if (loadedFrom !== null && takeFocus('loaded-session')) headingRef.current?.focus()
-  }, [loadedFrom, takeFocus])
+    if (loaded !== null && takeFocus('loaded-session')) headingRef.current?.focus()
+  }, [loaded, takeFocus])
 
-  if (loadedFrom === null) return null
+  if (loaded === null) return null
   const finalized = items.filter(isFinalized).length
 
   return (
@@ -38,7 +38,7 @@ export function LoadedSessionCard() {
         tabIndex={-1}
         style={{ margin: 0, fontSize: 20, fontWeight: 500 }}
       >
-        {sessionName || 'Unnamed session'}
+        {loaded.sessionName}
       </h2>
       {/* After the heading in the DOM, so Tab from the focused heading reaches
           Discard first and the action follows the session it acts on; shown
@@ -65,7 +65,7 @@ export function LoadedSessionCard() {
       {/* A solid neutral, not .text-muted, which is below AA on the card
           surface (see LoadRejectedAlert). */}
       <span style={{ fontSize: 11, color: 'var(--color-neutral-400)' }}>
-        From {loadedFrom}
+        From {loaded.fileName}
       </span>
     </section>
   )

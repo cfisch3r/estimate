@@ -2,6 +2,8 @@
 // that serves both roles, a way to seed the three stores, and the wiring under
 // test. A `.testKit.ts` file may be imported by test files only
 // (dependency-cruiser `test-kit-only-in-tests`).
+import { sessionNameOf } from '../../domain/testFixtures'
+import type { SessionName } from '../../domain/sessionName'
 import type { ItemId } from '../../domain/itemId'
 import { vi } from 'vitest'
 import type { EstimationUnit } from '../../domain/estimate'
@@ -21,7 +23,7 @@ import { createLiveSessionApi } from './liveSessionApi'
 import type { ParticipantRole } from './participantRole'
 
 type SessionPatch = Partial<{
-  sessionName: string
+  sessionName: SessionName
   unit: EstimationUnit
   items: Item[]
   activeItemId: ItemId | null
@@ -186,6 +188,7 @@ export function setUpLiveSession(): LiveSessionUnderTest {
     sessionCode: null,
     myName: null,
     participantId: null,
+    sessionName: sessionNameOf('Sprint'),
     items: [],
     activeItemId: null,
     liveRound: null,

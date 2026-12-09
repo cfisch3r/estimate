@@ -25,11 +25,10 @@ function resetStore() {
   // into the next.
   window.history.replaceState({}, '', '/')
   useSessionStore.setState({
-    sessionName: '',
+    lifecycle: { status: 'new' },
     unit: 'days',
     items: [],
     activeItemId: null,
-    started: false,
   })
   useConnectionStore.setState({
     mode: 'manual',

@@ -27,14 +27,11 @@ Feature: Name of a saved session file
       | Sprint 42: Payments & Search! | sprint-42-payments-search |
       |   Checkout    rework          | checkout-rework           |
       | Café Übersicht                | cafe-ubersicht            |
+      | Спринт 42                     | спринт-42                 |
+      | हिंदी सत्र                     | हिंदी-सत्र                 |
       | 2026                          | 2026                      |
 
-  Scenario Outline: A session without a usable name gets a generic file name
-    Given a saved session named "<session name>"
+  Scenario: A name of only symbols leaves just the date
+    Given a saved session named "!!! 🙂"
     When the tab saves it on 2026-11-12
-    Then the browser saves the file as "estimate-session-2026-11-12.estimate.json"
-
-    Examples:
-      | session name |
-      |              |
-      | !!!          |
+    Then the browser saves the file as "2026-11-12.estimate.json"

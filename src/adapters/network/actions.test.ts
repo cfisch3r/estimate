@@ -7,6 +7,7 @@ import {
   participantIdOf,
   itemTitleOf,
   itemIdOf,
+  sessionNameOf,
 } from '../../domain/testFixtures'
 
 /** A fake message action. `deliver` is the handler the code under test
@@ -244,7 +245,7 @@ describe('createTypedActions', () => {
     const actions = createTypedActions(room)
     const snapshot: SessionSnapshot = {
       currentItem: item,
-      sessionName: 'Sprint 42',
+      sessionName: sessionNameOf('Sprint 42'),
       unit: 'weeks' as const,
       revealed: false,
       round: 3,
@@ -271,7 +272,7 @@ describe('createTypedActions', () => {
 
     actions.sendSyncState({
       currentItem: null,
-      sessionName: '',
+      sessionName: sessionNameOf('Sprint'),
       unit: 'days',
       revealed: false,
       round: 0,
@@ -314,7 +315,7 @@ describe('createTypedActions', () => {
     expect(cb).toHaveBeenCalledWith(
       {
         currentItem: item,
-        sessionName: '',
+        sessionName: null,
         unit: 'days',
         revealed: true,
         round: 1,
@@ -349,7 +350,7 @@ describe('createTypedActions', () => {
     expect(cb).toHaveBeenCalledWith(
       {
         currentItem: item,
-        sessionName: '',
+        sessionName: null,
         unit: 'days',
         revealed: true,
         round: 1,
@@ -592,6 +593,26 @@ describe('createTypedActions', () => {
     expect(cb.mock.calls[0]?.[0].finalizedItemIds).toEqual(['item-1', 'item-2'])
   })
 
+  it.each([
+    ['a blank name, as none', '   '],
+    ['an over-long name, cut', 'x'.repeat(100)],
+  ])('takes the name of a snapshot with %s', (_case, sessionName) => {
+    const { room, actionsByName } = makeFakeRoom()
+    const actions = createTypedActions(room)
+    const cb = vi.fn()
+    actions.onSyncState(cb)
+
+    actionsByName.syncState!.deliver?.(
+      { currentItem: null, submissions: [], finalizedItemIds: [], sessionName },
+      { peerId: 'peer-1' },
+    )
+
+    expect(cb).toHaveBeenCalledTimes(1)
+    expect(cb.mock.calls[0]?.[0].sessionName).toBe(
+      sessionName.trim() ? 'x'.repeat(80) : null,
+    )
+  })
+
   it("trims the title of an incoming snapshot's currentItem", () => {
     const { room, actionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
@@ -629,7 +650,7 @@ describe('createTypedActions', () => {
     expect(cb).toHaveBeenCalledWith(
       {
         currentItem: null,
-        sessionName: '',
+        sessionName: null,
         unit: 'days',
         revealed: false,
         round: 0,
@@ -661,7 +682,7 @@ describe('createTypedActions', () => {
       1,
       {
         currentItem: item,
-        sessionName: '',
+        sessionName: null,
         unit: 'days',
         revealed: false,
         round: 0,
@@ -676,7 +697,7 @@ describe('createTypedActions', () => {
       2,
       {
         currentItem: item,
-        sessionName: '',
+        sessionName: null,
         unit: 'days',
         revealed: false,
         round: 0,
@@ -694,7 +715,7 @@ describe('createTypedActions', () => {
     const actions = createTypedActions(room)
     const snapshot: SessionSnapshot = {
       currentItem: null,
-      sessionName: '',
+      sessionName: sessionNameOf('Sprint'),
       unit: 'days' as const,
       revealed: false,
       round: 0,
@@ -755,7 +776,7 @@ describe('createTypedActions', () => {
     const actions = createTypedActions(room)
     const snapshot: SessionSnapshot = {
       currentItem: null,
-      sessionName: '',
+      sessionName: sessionNameOf('Sprint'),
       unit: 'days' as const,
       revealed: false,
       round: 0,

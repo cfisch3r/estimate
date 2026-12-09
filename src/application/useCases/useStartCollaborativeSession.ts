@@ -1,3 +1,4 @@
+import { today } from './today'
 import { useConnectionStore, useSessionStore } from '../stores'
 import { useLiveSession } from './useLiveSession'
 import { generateSessionCode } from './sessionCode'
@@ -11,7 +12,7 @@ export function useStartCollaborativeSession(): () => void {
 
   return () => {
     const sessionCode = generateSessionCode()
-    startSession()
+    startSession(today())
     startCollaborative(sessionCode)
     facilitator.open(sessionCode)
   }

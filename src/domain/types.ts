@@ -1,3 +1,4 @@
+import type { SessionName } from './sessionName'
 import type { ItemId } from './itemId'
 import type { AggregateResult, Estimate, EstimationUnit } from './estimate'
 import type { DisplayName } from './displayName'
@@ -72,9 +73,8 @@ export interface SnapshotItem {
 export type SessionSnapshot = RoundReveal & {
   currentItem: SnapshotItem | null
   /** The facilitator's session name, so a participant's kicker can show it next to
-   *  the join code. Tolerated as missing
-   *  (defaults to '') the same way `unit`/`revealed` are, for an older peer. */
-  sessionName: string
+   *  the join code. Null when an older facilitator build sent none. */
+  sessionName: SessionName | null
   /** The unit the facilitator is estimating in, so participant forms and bars
    *  label values with the session's unit rather than their local default. */
   unit: EstimationUnit

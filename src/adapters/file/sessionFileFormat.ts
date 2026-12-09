@@ -1,3 +1,4 @@
+import type { CalendarDay } from '../../domain/calendarDay'
 import type { SessionFileRejection } from '../../application/ports/outbound/sessionFiles'
 import type { AggregateValues, Result } from '../../domain/estimate'
 import { createSavedSession } from '../../domain/savedSession'
@@ -76,6 +77,7 @@ function parse(text: string): unknown {
  */
 export function readSessionFile(
   text: string,
+  loadedOn: CalendarDay,
 ): Result<SavedSession, SessionFileRejection> {
   const file = parse(text)
   if (!hasFileShape(file)) return { ok: false, error: { code: 'not-a-session-file' } }
@@ -83,15 +85,18 @@ export function readSessionFile(
   if (file.version !== VERSION)
     return { ok: false, error: { code: 'not-a-session-file' } }
   const { sessionName, unit, items } = file
-  return createSavedSession({
-    sessionName,
-    unit,
-    items: items.map(({ id, title, description, notes, finalResult }) => ({
-      id,
-      title,
-      description,
-      notes,
-      finalResult,
-    })),
-  })
+  return createSavedSession(
+    {
+      sessionName,
+      unit,
+      items: items.map(({ id, title, description, notes, finalResult }) => ({
+        id,
+        title,
+        description,
+        notes,
+        finalResult,
+      })),
+    },
+    loadedOn,
+  )
 }

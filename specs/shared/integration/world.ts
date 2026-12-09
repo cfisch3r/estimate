@@ -20,6 +20,7 @@ import type {
   SessionFileApi,
   SessionFileRejection,
 } from '../../../src/application/ports/outbound/sessionFiles'
+import type { CalendarDay } from '../../../src/domain/calendarDay'
 import { joinInPage, listenersOf, remote, remoteHandle } from './remote'
 import type { Listeners, Remote } from './remote'
 
@@ -46,7 +47,10 @@ export type SessionFileDriver = {
   save(
     ...args: Parameters<Remote<SessionFileApi>['save']>
   ): Promise<{ fileName: string; savedFile: SavedFile }>
-  open(file: PickFile): Promise<Result<SavedSession, SessionFileRejection>>
+  open(
+    file: PickFile,
+    loadedOn: CalendarDay,
+  ): Promise<Result<SavedSession, SessionFileRejection>>
 }
 
 /** A session open in the page: its operations, and its `on…` callbacks, which
@@ -186,7 +190,7 @@ function sessionFileDriver(page: Page): SessionFileDriver {
       ])
       return { fileName, savedFile: await savedFileOf(download) }
     },
-    async open(file) {
+    async open(file, loadedOn) {
       if ('deletedAfterPicking' in file) {
         await pickDeletedFile(page)
       } else {
@@ -197,7 +201,7 @@ function sessionFileDriver(page: Page): SessionFileDriver {
         })
       }
       // Node has no DOM types: the input is typed by what the step reads off it.
-      return page.locator('#picker').evaluate((input) => {
+      return page.locator('#picker').evaluate((input, day) => {
         const picked = (input as unknown as { files: ArrayLike<PickedFile> | null })
           .files?.[0]
         const open = (
@@ -210,8 +214,8 @@ function sessionFileDriver(page: Page): SessionFileDriver {
             'No picked file, or window.__harness.sessionFiles is not installed',
           )
         }
-        return open(picked)
-      })
+        return open(picked, day)
+      }, loadedOn)
     },
   }
 }

@@ -1,3 +1,4 @@
+import { dayOf } from '../../../domain/testFixtures'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useSessionStore } from '../../../application/testing'
@@ -12,11 +13,10 @@ function unload(): Event {
 
 beforeEach(() => {
   useSessionStore.setState({
-    sessionName: '',
+    lifecycle: { status: 'new' },
     unit: 'days',
     items: [],
     activeItemId: null,
-    savedBaseline: null,
   })
 })
 
@@ -28,6 +28,7 @@ describe('useWarnBeforeUnload', () => {
   })
 
   it('warns while there are unsaved changes, and stops once they are gone', () => {
+    useSessionStore.getState().startSession(dayOf(2026, 11, 12))
     const { unmount } = renderHook(() => useWarnBeforeUnload())
 
     act(() => useSessionStore.getState().addItem(itemTitleOf('Story')))

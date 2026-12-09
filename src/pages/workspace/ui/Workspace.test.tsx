@@ -14,6 +14,7 @@ import {
   participantNamesOf,
   itemTitleOf,
   itemIdOf,
+  startedAs,
 } from '../../../domain/testFixtures'
 
 const { navigateMock } = vi.hoisted(() => ({ navigateMock: vi.fn() }))
@@ -65,7 +66,7 @@ function estimate(participantId: string, best = 2, likely = 4, worst = 8): Estim
 
 function resetStore() {
   useSessionStore.setState({
-    sessionName: '',
+    lifecycle: { status: 'new' },
     unit: 'days',
     items: [],
     activeItemId: null,
@@ -320,6 +321,7 @@ describe('Workspace — live facilitator reveal flow', () => {
       }),
     })
     useSessionStore.setState({
+      lifecycle: startedAs('Sprint'),
       items: [
         item({ id: itemIdOf('i1'), title: itemTitleOf('Retry queue'), ...overrides }),
       ],

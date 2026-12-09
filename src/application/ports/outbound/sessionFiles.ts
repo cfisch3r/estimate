@@ -4,8 +4,7 @@
 import type { Result } from '../../../domain/estimate'
 import type { SavedSession, SavedSessionError } from '../../../domain/savedSession'
 
-/** A calendar date in the user's own time zone. */
-export type LocalDate = { year: number; month: number; day: number }
+import type { CalendarDay } from '../../../domain/calendarDay'
 
 /** A file the user picked. A browser `File` has this shape. */
 export interface PickedFile {
@@ -24,7 +23,11 @@ export type SessionFileRejection =
 export interface SessionFileApi {
   /** Hands `session` to the user as a file saved on `savedOn`; returns the
    *  file's name. */
-  save: (session: SavedSession, savedOn: LocalDate) => string
-  /** The session in `file`, or why it can't be loaded: never part of one. */
-  open: (file: PickedFile) => Promise<Result<SavedSession, SessionFileRejection>>
+  save: (session: SavedSession, savedOn: CalendarDay) => string
+  /** The session in `file`, or why it can't be loaded: never part of one. A
+   *  session saved without a name is named after `loadedOn`. */
+  open: (
+    file: PickedFile,
+    loadedOn: CalendarDay,
+  ) => Promise<Result<SavedSession, SessionFileRejection>>
 }

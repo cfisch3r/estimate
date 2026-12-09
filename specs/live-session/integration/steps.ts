@@ -4,6 +4,7 @@ import type { DisplayName } from '../../../src/domain/displayName'
 import type { Estimate } from '../../../src/domain/estimate'
 import type { ItemTitle } from '../../../src/domain/itemTitle'
 import type { ItemId } from '../../../src/domain/itemId'
+import type { SessionName } from '../../../src/domain/sessionName'
 import type { ParticipantId } from '../../../src/domain/participantId'
 import type { SessionCode } from '../../../src/domain/sessionCode'
 import type { LiveSession } from '../../../src/application/ports/outbound/networkTransport'
@@ -483,14 +484,14 @@ Then('the two ids differ', ({ state }) => {
 const FACILITATOR = 'facilitator'
 
 // Casts, not the factories: integration steps take only types from src/. The
-// titles come from the feature file and are never blank.
+// titles come from the feature file, and neither they nor the name is blank.
 const itemIdFor = (title: string) => title.toLowerCase() as ItemId
 
 /** A snapshot whose only distinguishing content is its item's title. */
 function snapshotOf(title: string): SessionSnapshot {
   return {
     currentItem: { id: itemIdFor(title), title: title as ItemTitle, description: '' },
-    sessionName: '',
+    sessionName: 'Sprint' as SessionName,
     unit: 'days',
     revealed: false,
     round: 0,

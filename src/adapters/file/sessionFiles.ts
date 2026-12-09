@@ -17,7 +17,7 @@ export const sessionFiles: SessionFileApi = {
     return fileName
   },
 
-  async open(file) {
+  async open(file, loadedOn) {
     let text: string
     try {
       text = await file.text()
@@ -25,6 +25,6 @@ export const sessionFiles: SessionFileApi = {
       // The file was moved, deleted or locked after it was picked.
       return { ok: false, error: { code: 'unreadable' } }
     }
-    return readSessionFile(text)
+    return readSessionFile(text, loadedOn)
   },
 }

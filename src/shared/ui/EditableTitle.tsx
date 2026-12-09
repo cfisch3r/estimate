@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCommittedDraft } from '../lib/useCommittedDraft'
 import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple'
 import { Input } from './Field'
 
@@ -14,20 +14,9 @@ export function EditableTitle<T extends string>({
   parse,
   onCommit,
 }: EditableTitleProps<T>) {
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState<string>(value)
+  const title = useCommittedDraft({ value, parse, onCommit })
 
-  function commit() {
-    setEditing(false)
-    const next = parse(draft)
-    if (next.ok && next.value !== value) {
-      onCommit(next.value)
-    } else {
-      setDraft(value)
-    }
-  }
-
-  if (editing) {
+  if (title.editing) {
     return (
       <Input
         // Autofocus here moves focus in direct response to the user's own
@@ -36,16 +25,10 @@ export function EditableTitle<T extends string>({
         // oxlint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
         aria-label="Item title"
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') commit()
-          if (e.key === 'Escape') {
-            setDraft(value)
-            setEditing(false)
-          }
-        }}
+        value={title.text}
+        onChange={(e) => title.change(e.target.value)}
+        onBlur={title.commit}
+        onKeyDown={title.onKeyDown}
         style={{
           fontWeight: 500,
           fontSize: 22,
@@ -64,10 +47,7 @@ export function EditableTitle<T extends string>({
     <h1 style={{ margin: 0, fontSize: 22, textAlign: 'center' }}>
       <button
         type="button"
-        onClick={() => {
-          setDraft(value)
-          setEditing(true)
-        }}
+        onClick={title.start}
         title="Click to rename"
         style={{
           background: 'none',

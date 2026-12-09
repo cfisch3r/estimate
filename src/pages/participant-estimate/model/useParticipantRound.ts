@@ -6,25 +6,25 @@ import { useConnectionStore, useRoundStore, useSessionStore } from '../../../app
 import { ownParticipantId } from '../../../domain/connection'
 import { livePhaseOf } from '../../../domain/item'
 import type { SessionCode } from '../../../domain/sessionCode'
+import type { SessionName } from '../../../domain/sessionName'
+import { sessionNameIn } from '../../../domain/sessionLifecycle'
 import type { LiveRound } from '../../../domain/types'
 
-/** "{sessionName} ({sessionCode})" once the facilitator's session name has
- *  reached this client (see the sync protocol's `sessionName` field) — falls
- *  back to the join code alone while it hasn't, e.g. an older facilitator, or
- *  the brief window before the first snapshot lands. */
+/** The name is null until the facilitator's first snapshot arrives. */
 function formatSessionKicker(
-  sessionName: string,
+  sessionName: SessionName | null,
   sessionCode: SessionCode | null,
 ): string {
-  const trimmed = sessionName.trim()
-  return trimmed ? `${trimmed} (${sessionCode})` : `Session ${sessionCode}`
+  return sessionName === null
+    ? `Session ${sessionCode}`
+    : `${sessionName} (${sessionCode})`
 }
 
 /** The participant screen's read-model: which panel to show, plus the store
  *  values the panels share. Keeps the store fan-out out of the page component. */
 export function useParticipantRound() {
   const sessionCode = useConnectionStore((s) => s.sessionCode)
-  const sessionName = useSessionStore((s) => s.sessionName)
+  const sessionName = useSessionStore((s) => sessionNameIn(s.lifecycle))
   const myName = useConnectionStore((s) => s.myName)
   const connectionStatus = useConnectionStore((s) => s.connectionStatus)
   const hasEverConnected = useConnectionStore((s) => s.hasEverConnected)

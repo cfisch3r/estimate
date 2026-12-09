@@ -1,4 +1,5 @@
 import type { Result } from './result'
+import { trimmedName } from './trimmedName'
 
 declare const DisplayNameBrand: unique symbol
 
@@ -13,10 +14,9 @@ export const MAX_DISPLAY_NAME_LENGTH = 80
 
 export const FACILITATOR_DISPLAY_NAME = 'Facilitator' as DisplayName
 
-/** Trims `raw` and cuts it to the maximum length; refuses a name that is empty
- *  after trimming. Cuts whole code points, so an emoji is never split in half. */
+/** `raw` as `trimmedName` gives it; refuses a name that is empty after trimming. */
 export function createDisplayName(raw: string): Result<DisplayName, 'empty'> {
-  const name = Array.from(raw.trim()).slice(0, MAX_DISPLAY_NAME_LENGTH).join('')
+  const name = trimmedName(raw, MAX_DISPLAY_NAME_LENGTH)
   if (name.length === 0) return { ok: false, error: 'empty' }
   return { ok: true, value: name as DisplayName }
 }

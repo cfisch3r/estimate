@@ -1,3 +1,11 @@
+import { savedSessionOf } from './savedSession'
+import {
+  loadedSession,
+  type LoadedSession,
+  type SessionHoldings,
+  type StartedSession,
+} from './sessionLifecycle'
+import { createCalendarDay, type CalendarDay } from './calendarDay'
 import {
   aggregateEstimates,
   computeCI90,
@@ -13,6 +21,7 @@ import {
   type ParticipantNames,
 } from './participantId'
 import { createItemId, type ItemId } from './itemId'
+import { createSessionName, type SessionName } from './sessionName'
 import { createItemTitle, type ItemTitle } from './itemTitle'
 import { parseSessionCode, type SessionCode } from './sessionCode'
 import type { Item, RoundReveal } from './types'
@@ -109,4 +118,39 @@ export function itemIdOf(raw: string): ItemId {
   const id = createItemId(raw)
   if (!id.ok) throw new Error(`itemIdOf: invalid id "${raw}"`)
   return id.value
+}
+
+export function sessionNameOf(raw: string): SessionName {
+  const name = createSessionName(raw)
+  if (!name.ok) throw new Error(`sessionNameOf: invalid name "${raw}"`)
+  return name.value
+}
+
+/** A calendar day a test names; throws on one that doesn't exist. */
+export function dayOf(year: number, month: number, day: number): CalendarDay {
+  const created = createCalendarDay(year, month, day)
+  if (!created.ok) throw new Error(`No such day: ${year}-${month}-${day}`)
+  return created.value
+}
+
+/** A session started under `name`, compared with `holdings` (no items, days,
+ *  unless given) for unsaved changes. */
+export function startedAs(
+  name: string,
+  holdings: SessionHoldings = { unit: 'days', items: [] },
+): StartedSession {
+  const sessionName = sessionNameOf(name)
+  return {
+    status: 'started',
+    sessionName,
+    savedBaseline: savedSessionOf({ sessionName, ...holdings }),
+  }
+}
+
+/** A session named `name`, loaded from `fileName` and waiting for a mode. */
+export function loadedAs(name: string, fileName: string): LoadedSession {
+  return loadedSession(
+    savedSessionOf({ sessionName: sessionNameOf(name), unit: 'days', items: [] }),
+    fileName,
+  )
 }

@@ -39,7 +39,7 @@ function seed(patch: Partial<Item>) {
     round: 0,
   }
   useSessionStore.setState({
-    sessionName: '',
+    lifecycle: { status: 'new' },
     unit: 'days',
     items: [{ ...base, ...patch }],
     activeItemId: itemIdOf('i1'),

@@ -1,3 +1,4 @@
+import { today } from './today'
 import { sessionFieldsFromSnapshot } from '../../domain/snapshot'
 import type { SessionSnapshot } from '../../domain/types'
 import { useRoundStore } from '../stores/round'
@@ -10,9 +11,9 @@ import { useSessionStore } from '../stores/session'
  *  behind the round it labels. Not a hook: the participant role calls it from
  *  event callbacks. */
 export function applyFacilitatorSnapshot(snapshot: SessionSnapshot): void {
-  const fields = sessionFieldsFromSnapshot(snapshot)
+  const fields = sessionFieldsFromSnapshot(snapshot, today())
   const session = useSessionStore.getState()
-  session.setSessionName(fields.sessionName)
+  session.adoptSessionName(fields.sessionName)
   session.setUnit(fields.unit)
   useRoundStore.getState().applyRoundSnapshot(snapshot)
 }

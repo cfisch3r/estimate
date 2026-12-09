@@ -37,7 +37,7 @@ flowchart TD
 
 ```yaml
 SavedSession:            # what a save keeps of a session
-  sessionName: string    # may be empty
+  sessionName: string    # not blank, at most 80 characters; a loaded one is repaired, not refused
   unit: enum             # hours | days | weeks
   items: SavedItem[]     # every item, finalized or not, in order
 
@@ -66,4 +66,5 @@ technical concern.
 | **The browser's Back button never leaves a running session** | A mode is running, or a participant has joined, and the browser goes back to mode selection or Join | **The session's screen comes back** instead (the Workspace, or the participant's estimate screen), and says why: leaving goes only through the app's own leave, with its confirmation | [unsaved-changes](../../../specs/session-persistence/e2e/unsaved-changes.feature), [save-and-resume](../../../specs/session-persistence/e2e/save-and-resume.feature) |
 | **A resumed session starts at the open work** | A loaded session starts | The **first item still needing an estimate** is active | [save-and-resume](../../../specs/session-persistence/e2e/save-and-resume.feature) |
 | **A loaded final result stays shown** | An item finalized before the load | It **shows its result** to everyone, Live-mode participants included, until the facilitator reopens it | [save-and-resume](../../../specs/session-persistence/e2e/save-and-resume.feature) |
+| **A loaded session always has a name** | A saved session without a name, or with one longer than 80 characters, is loaded | One without a name is named after the **day it is loaded**; the name is **trimmed and cut to 80 characters**. Neither is refused | [session-name](../../../specs/session-persistence/domain/session-name.feature) |
 | **A saved session is restored whole or not at all** | A saved session, such as a picked file, breaks a rule of the information model | **Nothing is loaded**, and the user is told which rule, by item number (and title, where it has one). A file saved by a newer release of EstiMate is refused, not guessed at | [saved-session](../../../specs/session-persistence/domain/saved-session.feature), [session-file](../../../specs/session-persistence/integration/session-file.feature) |

@@ -41,7 +41,7 @@ function renderJoinSession() {
 
 function resetStore() {
   useSessionStore.setState({
-    sessionName: '',
+    lifecycle: { status: 'new' },
     unit: 'days',
     items: [],
     activeItemId: null,

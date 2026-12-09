@@ -1,3 +1,4 @@
+import { dayOf, loadedAs, startedAs } from '../../../domain/testFixtures'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -42,7 +43,7 @@ const sessionFiles = {
     } catch {
       return { ok: false as const, error: { code: 'unreadable' as const } }
     }
-    return createSavedSession(JSON.parse(text) as SavedSessionInput)
+    return createSavedSession(JSON.parse(text) as SavedSessionInput, dayOf(2026, 12, 9))
   },
 }
 
@@ -58,13 +59,10 @@ function renderModeSelect() {
 
 function resetStore() {
   useSessionStore.setState({
-    sessionName: '',
+    lifecycle: { status: 'new' },
     unit: 'days',
     items: [],
     activeItemId: null,
-    savedBaseline: null,
-    loadedFrom: null,
-    started: false,
   })
   useConnectionStore.setState({
     mode: 'manual',
@@ -84,7 +82,7 @@ beforeEach(() => {
 
 describe('ModeSelect', () => {
   it('sends a started session back to its Workspace', () => {
-    useSessionStore.setState({ started: true })
+    useSessionStore.setState({ lifecycle: startedAs('Sprint') })
     renderModeSelect()
     expect(navigateMock).toHaveBeenCalledTimes(1)
     expect(navigateMock).toHaveBeenCalledWith('/workspace', {
@@ -269,15 +267,17 @@ describe('ModeSelect', () => {
       expect(
         screen.queryByRole('region', { name: 'Loaded session' }),
       ).not.toBeInTheDocument()
-      expect(useSessionStore.getState()).toMatchObject({ sessionName: '', items: [] })
+      expect(useSessionStore.getState()).toMatchObject({
+        lifecycle: { status: 'new' },
+        items: [],
+      })
       // Focus returns to where the user started.
       expect(screen.getByRole('button', { name: /Load a saved session/ })).toHaveFocus()
     })
 
     it('shows a session that is still loaded when the screen is visited again', () => {
       useSessionStore.setState({
-        sessionName: 'Checkout rework',
-        loadedFrom: 'checkout-rework.estimate.json',
+        lifecycle: loadedAs('Checkout rework', 'checkout-rework.estimate.json'),
       })
       renderModeSelect()
 
@@ -328,8 +328,7 @@ describe('ModeSelect', () => {
       // A session that appears later, without a load, must not take focus.
       act(() => {
         useSessionStore.setState({
-          sessionName: 'Checkout rework',
-          loadedFrom: 'checkout-rework.estimate.json',
+          lifecycle: loadedAs('Checkout rework', 'checkout-rework.estimate.json'),
         })
       })
 

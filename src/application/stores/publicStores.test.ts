@@ -22,12 +22,10 @@ describe('public store views', () => {
   // has to come with a change here (ADR-009).
   it('expose the session state and only the trivial field setters', () => {
     expectTypeOf<keyof PublicSessionStore>().toEqualTypeOf<
-      | 'sessionName'
+      | 'lifecycle'
       | 'unit'
       | 'items'
       | 'activeItemId'
-      | 'loadedFrom'
-      | 'started'
       | 'setSessionName'
       | 'setUnit'
       | 'selectItem'
