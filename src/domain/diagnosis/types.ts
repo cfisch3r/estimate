@@ -1,4 +1,7 @@
 import type { LiveConnectionStatus, SessionRole } from '../types'
+import type { IceConnectionState, PeerConnectionState } from './connectionStates'
+import type { ShortPeerId } from './peerIds'
+import type { IsoTimestamp } from './timestamps'
 
 // What the connection diagnosis records. Plain data, so an entry
 // survives `localStorage` and `page.evaluate` unchanged. No entry ever holds an
@@ -15,17 +18,17 @@ export interface CandidateKind {
   protocol: CandidateProtocol
 }
 
-/** One fact about a live session, as recorded. Peer ids are already shortened. */
+/** One fact about a live session, as recorded. */
 export type DiagnosticEvent =
   | { kind: 'session-start'; sessionCode: string; role: SessionRole }
   | { kind: 'status'; status: LiveConnectionStatus }
-  | { kind: 'peer-join' | 'peer-leave'; peer: string }
+  | { kind: 'peer-join' | 'peer-leave'; peer: ShortPeerId }
   /** A join failure: a room error that marks the session disconnected, with
    *  the library's text for it. */
-  | { kind: 'join-error'; error: string; peer?: string }
+  | { kind: 'join-error'; error: string; peer?: ShortPeerId }
   /** Any other room error, by its code only: the library may build its text
    *  from an underlying error, such as a relay's address. */
-  | { kind: 'room-error'; code: string; peer?: string }
+  | { kind: 'room-error'; code: string; peer?: ShortPeerId }
   | {
       kind: 'rtc-candidates'
       /** Numbers the WebRTC attempts of one tab, in the order they began. */
@@ -36,18 +39,14 @@ export type DiagnosticEvent =
   | {
       kind: 'rtc-state'
       attempt: number
-      /** The browser's `RTCPeerConnectionState`, kept as text so the domain
-       *  needs no DOM types. */
-      connectionState: string
-      /** The browser's `RTCIceConnectionState`, as text. */
-      iceConnectionState: string
+      connectionState: PeerConnectionState
+      iceConnectionState: IceConnectionState
     }
   | { kind: 'rtc-selected'; attempt: number; local: CandidateKind; remote: CandidateKind }
 
 /** A recorded event with when and where it happened. */
 export type DiagnosticEntry = DiagnosticEvent & {
-  /** ISO 8601 time of recording. */
-  at: string
+  at: IsoTimestamp
   /** A short random id of the browser tab that recorded it. */
   tab: string
 }
