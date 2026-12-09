@@ -50,6 +50,36 @@ describe('useCommittedDraft', () => {
     expect(result.current.text).toBe('Sprint 42')
   })
 
+  it('ignores a commit from the render before a cancel, as a blur on unmount is', () => {
+    const { result, onCommit } = setup()
+    act(() => result.current.change('Sprint 43'))
+    const stale = result.current
+    act(() => stale.cancel())
+    act(() => stale.commit())
+    expect(onCommit).not.toHaveBeenCalled()
+  })
+
+  it('says a draft was refused, until the next edit', () => {
+    const { result } = setup()
+    act(() => result.current.change('   '))
+    act(() => result.current.commit())
+    expect(result.current.refused).toBe(true)
+    act(() => result.current.change('S'))
+    expect(result.current.refused).toBe(false)
+  })
+
+  it.each([
+    ['Enter', 1],
+    ['Escape', 0],
+    ['a', 0],
+  ])('on %s, commits %i times', (key, commits) => {
+    const { result, onCommit } = setup()
+    act(() => result.current.change('Sprint 43'))
+    act(() => result.current.onKeyDown({ key }))
+    expect(onCommit).toHaveBeenCalledTimes(commits)
+    expect(result.current.editing).toBe(key === 'a')
+  })
+
   it('shows a value changed elsewhere while nothing is being edited', () => {
     const { result, rerender } = setup()
     rerender({ value: 'Loaded name' })

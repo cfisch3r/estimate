@@ -1,5 +1,6 @@
 import type { CalendarDay } from './calendarDay'
 import type { Result } from './result'
+import { trimmedName } from './trimmedName'
 
 declare const SessionNameBrand: unique symbol
 
@@ -9,13 +10,13 @@ declare const SessionNameBrand: unique symbol
  *  in session files. */
 export type SessionName = string & { readonly [SessionNameBrand]: true }
 
-/** The same cap as a display name: the name travels to every participant. */
-export const MAX_SESSION_NAME_LENGTH = 80
+/** Short enough that a hostile file or peer can't bloat every screen and file
+ *  name with a multi-megabyte string. */
+const MAX_SESSION_NAME_LENGTH = 80
 
-/** Trims `raw` and cuts it to the maximum length; refuses a name that is blank.
- *  Cuts whole code points, so an emoji is never split in half. */
+/** `raw` as `trimmedName` gives it; refuses a name that is blank. */
 export function createSessionName(raw: string): Result<SessionName, 'blank'> {
-  const name = Array.from(raw.trim()).slice(0, MAX_SESSION_NAME_LENGTH).join('')
+  const name = trimmedName(raw, MAX_SESSION_NAME_LENGTH)
   if (name.length === 0) return { ok: false, error: 'blank' }
   return { ok: true, value: name as SessionName }
 }

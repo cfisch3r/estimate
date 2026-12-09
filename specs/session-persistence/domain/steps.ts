@@ -14,12 +14,13 @@ import {
   removeItemFrom,
   updateItem,
 } from '../../../src/domain/item'
-import type { CalendarDay } from '../../../src/domain/calendarDay'
-import { createSessionName } from '../../../src/domain/sessionName'
+import { createCalendarDay, type CalendarDay } from '../../../src/domain/calendarDay'
+import { NEW_SESSION, startedSession } from '../../../src/domain/sessionLifecycle'
+import { createSessionName, datedSessionName } from '../../../src/domain/sessionName'
+import { DEFAULT_ESTIMATION_UNIT } from '../../../src/domain/estimate'
 import {
   createSavedSession,
   hasUnsavedChanges,
-  newSession,
   restoredItems,
   savedSessionOf,
 } from '../../../src/domain/savedSession'
@@ -151,7 +152,8 @@ Given(
   (world: QuickPickleWorld, title: string, description: string, notes: string) => {
     const state = data(world)
     state.session = {
-      ...newSession(SOME_DAY),
+      sessionName: datedSessionName(SOME_DAY),
+      unit: DEFAULT_ESTIMATION_UNIT,
       items: [itemOf({ id: 'item-1', title, description, notes })],
     }
   },
@@ -178,15 +180,19 @@ function dayOf(text: string): CalendarDay {
   const month = MONTHS.indexOf(match?.[2] ?? '') + 1
   if (!match || month === 0)
     throw new Error(`Not a day like "9 December 2026": "${text}"`)
-  return { year: Number(match[3]), month, day: Number(match[1]) }
+  const day = createCalendarDay(Number(match[3]), month, Number(match[1]))
+  if (!day.ok) throw new Error(`No such day: "${text}"`)
+  return day.value
 }
 
 /** The day a session starts or is loaded on when a scenario doesn't say. */
-const SOME_DAY: CalendarDay = { year: 2026, month: 12, day: 9 }
+const SOME_DAY = dayOf('9 December 2026')
 
 function startNewSession(state: Data, day: CalendarDay): void {
-  state.session = newSession(day)
-  state.baseline = savedSessionOf(state.session)
+  const holdings = { unit: DEFAULT_ESTIMATION_UNIT, items: [] }
+  const started = startedSession(NEW_SESSION, holdings, day)
+  state.session = { sessionName: started.sessionName, ...holdings }
+  state.baseline = started.savedBaseline
 }
 
 Given('a new session', (world: QuickPickleWorld) => {

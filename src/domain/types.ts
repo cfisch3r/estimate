@@ -73,8 +73,8 @@ export interface SnapshotItem {
 export type SessionSnapshot = RoundReveal & {
   currentItem: SnapshotItem | null
   /** The facilitator's session name, so a participant's kicker can show it next to
-   *  the join code. */
-  sessionName: SessionName
+   *  the join code. Null when an older facilitator build sent none. */
+  sessionName: SessionName | null
   /** The unit the facilitator is estimating in, so participant forms and bars
    *  label values with the session's unit rather than their local default. */
   unit: EstimationUnit

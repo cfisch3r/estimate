@@ -1,29 +1,25 @@
-import { hasUnsavedChanges, holdsItemList } from '../../domain/savedSession'
+import { holdsItemList } from '../../domain/savedSession'
+import { hasUnsavedChangesIn } from '../../domain/sessionLifecycle'
 import type { SessionStore } from '../stores/session'
 import { useConnectionStore, useSessionStore } from '../stores'
 
-type Saveable = Pick<SessionStore, 'sessionName' | 'unit' | 'items' | 'savedBaseline'>
+type Saveable = Pick<SessionStore, 'lifecycle' | 'unit' | 'items'>
 
 let last: { state: Saveable; unsaved: boolean } | null = null
 
-/** `hasUnsavedChanges` for the store's current fields, worked out once per
+/** `hasUnsavedChangesIn` for the store's current fields, worked out once per
  *  change rather than once per subscriber: the check walks every item, and
  *  several components ask on every store update. */
 function unsavedFor(state: Saveable): boolean {
   if (
     last !== null &&
-    last.state.sessionName === state.sessionName &&
+    last.state.lifecycle === state.lifecycle &&
     last.state.unit === state.unit &&
-    last.state.items === state.items &&
-    last.state.savedBaseline === state.savedBaseline
+    last.state.items === state.items
   ) {
     return last.unsaved
   }
-  const { sessionName, unit, items, savedBaseline } = state
-  const unsaved =
-    sessionName !== null &&
-    savedBaseline !== null &&
-    hasUnsavedChanges({ sessionName, unit, items }, savedBaseline)
+  const unsaved = hasUnsavedChangesIn(state.lifecycle, state)
   last = { state, unsaved }
   return unsaved
 }

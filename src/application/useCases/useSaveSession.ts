@@ -11,9 +11,9 @@ export function useSaveSession(): () => string {
   const sessionFiles = useSessionFiles()
 
   return () => {
-    const { sessionName, unit, items, markSaved } = useSessionStore.getState()
-    if (sessionName === null) throw new Error('Only a started session can be saved')
-    const saved = savedSessionOf({ sessionName, unit, items })
+    const { lifecycle, unit, items, markSaved } = useSessionStore.getState()
+    if (lifecycle.status !== 'started') throw new Error('Only a started session is saved')
+    const saved = savedSessionOf({ sessionName: lifecycle.sessionName, unit, items })
     const fileName = sessionFiles.save(saved, today())
     markSaved(saved)
     return fileName

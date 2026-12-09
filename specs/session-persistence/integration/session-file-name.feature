@@ -28,9 +28,10 @@ Feature: Name of a saved session file
       |   Checkout    rework          | checkout-rework           |
       | Café Übersicht                | cafe-ubersicht            |
       | Спринт 42                     | спринт-42                 |
+      | हिंदी सत्र                     | हिंदी-सत्र                 |
       | 2026                          | 2026                      |
 
-  Scenario: A name of only symbols leaves the date alone
+  Scenario: A name of only symbols leaves just the date
     Given a saved session named "!!! 🙂"
     When the tab saves it on 2026-11-12
     Then the browser saves the file as "2026-11-12.estimate.json"

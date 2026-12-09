@@ -1,3 +1,4 @@
+import { dayOf } from './testFixtures'
 import { describe, expect, it } from 'vitest'
 import { createSessionName, datedSessionName, sessionNameOr } from './sessionName'
 
@@ -19,15 +20,15 @@ describe('createSessionName', () => {
 
 describe('datedSessionName', () => {
   it.each([
-    [{ year: 2026, month: 12, day: 9 }, 'Session 9 Dec 2026'],
-    [{ year: 2027, month: 1, day: 1 }, 'Session 1 Jan 2027'],
+    [dayOf(2026, 12, 9), 'Session 9 Dec 2026'],
+    [dayOf(2027, 1, 1), 'Session 1 Jan 2027'],
   ])('names %o %j', (day, name) => {
     expect(datedSessionName(day)).toBe(name)
   })
 })
 
 describe('sessionNameOr', () => {
-  const day = { year: 2026, month: 12, day: 10 }
+  const day = dayOf(2026, 12, 10)
 
   it('keeps a name that is not blank', () => {
     expect(sessionNameOr(' Sprint 42 ', day)).toBe('Sprint 42')

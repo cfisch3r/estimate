@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEstimate, estimateErrorText, type Estimate } from '../../domain/estimate'
 import { useConnectionStore } from '../stores/connection'
 import { useRoundStore } from '../stores/round'
@@ -43,7 +43,7 @@ const snapshotItem = {
 
 beforeEach(() => {
   useSessionStore.setState({
-    sessionName: null,
+    lifecycle: { status: 'new' },
     unit: 'days',
     items: [],
     activeItemId: null,
@@ -331,6 +331,21 @@ describe('applyFacilitatorSnapshot: session fields', () => {
   it("adopts the facilitator's session name", () => {
     applyFacilitatorSnapshot({ ...base, sessionName: sessionNameOf('Sprint 42') })
 
-    expect(useSessionStore.getState().sessionName).toBe('Sprint 42')
+    expect(useSessionStore.getState().lifecycle).toEqual({
+      status: 'joined',
+      sessionName: 'Sprint 42',
+    })
+  })
+
+  it("names the session after today when an older facilitator's snapshot has no name", () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 9, 12))
+    applyFacilitatorSnapshot({ ...base, sessionName: null })
+    vi.useRealTimers()
+
+    expect(useSessionStore.getState().lifecycle).toEqual({
+      status: 'joined',
+      sessionName: 'Session 9 Dec 2026',
+    })
   })
 })

@@ -301,8 +301,8 @@ second time.
 
 **What triggers a rebroadcast**<br>
 The facilitator role subscribes to `useSessionStore` and `useConnectionStore` and
-rebroadcasts `syncState` whenever the active item, the unit, the roster, the finalized set
-or the active item's final result changes. `useRoundStore` plays no part in that: a
+rebroadcasts `syncState` whenever the active item, the session name, the unit, the roster,
+the finalized set or the active item's final result changes. `useRoundStore` plays no part in that: a
 facilitator's `revealed`, `round` and `submissions` live on the item, not in `liveRound`.
 
 **Pages change the stores through use cases**<br>
@@ -549,7 +549,8 @@ navigation.
 
 ```yaml
 useSessionStore:            # application/stores/session.ts, only what Live mode adds or uses
-  started: boolean                       # a mode is running; mode selection sends a started session back to the Workspace
+  lifecycle: SessionLifecycle            # new | loaded | started | joined; mode selection sends a started session back to the Workspace
+    sessionName: SessionName             # not in `new`; a participant (`joined`) takes the facilitator's from every snapshot
   unit: EstimationUnit                   # a participant takes the facilitator's from every snapshot
   Item:
     submissions: Estimate[]              # facilitator only: this round's; cleared by Retry; empty in Manual mode

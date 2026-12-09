@@ -9,7 +9,7 @@ import { useConnectionStore, useSessionStore } from '../stores'
  *  guard runs, not subscribed. */
 export function currentScreenAccess(screen: GuardedScreen) {
   const { mode, role, hasEverConnected } = useConnectionStore.getState()
-  const { started } = useSessionStore.getState()
+  const started = useSessionStore.getState().lifecycle.status === 'started'
   return screenAccessFor({ mode, role, hasEverConnected, started }, screen)
 }
 
@@ -19,6 +19,6 @@ export function currentScreenAccess(screen: GuardedScreen) {
 export function useMarkSessionStarted(): () => void {
   const startSession = useSessionStore((s) => s.startSession)
   return useCallback(() => {
-    if (!useSessionStore.getState().started) startSession(today())
+    if (useSessionStore.getState().lifecycle.status !== 'started') startSession(today())
   }, [startSession])
 }

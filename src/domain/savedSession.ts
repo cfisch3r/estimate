@@ -1,10 +1,6 @@
 import type { CalendarDay } from './calendarDay'
-import { datedSessionName, sessionNameOr, type SessionName } from './sessionName'
-import {
-  createAggregateResult,
-  DEFAULT_ESTIMATION_UNIT,
-  isEstimationUnit,
-} from './estimate'
+import { sessionNameOr, type SessionName } from './sessionName'
+import { createAggregateResult, isEstimationUnit } from './estimate'
 import type { AggregateResult, AggregateValues, EstimationUnit, Result } from './estimate'
 import { createItemId } from './itemId'
 import { createItemTitle } from './itemTitle'
@@ -177,9 +173,7 @@ function sameItem(a: SavedItem, b: SavedItem): boolean {
 /**
  * Whether `current` holds anything the last save or load (`baseline`) doesn't:
  * its saved session compared field by field, so every durable edit counts, an
- * edit that is undone doesn't, and a running live round never does. A session
- * never saved or loaded compares with itself as it started (`newSession`), so
- * an untouched session has nothing to lose.
+ * edit that is undone doesn't, and a running live round never does.
  */
 export function hasUnsavedChanges(
   current: SessionContent,
@@ -203,13 +197,4 @@ export function hasUnsavedChanges(
  *  never has anything to save. */
 export function holdsItemList(role: SessionRole): boolean {
   return role === 'facilitator'
-}
-
-/** A session as it starts: named after `startedOn`, no items, the default unit. */
-export function newSession(startedOn: CalendarDay): SessionContent {
-  return {
-    sessionName: datedSessionName(startedOn),
-    unit: DEFAULT_ESTIMATION_UNIT,
-    items: [],
-  }
 }

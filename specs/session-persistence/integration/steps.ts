@@ -33,7 +33,13 @@ Then('the saved file contains exactly {string}', async ({ state }, text: string)
 const FINAL_RESULT = { min: 3, expected: 5.8, max: 12, ci90: 9.64 }
 
 /** The date a save happens on when the scenario doesn't name one. */
-const SOME_DAY: CalendarDay = { year: 2026, month: 11, day: 23 }
+const SOME_DAY = calendarDay(2026, 11, 23)
+
+/** A day the scenario names, as plain data: integration steps take only types
+ *  from src/ (ADR-011), and every day a scenario names exists. */
+function calendarDay(year: number, month: number, day: number): CalendarDay {
+  return { year, month, day } as CalendarDay
+}
 
 /** A saved session the scenario knows to keep every rule. Built as plain
  *  data, because integration steps take only types from src/ (ADR-011); the
@@ -61,7 +67,7 @@ function dateOf(text: string): CalendarDay {
   if (year === undefined || month === undefined || day === undefined) {
     throw new Error(`Not a date like 2026-11-12: ${text}`)
   }
-  return { year, month, day }
+  return calendarDay(year, month, day)
 }
 
 /** A version-1 session file's text, with `change` applied to its plain JSON. */

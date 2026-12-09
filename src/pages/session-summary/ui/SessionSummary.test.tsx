@@ -1,3 +1,4 @@
+import { startedAs } from '../../../domain/testFixtures'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -6,12 +7,7 @@ import { MemoryRouter } from 'react-router'
 import { SessionSummary } from './SessionSummary'
 import { useSessionStore } from '../../../application/testing'
 import type { Item } from '../../../domain/types'
-import {
-  aggregateOf,
-  itemTitleOf,
-  itemIdOf,
-  sessionNameOf,
-} from '../../../domain/testFixtures'
+import { aggregateOf, itemTitleOf, itemIdOf } from '../../../domain/testFixtures'
 
 const { navigateMock } = vi.hoisted(() => ({ navigateMock: vi.fn() }))
 
@@ -45,7 +41,7 @@ const finalized = aggregateOf(2, 5, 8)
 
 function resetStore() {
   useSessionStore.setState({
-    sessionName: sessionNameOf('Sprint 14'),
+    lifecycle: startedAs('Sprint 14'),
     unit: 'days',
     items: [],
     activeItemId: null,

@@ -32,8 +32,8 @@ flowchart TD
 ```
 
 1. **Start Live mode** — the facilitator picks "Start collaborative estimation" and immediately gets a
-   shareable session code; the session name and items are added afterwards, and can keep changing
-   mid-session
+   shareable session code; the session is named after the day, and the name and items can be
+   changed and added afterwards, also mid-session
 2. **Join** — a participant enters the code and their name (named, not anonymous — enables
    direct discussion)
    - **2a Connection fallback** — a participant who never reaches the facilitator (e.g. a
@@ -70,7 +70,7 @@ flowchart LR
 ```
 
 1. **Start Manual mode** — the facilitator picks "Start single-user mode" and lands on the Workspace,
-   where the session name and items are added
+   where the items are added and the session, named after the day, can be renamed
 2. **Enter values** — the facilitator types the group's agreed Best Case, Most Likely and
    Worst Case for the item (a single set of values, no per-participant breakdown); the
    same bias guards fire as in Live mode (see [estimation-method](estimation-method.md))
@@ -153,7 +153,9 @@ estimates, so only reopening it changes the result. Spec:
 | **Your own estimate survives a reconnect only within its round** | A participant who has submitted reconnects | Their own estimate is **kept** while the facilitator is still on the same item and round, and dropped after a retry, a reopen or a move to another item | [`late-join-and-reconnect.feature`](../../../specs/live-session/domain/late-join-and-reconnect.feature) |
 | **A submission counts once the facilitator has it** | A participant submits an estimate | It counts only once the facilitator's **roster shows it**; until then the participant sees it as sending or not delivered, and after a reconnect an estimate the facilitator lacks is sent again while the round is still open | [`submission-delivery.feature`](../../../specs/live-session/domain/submission-delivery.feature) |
 | **Participants are shown by name** | Any view of the round's participants | A participant shows by the **name they joined with**, or as "Teammate N" until that name arrives; nobody's number changes when someone else's name arrives later. Your own row reads **"You"** and takes no number, so an unnamed teammate's number can differ between your view and the facilitator's | [`participant-names.feature`](../../../specs/live-session/domain/participant-names.feature) |
-| **Every session has a name** | A session starts, or the facilitator renames it | A new session is named after the **day it starts**, as in "Session 9 Dec 2026". A rename is **trimmed** and cut to **80 characters**; a **blank name** keeps the last one. Participants get a new name once the facilitator **saves** it (Enter, or leaving the field) | [`session-name.feature`](../../../specs/session-persistence/domain/session-name.feature) |
+| **A new session is named after its day** | A session starts | It is named after the **day it starts**, as in "Session 9 Dec 2026" | [`session-name.feature`](../../../specs/session-persistence/domain/session-name.feature) |
+| **A rename is trimmed and never blank** | The facilitator renames the session | The name is **trimmed** and cut to **80 characters**; a **blank name** keeps the last one | [`session-name.feature`](../../../specs/session-persistence/domain/session-name.feature) |
+| **Participants get a confirmed name** | The facilitator types a new name | Participants get it once the facilitator **confirms** it, with Enter or by leaving the field | — |
 | **Every item has a title** | An item is added or renamed | A **blank title** is refused | [`item-list.feature`](../../../specs/live-session/domain/item-list.feature) |
 | **The active item follows the list** | Items are added or removed | The **first item added** becomes the active one; removing the active item moves on to the **first item still pending** | [`item-list.feature`](../../../specs/live-session/domain/item-list.feature) |
 | **Moving on and back follow the list** | The facilitator moves between items | **Moving on** (Next, or Finalize & next) goes to the item after the active one in list order, finalized or not, and from the last item to the session summary; **Previous** goes to the item before | [`navigation.feature`](../../../specs/live-session/domain/navigation.feature) |

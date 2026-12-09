@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { buildSessionSnapshot, snapshotChangeKey } from './snapshot'
+import {
+  buildSessionSnapshot,
+  sessionFieldsFromSnapshot,
+  snapshotChangeKey,
+} from './snapshot'
 import {
   aggregateOf,
   estimateOf,
@@ -8,6 +12,7 @@ import {
   participantIdOf,
   itemIdOf,
   sessionNameOf,
+  dayOf,
 } from './testFixtures'
 
 const base = {
@@ -73,5 +78,23 @@ describe('snapshotChangeKey', () => {
     expect(
       snapshotChangeKey({ ...snapshot, finalResult: aggregateOf(2, 3, 6) }),
     ).not.toBe(snapshotChangeKey(snapshot))
+  })
+})
+
+describe('sessionFieldsFromSnapshot', () => {
+  const snapshot = buildSessionSnapshot({ ...base, items: [], activeItemId: null })
+
+  it("takes the facilitator's name and unit", () => {
+    expect(sessionFieldsFromSnapshot(snapshot, dayOf(2026, 12, 9))).toEqual({
+      sessionName: 'Sprint 42',
+      unit: 'days',
+    })
+  })
+
+  it('names a session without a name after the day the snapshot arrived', () => {
+    expect(
+      sessionFieldsFromSnapshot({ ...snapshot, sessionName: null }, dayOf(2026, 12, 9))
+        .sessionName,
+    ).toBe('Session 9 Dec 2026')
   })
 })

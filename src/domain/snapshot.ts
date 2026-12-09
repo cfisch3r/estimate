@@ -1,4 +1,5 @@
-import type { SessionName } from './sessionName'
+import type { CalendarDay } from './calendarDay'
+import { datedSessionName, type SessionName } from './sessionName'
 import type { ItemId } from './itemId'
 import type { ParticipantId, ParticipantNames } from './participantId'
 import { isFinalized } from './item'
@@ -8,7 +9,7 @@ import type { Item, SessionSnapshot } from './types'
 import type { EstimationUnit } from './estimate'
 
 interface SnapshotInput {
-  sessionName: SessionName
+  sessionName: SessionName | null
   unit: EstimationUnit
   items: readonly Item[]
   activeItemId: ItemId | null
@@ -56,12 +57,19 @@ export function snapshotChangeKey(snapshot: SessionSnapshot): string {
 }
 
 /** The session-level fields a participant takes from the facilitator's
- *  snapshot: its name, and its unit, so participants estimate in the
- *  facilitator's unit, not their local default. Only a participant takes a
- *  snapshot: the facilitator's own session never hands one on. */
-export function sessionFieldsFromSnapshot(snapshot: SessionSnapshot): {
+ *  snapshot, which arrived on `arrivedOn`: its name, or the day's name when it
+ *  carries none, and its unit, so participants estimate in the facilitator's
+ *  unit, not their local default. Only a participant takes a snapshot: the
+ *  facilitator's own session never hands one on. */
+export function sessionFieldsFromSnapshot(
+  snapshot: SessionSnapshot,
+  arrivedOn: CalendarDay,
+): {
   sessionName: SessionName
   unit: EstimationUnit
 } {
-  return { sessionName: snapshot.sessionName, unit: snapshot.unit }
+  return {
+    sessionName: snapshot.sessionName ?? datedSessionName(arrivedOn),
+    unit: snapshot.unit,
+  }
 }

@@ -20,7 +20,7 @@ function itemId(): ItemId {
 
 beforeEach(() => {
   useSessionStore.setState({
-    sessionName: null,
+    lifecycle: { status: 'new' },
     unit: 'days',
     items: [],
     activeItemId: null,

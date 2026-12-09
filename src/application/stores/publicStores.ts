@@ -19,12 +19,10 @@ export type ReadOnlyStore<T> = {
 
 export type PublicSessionStore = Pick<
   SessionStore,
-  | 'sessionName'
+  | 'lifecycle'
   | 'unit'
   | 'items'
   | 'activeItemId'
-  | 'loadedFrom'
-  | 'started'
   | 'setSessionName'
   | 'setUnit'
   | 'selectItem'

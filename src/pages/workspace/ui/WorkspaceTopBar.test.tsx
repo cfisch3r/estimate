@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useSessionStore } from '../../../application/testing'
-import { sessionNameOf } from '../../../domain/testFixtures'
+import { startedAs } from '../../../domain/testFixtures'
+import { sessionNameIn } from '../../../domain/sessionLifecycle'
 import { WorkspaceTopBar } from './WorkspaceTopBar'
 
 function renderTopBar() {
@@ -16,7 +17,7 @@ function renderTopBar() {
 }
 
 beforeEach(() => {
-  useSessionStore.setState({ sessionName: sessionNameOf('Sprint 42') })
+  useSessionStore.setState({ lifecycle: startedAs('Sprint 42') })
 })
 
 describe('the session name field', () => {
@@ -26,10 +27,10 @@ describe('the session name field', () => {
 
     await user.clear(field)
     await user.type(field, '  Sprint 43 ')
-    expect(useSessionStore.getState().sessionName).toBe('Sprint 42')
+    expect(sessionNameIn(useSessionStore.getState().lifecycle)).toBe('Sprint 42')
 
     await user.keyboard('{Enter}')
-    expect(useSessionStore.getState().sessionName).toBe('Sprint 43')
+    expect(sessionNameIn(useSessionStore.getState().lifecycle)).toBe('Sprint 43')
     expect(field).toHaveValue('Sprint 43')
   })
 
@@ -41,7 +42,7 @@ describe('the session name field', () => {
     await user.type(field, 'Sprint 43')
     await user.tab()
 
-    expect(useSessionStore.getState().sessionName).toBe('Sprint 43')
+    expect(sessionNameIn(useSessionStore.getState().lifecycle)).toBe('Sprint 43')
   })
 
   it('goes back to the last name for a blank draft', async () => {
@@ -51,8 +52,28 @@ describe('the session name field', () => {
     await user.clear(field)
     await user.type(field, '   {Enter}')
 
-    expect(useSessionStore.getState().sessionName).toBe('Sprint 42')
+    expect(sessionNameIn(useSessionStore.getState().lifecycle)).toBe('Sprint 42')
     expect(field).toHaveValue('Sprint 42')
+  })
+
+  it('says why a blank draft went back, after the field is left', async () => {
+    const user = userEvent.setup()
+    const field = renderTopBar()
+
+    await user.clear(field)
+    await user.tab()
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'A session needs a name, so it is still Sprint 42.',
+    )
+    await user.type(field, '!')
+    expect(screen.getByRole('status')).toHaveTextContent('')
+  })
+
+  it('tells how to save and undo', () => {
+    expect(renderTopBar()).toHaveAccessibleDescription(
+      'Enter saves the name, Escape undoes the change.',
+    )
   })
 
   it('drops the draft on Escape', async () => {
@@ -62,7 +83,7 @@ describe('the session name field', () => {
     await user.type(field, ' and more{Escape}')
     await user.tab()
 
-    expect(useSessionStore.getState().sessionName).toBe('Sprint 42')
+    expect(sessionNameIn(useSessionStore.getState().lifecycle)).toBe('Sprint 42')
     expect(field).toHaveValue('Sprint 42')
   })
 })

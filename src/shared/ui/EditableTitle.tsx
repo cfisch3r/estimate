@@ -28,10 +28,7 @@ export function EditableTitle<T extends string>({
         value={title.text}
         onChange={(e) => title.change(e.target.value)}
         onBlur={title.commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') title.commit()
-          if (e.key === 'Escape') title.cancel()
-        }}
+        onKeyDown={title.onKeyDown}
         style={{
           fontWeight: 500,
           fontSize: 22,

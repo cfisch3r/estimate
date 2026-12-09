@@ -53,6 +53,7 @@ import {
   itemTitleOf,
   itemIdOf,
   sessionNameOf,
+  dayOf,
 } from '../../../src/domain/testFixtures'
 import type {
   ConnectionStatus,
@@ -646,7 +647,7 @@ When('{word} takes the snapshot', (world: QuickPickleWorld, _name: string) => {
   const state = data(world)
   const snapshot = snapshotOf(state)
   state.view = adoptSnapshot(state.view ?? null, snapshot)
-  state.sessionFields = sessionFieldsFromSnapshot(snapshot)
+  state.sessionFields = sessionFieldsFromSnapshot(snapshot, dayOf(2026, 12, 9))
 })
 
 Then(

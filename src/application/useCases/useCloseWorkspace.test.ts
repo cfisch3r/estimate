@@ -1,9 +1,10 @@
+import { dayOf } from '../../domain/testFixtures'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useCloseWorkspace } from './useCloseWorkspace'
 import { savedSessionOf } from '../../domain/savedSession'
 import { useConnectionStore, useSessionStore } from '../stores'
-import { sessionCodeOf, itemTitleOf } from '../../domain/testFixtures'
+import { sessionCodeOf, itemTitleOf, sessionNameOf } from '../../domain/testFixtures'
 
 const { disconnectMock } = vi.hoisted(() => ({ disconnectMock: vi.fn() }))
 
@@ -14,11 +15,10 @@ vi.mock('./useLiveSession', () => ({
 beforeEach(() => {
   disconnectMock.mockClear()
   useSessionStore.setState({
-    sessionName: null,
+    lifecycle: { status: 'new' },
     unit: 'days',
     items: [],
     activeItemId: null,
-    savedBaseline: null,
   })
   useConnectionStore.getState().leaveLiveSession()
 })
@@ -52,7 +52,7 @@ describe('useCloseWorkspace', () => {
   })
 
   it('asks for confirmation when the session has unsaved changes, until it is saved', () => {
-    useSessionStore.getState().startSession({ year: 2026, month: 11, day: 12 })
+    useSessionStore.getState().startSession(dayOf(2026, 11, 12))
     const { result, rerender } = renderHook(() => useCloseWorkspace())
 
     act(() => useSessionStore.getState().addItem(itemTitleOf('Story')))
@@ -60,8 +60,8 @@ describe('useCloseWorkspace', () => {
     expect(result.current.confirmation).toBe('unsaved')
 
     act(() => {
-      const { sessionName, unit, items, markSaved } = useSessionStore.getState()
-      markSaved(savedSessionOf({ sessionName: sessionName!, unit, items }))
+      const { unit, items, markSaved } = useSessionStore.getState()
+      markSaved(savedSessionOf({ sessionName: sessionNameOf('Story time'), unit, items }))
     })
     rerender()
     expect(result.current.confirmation).toBe('none')
