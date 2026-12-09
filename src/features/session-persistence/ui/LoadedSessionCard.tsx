@@ -38,7 +38,7 @@ export function LoadedSessionCard() {
         tabIndex={-1}
         style={{ margin: 0, fontSize: 20, fontWeight: 500 }}
       >
-        {sessionName || 'Unnamed session'}
+        {sessionName}
       </h2>
       {/* After the heading in the DOM, so Tab from the focused heading reaches
           Discard first and the action follows the session it acts on; shown

@@ -12,7 +12,7 @@ function unload(): Event {
 
 beforeEach(() => {
   useSessionStore.setState({
-    sessionName: '',
+    sessionName: null,
     unit: 'days',
     items: [],
     activeItemId: null,
@@ -28,6 +28,7 @@ describe('useWarnBeforeUnload', () => {
   })
 
   it('warns while there are unsaved changes, and stops once they are gone', () => {
+    useSessionStore.getState().startSession({ year: 2026, month: 11, day: 12 })
     const { unmount } = renderHook(() => useWarnBeforeUnload())
 
     act(() => useSessionStore.getState().addItem(itemTitleOf('Story')))

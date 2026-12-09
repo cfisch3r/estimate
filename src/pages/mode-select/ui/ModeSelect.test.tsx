@@ -8,7 +8,7 @@ import { SessionFilesContext } from '../../../application/composition'
 import { useSessionStore, useConnectionStore } from '../../../application/testing'
 import { createSavedSession } from '../../../domain/savedSession'
 import type { SavedSessionInput } from '../../../domain/savedSession'
-import { sessionCodeOf } from '../../../domain/testFixtures'
+import { sessionCodeOf, sessionNameOf } from '../../../domain/testFixtures'
 
 const { connectMock, navigateMock } = vi.hoisted(() => ({
   connectMock: vi.fn(),
@@ -42,7 +42,11 @@ const sessionFiles = {
     } catch {
       return { ok: false as const, error: { code: 'unreadable' as const } }
     }
-    return createSavedSession(JSON.parse(text) as SavedSessionInput)
+    return createSavedSession(JSON.parse(text) as SavedSessionInput, {
+      year: 2026,
+      month: 12,
+      day: 9,
+    })
   },
 }
 
@@ -58,7 +62,7 @@ function renderModeSelect() {
 
 function resetStore() {
   useSessionStore.setState({
-    sessionName: '',
+    sessionName: null,
     unit: 'days',
     items: [],
     activeItemId: null,
@@ -269,14 +273,14 @@ describe('ModeSelect', () => {
       expect(
         screen.queryByRole('region', { name: 'Loaded session' }),
       ).not.toBeInTheDocument()
-      expect(useSessionStore.getState()).toMatchObject({ sessionName: '', items: [] })
+      expect(useSessionStore.getState()).toMatchObject({ sessionName: null, items: [] })
       // Focus returns to where the user started.
       expect(screen.getByRole('button', { name: /Load a saved session/ })).toHaveFocus()
     })
 
     it('shows a session that is still loaded when the screen is visited again', () => {
       useSessionStore.setState({
-        sessionName: 'Checkout rework',
+        sessionName: sessionNameOf('Checkout rework'),
         loadedFrom: 'checkout-rework.estimate.json',
       })
       renderModeSelect()
@@ -328,7 +332,7 @@ describe('ModeSelect', () => {
       // A session that appears later, without a load, must not take focus.
       act(() => {
         useSessionStore.setState({
-          sessionName: 'Checkout rework',
+          sessionName: sessionNameOf('Checkout rework'),
           loadedFrom: 'checkout-rework.estimate.json',
         })
       })

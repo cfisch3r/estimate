@@ -5,7 +5,12 @@ import { useRoundStore } from '../stores/round'
 import { useSessionStore } from '../stores/session'
 import { roundReveal } from '../../domain/round'
 import { applyFacilitatorSnapshot } from './applyFacilitatorSnapshot'
-import { participantIdOf, itemTitleOf, itemIdOf } from '../../domain/testFixtures'
+import {
+  participantIdOf,
+  itemTitleOf,
+  itemIdOf,
+  sessionNameOf,
+} from '../../domain/testFixtures'
 
 function mine(best: number, likely: number, worst: number): Estimate {
   const result = createEstimate({
@@ -38,7 +43,7 @@ const snapshotItem = {
 
 beforeEach(() => {
   useSessionStore.setState({
-    sessionName: '',
+    sessionName: null,
     unit: 'days',
     items: [],
     activeItemId: null,
@@ -55,7 +60,7 @@ describe('applyFacilitatorSnapshot', () => {
   it('creates a live round from the facilitator snapshot and adopts its unit', () => {
     applyFacilitatorSnapshot({
       currentItem: snapshotItem,
-      sessionName: '',
+      sessionName: sessionNameOf('Sprint'),
       unit: 'weeks',
       revealed: false,
       round: 0,
@@ -93,7 +98,7 @@ describe('applyFacilitatorSnapshot', () => {
 
     applyFacilitatorSnapshot({
       currentItem: null,
-      sessionName: '',
+      sessionName: sessionNameOf('Sprint'),
       unit: 'hours',
       revealed: false,
       round: 0,
@@ -122,7 +127,7 @@ describe('applyFacilitatorSnapshot', () => {
 
     applyFacilitatorSnapshot({
       currentItem: snapshotItem,
-      sessionName: '',
+      sessionName: sessionNameOf('Sprint'),
       unit: 'days',
       revealed: false,
       round: 0,
@@ -155,7 +160,7 @@ describe('applyFacilitatorSnapshot', () => {
 
     applyFacilitatorSnapshot({
       currentItem: snapshotItem,
-      sessionName: '',
+      sessionName: sessionNameOf('Sprint'),
       unit: 'days',
       revealed: true,
       round: 0,
@@ -201,7 +206,7 @@ describe('applyFacilitatorSnapshot', () => {
 
     applyFacilitatorSnapshot({
       currentItem: snapshotItem,
-      sessionName: '',
+      sessionName: sessionNameOf('Sprint'),
       unit: 'days',
       revealed: false,
       round: 1,
@@ -233,7 +238,7 @@ describe('applyFacilitatorSnapshot', () => {
 
     applyFacilitatorSnapshot({
       currentItem: snapshotItem,
-      sessionName: '',
+      sessionName: sessionNameOf('Sprint'),
       unit: 'days',
       revealed: false,
       round: 1,
@@ -253,7 +258,7 @@ describe('applyFacilitatorSnapshot', () => {
 
     applyFacilitatorSnapshot({
       currentItem: snapshotItem,
-      sessionName: '',
+      sessionName: sessionNameOf('Sprint'),
       unit: 'days',
       revealed: true,
       round: 0,
@@ -292,7 +297,7 @@ describe('applyFacilitatorSnapshot', () => {
     }
     applyFacilitatorSnapshot({
       currentItem: nextItem,
-      sessionName: '',
+      sessionName: sessionNameOf('Sprint'),
       unit: 'days',
       revealed: false,
       round: 0,
@@ -324,7 +329,7 @@ describe('applyFacilitatorSnapshot: session fields', () => {
   }
 
   it("adopts the facilitator's session name", () => {
-    applyFacilitatorSnapshot({ ...base, sessionName: 'Sprint 42' })
+    applyFacilitatorSnapshot({ ...base, sessionName: sessionNameOf('Sprint 42') })
 
     expect(useSessionStore.getState().sessionName).toBe('Sprint 42')
   })

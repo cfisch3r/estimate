@@ -2,7 +2,6 @@ import type { ItemId } from '../../../src/domain/itemId'
 import { expect } from 'vitest'
 import { Given, When, Then } from 'quickpickle'
 import type { DataTable, QuickPickleWorld } from 'quickpickle'
-import { DEFAULT_ESTIMATION_UNIT } from '../../../src/domain/estimate'
 import type {
   AggregateResult,
   AggregateValues,
@@ -36,6 +35,7 @@ import {
   itemOf,
   itemTitleOf,
   itemIdOf,
+  sessionNameOf,
 } from '../../../src/domain/testFixtures'
 import type { Item } from '../../../src/domain/types'
 
@@ -43,9 +43,9 @@ import type { Item } from '../../../src/domain/types'
 type Data = {
   /** The session as the user holds it. */
   session?: SessionContent
-  /** The last save or load: what "unsaved" compares against. Null for a new
-   *  session that was never saved or loaded. */
-  baseline?: SavedSession | null
+  /** The last save or load, or the session as it started: what "unsaved"
+   *  compares against. */
+  baseline?: SavedSession
   /** What the last save kept. */
   saved?: SavedSession
   /** A saved session's plain values, before its rules are checked. */
@@ -137,8 +137,12 @@ Given(
       ),
     )
     const state = data(world)
-    state.session = { sessionName, unit: unit as EstimationUnit, items }
-    state.baseline = null
+    state.session = {
+      sessionName: sessionNameOf(sessionName),
+      unit: unit as EstimationUnit,
+      items,
+    }
+    state.baseline = savedSessionOf(state.session)
   },
 )
 
@@ -147,11 +151,9 @@ Given(
   (world: QuickPickleWorld, title: string, description: string, notes: string) => {
     const state = data(world)
     state.session = {
-      sessionName: '',
-      unit: DEFAULT_ESTIMATION_UNIT,
+      ...newSession(SOME_DAY),
       items: [itemOf({ id: 'item-1', title, description, notes })],
     }
-    state.baseline = null
   },
 )
 
@@ -532,12 +534,14 @@ When(
 
 Then('it has unsaved changes', (world: QuickPickleWorld) => {
   const state = data(world)
-  expect(hasUnsavedChanges(required(state, 'session'), state.baseline ?? null)).toBe(true)
+  expect(hasUnsavedChanges(required(state, 'session'), required(state, 'baseline'))).toBe(
+    true,
+  )
 })
 
 Then('it has no unsaved changes', (world: QuickPickleWorld) => {
   const state = data(world)
-  expect(hasUnsavedChanges(required(state, 'session'), state.baseline ?? null)).toBe(
+  expect(hasUnsavedChanges(required(state, 'session'), required(state, 'baseline'))).toBe(
     false,
   )
 })

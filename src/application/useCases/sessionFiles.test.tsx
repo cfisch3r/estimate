@@ -10,29 +10,32 @@ import { useDiscardSession } from './useDiscardSession'
 import { useLoadSessionFile } from './useLoadSessionFile'
 import { useSaveSession } from './useSaveSession'
 import { useSaveState } from './useSaveState'
-import { itemTitleOf } from '../../domain/testFixtures'
+import { itemTitleOf, sessionNameOf } from '../../domain/testFixtures'
 
 function savedSession(): SavedSession {
-  const result = createSavedSession({
-    sessionName: 'Sprint 42',
-    unit: 'weeks',
-    items: [
-      {
-        id: 'a',
-        title: itemTitleOf('Login'),
-        description: '',
-        notes: '',
-        finalResult: null,
-      },
-      {
-        id: 'b',
-        title: itemTitleOf('Search'),
-        description: '',
-        notes: '',
-        finalResult: null,
-      },
-    ],
-  })
+  const result = createSavedSession(
+    {
+      sessionName: 'Sprint 42',
+      unit: 'weeks',
+      items: [
+        {
+          id: 'a',
+          title: itemTitleOf('Login'),
+          description: '',
+          notes: '',
+          finalResult: null,
+        },
+        {
+          id: 'b',
+          title: itemTitleOf('Search'),
+          description: '',
+          notes: '',
+          finalResult: null,
+        },
+      ],
+    },
+    { year: 2026, month: 12, day: 9 },
+  )
   if (!result.ok) throw new Error('the test session breaks a rule')
   return result.value
 }
@@ -57,7 +60,7 @@ beforeEach(() => {
   sessionFiles.open.mockReset()
   sessionFiles.open.mockResolvedValue({ ok: true, value: savedSession() })
   useSessionStore.setState({
-    sessionName: '',
+    sessionName: null,
     unit: 'days',
     items: [],
     activeItemId: null,
@@ -80,7 +83,8 @@ describe('useSaveSession', () => {
   it('saves what a save keeps, dated today, and marks it saved', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 10, 12, 9, 30))
-    useSessionStore.getState().setSessionName('Checkout rework')
+    useSessionStore.getState().startSession({ year: 2026, month: 11, day: 12 })
+    useSessionStore.getState().setSessionName(sessionNameOf('Checkout rework'))
     useSessionStore.getState().addItem(itemTitleOf('Payment provider switch'))
     const { result } = renderHook(() => useSaveSession(), { wrapper: withSessionFiles })
     const unsaved = renderHook(() => useSaveState().unsaved)
@@ -115,7 +119,7 @@ describe('useLoadSessionFile', () => {
     const outcome = await load()
 
     expect(sessionFiles.open).toHaveBeenCalledTimes(1)
-    expect(sessionFiles.open).toHaveBeenCalledWith(PICKED)
+    expect(sessionFiles.open).toHaveBeenCalledWith(PICKED, expect.any(Object))
     expect(outcome).toEqual({ ok: true, value: undefined })
     expect(useSessionStore.getState()).toMatchObject({
       sessionName: 'Sprint 42',
@@ -156,7 +160,7 @@ describe('useDiscardSession', () => {
     act(() => result.current())
 
     expect(useSessionStore.getState()).toMatchObject({
-      sessionName: '',
+      sessionName: null,
       unit: 'days',
       items: [],
       savedBaseline: null,
@@ -168,7 +172,7 @@ describe('useDiscardSession', () => {
 describe('useSaveState', () => {
   it("gives a participant nothing to save, even with the facilitator's session name", () => {
     useConnectionStore.setState({ mode: 'live', role: 'participant' })
-    useSessionStore.getState().setSessionName('Sprint 42')
+    useSessionStore.getState().setSessionName(sessionNameOf('Sprint 42'))
 
     const { result } = renderHook(() => useSaveState())
 
@@ -176,6 +180,7 @@ describe('useSaveState', () => {
   })
 
   it('counts a changed unit as unsaved for the facilitator', () => {
+    useSessionStore.getState().startSession({ year: 2026, month: 11, day: 12 })
     useSessionStore.getState().setUnit('hours')
 
     expect(renderHook(() => useSaveState()).result.current).toEqual({

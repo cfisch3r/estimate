@@ -6,18 +6,18 @@ import { useConnectionStore, useRoundStore, useSessionStore } from '../../../app
 import { ownParticipantId } from '../../../domain/connection'
 import { livePhaseOf } from '../../../domain/item'
 import type { SessionCode } from '../../../domain/sessionCode'
+import type { SessionName } from '../../../domain/sessionName'
 import type { LiveRound } from '../../../domain/types'
 
-/** "{sessionName} ({sessionCode})" once the facilitator's session name has
- *  reached this client (see the sync protocol's `sessionName` field) — falls
- *  back to the join code alone while it hasn't, e.g. an older facilitator, or
- *  the brief window before the first snapshot lands. */
+/** "{sessionName} ({sessionCode})", or "Session {sessionCode}" before the
+ *  facilitator's first snapshot brings the name. */
 function formatSessionKicker(
-  sessionName: string,
+  sessionName: SessionName | null,
   sessionCode: SessionCode | null,
 ): string {
-  const trimmed = sessionName.trim()
-  return trimmed ? `${trimmed} (${sessionCode})` : `Session ${sessionCode}`
+  return sessionName === null
+    ? `Session ${sessionCode}`
+    : `${sessionName} (${sessionCode})`
 }
 
 /** The participant screen's read-model: which panel to show, plus the store

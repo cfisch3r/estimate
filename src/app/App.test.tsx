@@ -25,7 +25,7 @@ function resetStore() {
   // into the next.
   window.history.replaceState({}, '', '/')
   useSessionStore.setState({
-    sessionName: '',
+    sessionName: null,
     unit: 'days',
     items: [],
     activeItemId: null,

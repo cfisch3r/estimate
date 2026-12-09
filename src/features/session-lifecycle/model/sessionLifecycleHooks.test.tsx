@@ -15,6 +15,7 @@ import {
   participantIdOf,
   itemTitleOf,
   itemIdOf,
+  sessionNameOf,
 } from '../../../domain/testFixtures'
 import { ROUTES } from '../../../shared/lib/routes'
 import { useLeaveLiveSession } from './useLeaveLiveSession'
@@ -54,7 +55,7 @@ beforeEach(() => {
   connectMock.mockClear()
   disconnectMock.mockClear()
   useSessionStore.setState({
-    sessionName: '',
+    sessionName: null,
     unit: 'days',
     items: [],
     activeItemId: null,
@@ -131,7 +132,7 @@ function seedLiveParticipant() {
 describe('useLeaveLiveSession', () => {
   it('disconnects, resets connection, round and the inherited session, and returns to mode-select', () => {
     seedLiveParticipant()
-    useSessionStore.setState({ sessionName: 'Facilitator session' })
+    useSessionStore.setState({ sessionName: sessionNameOf('Facilitator session') })
     const { result } = renderWithPath(useLeaveLiveSession, ROUTES.estimate)
 
     act(() => result.current.value())
@@ -139,7 +140,7 @@ describe('useLeaveLiveSession', () => {
     expect(disconnectMock).toHaveBeenCalledTimes(1)
     expect(useConnectionStore.getState().mode).toBe('manual')
     expect(useRoundStore.getState().liveRound).toBeNull()
-    expect(useSessionStore.getState()).toMatchObject({ sessionName: '', unit: 'days' })
+    expect(useSessionStore.getState()).toMatchObject({ sessionName: null, unit: 'days' })
     expect(result.current.path).toBe(ROUTES.modeSelect)
   })
 })
@@ -168,6 +169,7 @@ describe('useLeaveWorkspace confirmation', () => {
   })
 
   it('is unsaved for a session with changes no file holds', () => {
+    useSessionStore.getState().startSession({ year: 2026, month: 11, day: 12 })
     useSessionStore.getState().addItem(itemTitleOf('Story'))
     const { result } = renderWithPath(useLeaveWorkspace, ROUTES.workspace)
 

@@ -65,7 +65,7 @@ function estimate(participantId: string, best = 2, likely = 4, worst = 8): Estim
 
 function resetStore() {
   useSessionStore.setState({
-    sessionName: '',
+    sessionName: null,
     unit: 'days',
     items: [],
     activeItemId: null,

@@ -1,3 +1,4 @@
+import { today } from './today'
 import type { Result } from '../../domain/estimate'
 import type { PickedFile, SessionFileRejection } from '../ports/outbound/sessionFiles'
 import { useSessionFiles } from '../ports/sessionFilesContext'
@@ -14,7 +15,7 @@ export function useLoadSessionFile(): (
   const loadSession = useSessionStore((s) => s.loadSession)
 
   return async (file) => {
-    const opened = await sessionFiles.open(file)
+    const opened = await sessionFiles.open(file, today())
     if (!opened.ok) return opened
     loadSession(opened.value, file.name)
     return { ok: true, value: undefined }

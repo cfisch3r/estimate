@@ -15,6 +15,7 @@ import {
   participantIdOf,
   itemTitleOf,
   itemIdOf,
+  sessionNameOf,
 } from './testFixtures'
 import type { LiveRound, SessionSnapshot } from './types'
 
@@ -130,7 +131,7 @@ const currentItem = {
 function snapshotOf(overrides: RevealOverrides<SessionSnapshot> = {}): SessionSnapshot {
   return {
     currentItem,
-    sessionName: 'Sprint 42',
+    sessionName: sessionNameOf('Sprint 42'),
     unit: 'weeks',
     revealed: false,
     round: 0,

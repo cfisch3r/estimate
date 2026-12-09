@@ -9,6 +9,7 @@ import {
   sessionCodeOf,
   participantIdOf,
   itemIdOf,
+  sessionNameOf,
 } from '../../domain/testFixtures'
 
 const { joinRoomMock, fakeRoom } = vi.hoisted(() => {
@@ -104,7 +105,7 @@ function roomFails(failure: { code: string; message: string; peerId?: string }) 
 
 const snapshot: SessionSnapshot = {
   currentItem: null,
-  sessionName: '',
+  sessionName: sessionNameOf('Sprint'),
   unit: 'days' as const,
   revealed: false,
   round: 0,

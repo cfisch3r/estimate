@@ -1,4 +1,5 @@
 import type { CalendarDay } from './calendarDay'
+import { datedSessionName, sessionNameOr, type SessionName } from './sessionName'
 import {
   createAggregateResult,
   DEFAULT_ESTIMATION_UNIT,
@@ -23,7 +24,7 @@ declare const SavedSessionBrand: unique symbol
  *  handed around. The brand is compile-time only: a saved session stays plain
  *  data. */
 export type SavedSession = {
-  sessionName: string
+  sessionName: SessionName
   unit: EstimationUnit
   items: SavedItem[]
 } & { readonly [SavedSessionBrand]: true }
@@ -50,7 +51,11 @@ export type SavedSessionError =
   | { code: 'broken-final-result'; position: number; title: string; reason: string }
 
 /** The session fields a save keeps, as the session holds them. */
-export type SessionContent = { sessionName: string; unit: EstimationUnit; items: Item[] }
+export type SessionContent = {
+  sessionName: SessionName
+  unit: EstimationUnit
+  items: Item[]
+}
 
 type ItemInput = SavedSessionInput['items'][number]
 
@@ -95,7 +100,7 @@ function savedItemOf(
  */
 export function createSavedSession(
   input: SavedSessionInput,
-  _loadedOn?: CalendarDay,
+  loadedOn: CalendarDay,
 ): Result<SavedSession, SavedSessionError> {
   const { unit } = input
   if (!isEstimationUnit(unit)) return { ok: false, error: { code: 'unknown-unit', unit } }
@@ -117,7 +122,11 @@ export function createSavedSession(
   }
   return {
     ok: true,
-    value: { sessionName: input.sessionName, unit, items } as SavedSession,
+    value: {
+      sessionName: sessionNameOr(input.sessionName, loadedOn),
+      unit,
+      items,
+    } as SavedSession,
   }
 }
 
@@ -168,21 +177,14 @@ function sameItem(a: SavedItem, b: SavedItem): boolean {
 /**
  * Whether `current` holds anything the last save or load (`baseline`) doesn't:
  * its saved session compared field by field, so every durable edit counts, an
- * edit that is undone doesn't, and a running live round never does. Before any
- * save or load the baseline is a new session (no name, no items, the default
- * unit), so an untouched session has nothing to lose.
+ * edit that is undone doesn't, and a running live round never does. A session
+ * never saved or loaded compares with itself as it started (`newSession`), so
+ * an untouched session has nothing to lose.
  */
 export function hasUnsavedChanges(
   current: SessionContent,
-  baseline: SavedSession | null,
+  baseline: SavedSession,
 ): boolean {
-  if (baseline === null) {
-    return (
-      current.sessionName.trim().length > 0 ||
-      current.items.length > 0 ||
-      current.unit !== DEFAULT_ESTIMATION_UNIT
-    )
-  }
   const saved = savedSessionOf(current)
   return !(
     saved.sessionName === baseline.sessionName &&
@@ -203,6 +205,11 @@ export function holdsItemList(role: SessionRole): boolean {
   return role === 'facilitator'
 }
 
-export function newSession(_startedOn: CalendarDay): SessionContent {
-  throw new Error('not implemented yet')
+/** A session as it starts: named after `startedOn`, no items, the default unit. */
+export function newSession(startedOn: CalendarDay): SessionContent {
+  return {
+    sessionName: datedSessionName(startedOn),
+    unit: DEFAULT_ESTIMATION_UNIT,
+    items: [],
+  }
 }

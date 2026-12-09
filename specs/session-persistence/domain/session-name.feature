@@ -1,4 +1,3 @@
-@fail
 Feature: A session's name
 
   Every session has a name: it heads the Workspace, the participants' screen

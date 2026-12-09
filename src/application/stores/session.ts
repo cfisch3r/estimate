@@ -11,17 +11,22 @@ import {
   renameItem,
   updateItem,
 } from '../../domain/item'
-import { restoredItems } from '../../domain/savedSession'
+import { newSession, restoredItems, savedSessionOf } from '../../domain/savedSession'
+import type { SessionContent } from '../../domain/savedSession'
+import type { CalendarDay } from '../../domain/calendarDay'
+import type { SessionName } from '../../domain/sessionName'
 import type { SavedSession } from '../../domain/savedSession'
 import type { Item } from '../../domain/types'
 
 export interface SessionStore {
-  sessionName: string
+  /** Null until a mode starts the session, or, for a participant, until the
+   *  facilitator's first snapshot arrives. */
+  sessionName: SessionName | null
   unit: EstimationUnit
   items: Item[]
   activeItemId: ItemId | null
-  /** What the last save or load held — what "unsaved changes" compares
-   *  against. Null until the first save or load. */
+  /** What the last save or load held, or the session as it started: what
+   *  "unsaved changes" compares against. Null until then. */
   savedBaseline: SavedSession | null
   /** The name of the file this session was loaded from, until the session is
    *  reset — what tells mode selection a loaded session is waiting to start.
@@ -33,7 +38,7 @@ export interface SessionStore {
    *  load over a running session. */
   started: boolean
 
-  setSessionName: (name: string) => void
+  setSessionName: (name: SessionName) => void
   setUnit: (unit: EstimationUnit) => void
   addItem: (title: ItemTitle, description?: string) => void
   setItemTitle: (id: ItemId, title: ItemTitle) => void
@@ -43,8 +48,9 @@ export interface SessionStore {
    *  that still needed one), showing the "all items finalized" empty state. */
   selectItem: (id: ItemId | null) => void
   /** Start a mode on this session: mark it started and select the first item
-   *  that still needs an estimate (null if none). */
-  startSession: () => void
+   *  that still needs an estimate (null if none). A session that wasn't loaded
+   *  is named after `startedOn`. */
+  startSession: (startedOn: CalendarDay) => void
   setItemNotes: (id: ItemId, notes: string) => void
   setItemDescription: (id: ItemId, description: string) => void
   /** Back to a new session: every field as it starts, the default unit
@@ -61,7 +67,7 @@ export interface SessionStore {
 }
 
 const NEW_SESSION = {
-  sessionName: '',
+  sessionName: null,
   unit: DEFAULT_ESTIMATION_UNIT,
   items: [],
   activeItemId: null,
@@ -92,8 +98,12 @@ export const useSessionStore = create<SessionStore>((set) => ({
     }),
 
   selectItem: (id) => set({ activeItemId: id }),
-  startSession: () =>
-    set((state) => ({ started: true, activeItemId: firstPendingItemId(state.items) })),
+  startSession: (startedOn) =>
+    set((state) => ({
+      started: true,
+      activeItemId: firstPendingItemId(state.items),
+      ...(state.sessionName === null && startedAs(newSession(startedOn))),
+    })),
 
   setItemNotes: (id, notes) =>
     set((state) => ({ items: updateItem(state.items, id, { notes }) })),
@@ -130,4 +140,9 @@ function freshItemId(): ItemId {
   const id = createItemId(crypto.randomUUID())
   if (!id.ok) throw new Error('crypto.randomUUID() returned a blank id')
   return id.value
+}
+
+/** A new session's fields, with itself as the baseline: nothing to lose yet. */
+function startedAs(session: SessionContent) {
+  return { sessionName: session.sessionName, savedBaseline: savedSessionOf(session) }
 }

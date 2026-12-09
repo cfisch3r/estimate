@@ -14,7 +14,7 @@ vi.mock('./useLiveSession', () => ({
 beforeEach(() => {
   openMock.mockClear()
   useSessionStore.setState({
-    sessionName: '',
+    sessionName: null,
     unit: 'days',
     items: [],
     activeItemId: null,

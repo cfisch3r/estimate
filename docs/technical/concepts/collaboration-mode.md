@@ -158,7 +158,7 @@ flowchart TD
 |---|---|
 | **ModeSelect**<br>«React Component» | Entry screen: start Manual mode, start Live mode, join, or load a saved session. A loaded session shows its card with Discard and is continued from the two start rows; Join and Load are hidden then. A running session is sent back to its own screen: a joined participant to the estimate screen, a started session to the Workspace. |
 | **JoinSession**<br>«React Component» | Collects the session code and a required name, normalises the code, joins, and moves on once the facilitator is reached. |
-| **ParticipantEstimateView**<br>«React Component» | The participant's round, driven by `liveRound`: lobby, estimate form, waiting, already estimated, revealed. Submits the participant's estimate, and lets them **revise** it while waiting, until the reveal. Its heading shows the session name with the code, or the code alone until a name arrives. |
+| **ParticipantEstimateView**<br>«React Component» | The participant's round, driven by `liveRound`: lobby, estimate form, waiting, already estimated, revealed. Submits the participant's estimate, and lets them **revise** it while waiting, until the reveal. Its heading shows the session name with the code, or "Session" and the code until the first snapshot brings the name. |
 | **Workspace**<br>«React Component» | The working screen for both modes. In Live mode it adds the session-code strip and connection status, and a facilitator gets the reveal panel (Reveal, Retry, Finalize; Update or Reopen once finalized) instead of estimate inputs. Marks the session started when it opens, so a reload counts as a running session. |
 
 #### Shared FSD layer · `shared/lib`

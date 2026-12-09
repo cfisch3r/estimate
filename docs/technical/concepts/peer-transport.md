@@ -167,7 +167,7 @@ installs its replies below.
 SessionSnapshot:                # what syncState and the requestSnapshot reply carry
   currentItem: { id, title, description } | null   # the active item; null sends participants to the lobby
   finalizedItemIds: ItemId[]           # blank ids are dropped on receipt
-  sessionName: string
+  sessionName: SessionName           # not blank, at most 80 characters
   unit: EstimationUnit
   revealed: boolean                    # a peer joining mid-reveal lands on the revealed view
   submissions: Estimate[]              # the frozen set; always [] unless revealed (one type, RoundReveal)
@@ -205,7 +205,7 @@ A snapshot that passes the check above is repaired field by field rather than dr
 | `revealed` | `false` |
 | `round` | `0` |
 | `finalResult` | `null`; a rule-breaking one is logged |
-| `sessionName` | `''` |
+| `sessionName` | Cut to 80 characters; a blank or missing one is named after the day it arrives |
 | `submissions` | `[]` unless `revealed`; a malformed one is dropped, the rest kept |
 | `roster` | A malformed entry is dropped, the rest kept |
 | `finalizedItemIds` | A blank id is dropped, the rest kept |

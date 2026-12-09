@@ -1,3 +1,4 @@
+import { today } from './today'
 import { useCallback } from 'react'
 import { screenAccessFor } from '../../domain/screenAccess'
 import type { GuardedScreen } from '../../domain/screenAccess'
@@ -18,6 +19,6 @@ export function currentScreenAccess(screen: GuardedScreen) {
 export function useMarkSessionStarted(): () => void {
   const startSession = useSessionStore((s) => s.startSession)
   return useCallback(() => {
-    if (!useSessionStore.getState().started) startSession()
+    if (!useSessionStore.getState().started) startSession(today())
   }, [startSession])
 }

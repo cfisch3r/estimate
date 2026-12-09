@@ -6,15 +6,15 @@ import {
   estimateErrorText,
 } from '../../domain/estimate'
 import { patchItem, useSessionStore } from './session'
-import { participantIdOf, itemTitleOf, itemIdOf } from '../../domain/testFixtures'
+import {
+  participantIdOf,
+  itemTitleOf,
+  itemIdOf,
+  sessionNameOf,
+} from '../../domain/testFixtures'
 
 function resetStore() {
-  useSessionStore.setState({
-    sessionName: '',
-    unit: 'days',
-    items: [],
-    activeItemId: null,
-  })
+  useSessionStore.getState().resetSession()
 }
 
 beforeEach(resetStore)
@@ -125,38 +125,63 @@ describe('startSession', () => {
     if (!estimate.ok) throw new Error(estimateErrorText(estimate.error))
     patchItem(first!.id, { finalResult: aggregateEstimates([estimate.value]) })
 
-    useSessionStore.getState().startSession()
+    useSessionStore.getState().startSession({ year: 2026, month: 12, day: 9 })
 
     expect(useSessionStore.getState().activeItemId).toBe(second!.id)
   })
 
   it('marks the session started', () => {
-    useSessionStore.getState().startSession()
+    useSessionStore.getState().startSession({ year: 2026, month: 12, day: 9 })
     expect(useSessionStore.getState().started).toBe(true)
   })
 
   it('clears the selection when there are no items', () => {
     useSessionStore.getState().selectItem(itemIdOf('stale'))
-    useSessionStore.getState().startSession()
+    useSessionStore.getState().startSession({ year: 2026, month: 12, day: 9 })
     expect(useSessionStore.getState().activeItemId).toBeNull()
+  })
+
+  it('names a new session after the day and counts that as nothing to lose', () => {
+    useSessionStore.getState().startSession({ year: 2026, month: 12, day: 9 })
+    const { sessionName, unit, items, savedBaseline } = useSessionStore.getState()
+    expect(sessionName).toBe('Session 9 Dec 2026')
+    expect(savedBaseline).toEqual(
+      savedSessionOf({ sessionName: sessionName!, unit, items }),
+    )
+  })
+
+  it('keeps the name and baseline of a loaded session', () => {
+    const loaded = savedSessionOf({
+      sessionName: sessionNameOf('Sprint 42'),
+      unit: 'weeks',
+      items: [],
+    })
+    useSessionStore.getState().loadSession(loaded, 'sprint-42.estimate.json')
+    useSessionStore.getState().startSession({ year: 2026, month: 12, day: 9 })
+    expect(useSessionStore.getState()).toMatchObject({
+      sessionName: 'Sprint 42',
+      savedBaseline: loaded,
+    })
   })
 })
 
 describe('resetSession', () => {
   it('returns every field to a new session, the unit included', () => {
-    useSessionStore
-      .getState()
-      .loadSession(
-        savedSessionOf({ sessionName: 'Loaded', unit: 'weeks', items: [] }),
-        'loaded.estimate.json',
-      )
+    useSessionStore.getState().loadSession(
+      savedSessionOf({
+        sessionName: sessionNameOf('Loaded'),
+        unit: 'weeks',
+        items: [],
+      }),
+      'loaded.estimate.json',
+    )
     useSessionStore.getState().addItem(itemTitleOf('Item A'))
 
     useSessionStore.getState().resetSession()
 
     expect(useSessionStore.getState()).toMatchObject({
       items: [],
-      sessionName: '',
+      sessionName: null,
       unit: 'days',
       activeItemId: null,
       savedBaseline: null,

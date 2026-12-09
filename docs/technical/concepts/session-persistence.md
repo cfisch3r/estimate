@@ -195,9 +195,10 @@ in the [domain concept](../../domain/concepts/session-persistence.md#information
 
 `sessionFileName(sessionName, savedOn)`: the session name as a slug, then the local save
 date, then `.estimate.json`, so saved files in one downloads folder stay apart and sort by
-date per session. The slug drops accents, lowercases, and turns every run of other
-characters into one hyphen; a name with nothing left becomes `estimate-session`. Example:
-`Café Übersicht` saved on 12 November 2026 → `cafe-ubersicht-2026-11-12.estimate.json`.
+date per session. The slug drops accents, lowercases, and turns every run of characters
+other than letters and digits, of any script, into one hyphen; a name of only symbols,
+such as emoji, leaves the date alone. Example: `Café Übersicht` saved on 12 November 2026
+→ `cafe-ubersicht-2026-11-12.estimate.json`.
 
 ## Rejections
 

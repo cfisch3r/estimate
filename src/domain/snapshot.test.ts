@@ -7,10 +7,11 @@ import {
   itemOf,
   participantIdOf,
   itemIdOf,
+  sessionNameOf,
 } from './testFixtures'
 
 const base = {
-  sessionName: 'Sprint 42',
+  sessionName: sessionNameOf('Sprint 42'),
   unit: 'days' as const,
   participantNames: { facilitator: 'Facilitator', a: 'Ada' },
   connectedParticipantIds: new Set([participantIdOf('a')]),
@@ -28,7 +29,7 @@ describe('buildSessionSnapshot', () => {
       revealed: false,
       round: 0,
       submissions: [],
-      sessionName: 'Sprint 42',
+      sessionName: sessionNameOf('Sprint 42'),
       unit: 'days',
       finalizedItemIds: ['done'],
       finalResult: null,

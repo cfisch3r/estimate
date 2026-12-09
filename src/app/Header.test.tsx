@@ -8,7 +8,7 @@ import { Header } from './Header'
 import { useSessionStore, useConnectionStore } from '../application/testing'
 import { savedSessionOf } from '../domain/savedSession'
 import type { Item } from '../domain/types'
-import { itemTitleOf, itemIdOf } from '../domain/testFixtures'
+import { itemTitleOf, itemIdOf, sessionNameOf } from '../domain/testFixtures'
 
 const { disconnectMock, navigateMock } = vi.hoisted(() => ({
   disconnectMock: vi.fn(),
@@ -33,7 +33,7 @@ vi.mock('react-router', async (importOriginal) => {
 
 function resetStore() {
   useSessionStore.setState({
-    sessionName: '',
+    sessionName: null,
     unit: 'days',
     items: [],
     activeItemId: null,
@@ -144,7 +144,8 @@ describe('Header', () => {
   })
 
   it('names unsaved changes on the Save button', () => {
-    useSessionStore.setState({ sessionName: 'Named' })
+    useSessionStore.getState().startSession({ year: 2026, month: 11, day: 12 })
+    useSessionStore.setState({ sessionName: sessionNameOf('Named') })
     renderHeader('/workspace')
 
     expect(
@@ -154,7 +155,7 @@ describe('Header', () => {
 
   it('announces a save with the file name', async () => {
     const user = userEvent.setup()
-    useSessionStore.setState({ sessionName: 'Sprint 42' })
+    useSessionStore.setState({ sessionName: sessionNameOf('Sprint 42') })
     renderHeader('/workspace')
 
     await user.click(screen.getByRole('button', { name: /^Save session/ }))
@@ -198,11 +199,11 @@ describe('Header', () => {
     const user = userEvent.setup()
     useConnectionStore.setState({ mode: 'manual' })
     useSessionStore.setState({
-      sessionName: 'My session',
+      sessionName: sessionNameOf('My session'),
       items: [storyItem],
       activeItemId: itemIdOf('1'),
       savedBaseline: savedSessionOf({
-        sessionName: 'My session',
+        sessionName: sessionNameOf('My session'),
         unit: 'days',
         items: [storyItem],
       }),
@@ -215,7 +216,7 @@ describe('Header', () => {
 
     expect(useSessionStore.getState()).toMatchObject({
       items: [],
-      sessionName: '',
+      sessionName: null,
       activeItemId: null,
     })
     expect(useConnectionStore.getState()).toMatchObject({ mode: 'manual', peerCount: 0 })
@@ -225,7 +226,11 @@ describe('Header', () => {
 
   it('requires a second click to leave a session with unsaved changes', async () => {
     const user = userEvent.setup()
-    useSessionStore.setState({ sessionName: 'My session', items: [storyItem] })
+    useSessionStore.getState().startSession({ year: 2026, month: 11, day: 12 })
+    useSessionStore.setState({
+      sessionName: sessionNameOf('My session'),
+      items: [storyItem],
+    })
     renderHeader('/workspace')
 
     await user.click(
@@ -245,7 +250,11 @@ describe('Header', () => {
 
   it('has no axe violations while the leave prompt is armed', async () => {
     const user = userEvent.setup()
-    useSessionStore.setState({ sessionName: 'My session', items: [storyItem] })
+    useSessionStore.getState().startSession({ year: 2026, month: 11, day: 12 })
+    useSessionStore.setState({
+      sessionName: sessionNameOf('My session'),
+      items: [storyItem],
+    })
     const { container } = renderHeader('/workspace')
 
     await user.click(
@@ -267,7 +276,11 @@ describe('Header', () => {
   it('names both losses for a live facilitator with peers and unsaved changes', async () => {
     const user = userEvent.setup()
     useConnectionStore.setState({ mode: 'live', role: 'facilitator', peerCount: 2 })
-    useSessionStore.setState({ sessionName: 'My session', items: [storyItem] })
+    useSessionStore.getState().startSession({ year: 2026, month: 11, day: 12 })
+    useSessionStore.setState({
+      sessionName: sessionNameOf('My session'),
+      items: [storyItem],
+    })
     renderHeader('/workspace')
 
     await user.click(

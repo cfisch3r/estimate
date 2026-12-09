@@ -34,6 +34,9 @@ export function createFacilitatorRole(deps: { link: LiveLink }): FacilitatorRole
       // as the answer to a participant's `requestSnapshot` pull.
       const computeSnapshot = () => {
         const { sessionName, unit, items, activeItemId } = useSessionStore.getState()
+        if (sessionName === null) {
+          throw new Error('A live session is opened only after it has started')
+        }
         return buildSessionSnapshot({
           sessionName,
           unit,

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTypedActions, type ActionRoom } from './actions'
 import { computeCI90, createEstimate } from '../../domain/estimate'
 import type { SessionSnapshot } from '../../domain/types'
@@ -7,6 +7,7 @@ import {
   participantIdOf,
   itemTitleOf,
   itemIdOf,
+  sessionNameOf,
 } from '../../domain/testFixtures'
 
 /** A fake message action. `deliver` is the handler the code under test
@@ -69,6 +70,15 @@ const validEstimate = createEstimate({
 if (!validEstimate.ok) throw new Error('test fixture invalid')
 
 describe('createTypedActions', () => {
+  // A snapshot without a name is named after the day it arrives.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 9, 12))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('requests delivery of an estimate (with its item id) targeted at the given peer', async () => {
     const { room, requestActionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
@@ -244,7 +254,7 @@ describe('createTypedActions', () => {
     const actions = createTypedActions(room)
     const snapshot: SessionSnapshot = {
       currentItem: item,
-      sessionName: 'Sprint 42',
+      sessionName: sessionNameOf('Sprint 42'),
       unit: 'weeks' as const,
       revealed: false,
       round: 3,
@@ -271,7 +281,7 @@ describe('createTypedActions', () => {
 
     actions.sendSyncState({
       currentItem: null,
-      sessionName: '',
+      sessionName: sessionNameOf('Sprint'),
       unit: 'days',
       revealed: false,
       round: 0,
@@ -314,7 +324,7 @@ describe('createTypedActions', () => {
     expect(cb).toHaveBeenCalledWith(
       {
         currentItem: item,
-        sessionName: '',
+        sessionName: 'Session 9 Dec 2026',
         unit: 'days',
         revealed: true,
         round: 1,
@@ -349,7 +359,7 @@ describe('createTypedActions', () => {
     expect(cb).toHaveBeenCalledWith(
       {
         currentItem: item,
-        sessionName: '',
+        sessionName: 'Session 9 Dec 2026',
         unit: 'days',
         revealed: true,
         round: 1,
@@ -592,6 +602,26 @@ describe('createTypedActions', () => {
     expect(cb.mock.calls[0]?.[0].finalizedItemIds).toEqual(['item-1', 'item-2'])
   })
 
+  it.each([
+    ['a blank name', '   '],
+    ['an over-long name, cut', 'x'.repeat(100)],
+  ])('names a snapshot with %s', (_case, sessionName) => {
+    const { room, actionsByName } = makeFakeRoom()
+    const actions = createTypedActions(room)
+    const cb = vi.fn()
+    actions.onSyncState(cb)
+
+    actionsByName.syncState!.deliver?.(
+      { currentItem: null, submissions: [], finalizedItemIds: [], sessionName },
+      { peerId: 'peer-1' },
+    )
+
+    expect(cb).toHaveBeenCalledTimes(1)
+    expect(cb.mock.calls[0]?.[0].sessionName).toBe(
+      sessionName.trim() ? 'x'.repeat(80) : 'Session 9 Dec 2026',
+    )
+  })
+
   it("trims the title of an incoming snapshot's currentItem", () => {
     const { room, actionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
@@ -629,7 +659,7 @@ describe('createTypedActions', () => {
     expect(cb).toHaveBeenCalledWith(
       {
         currentItem: null,
-        sessionName: '',
+        sessionName: 'Session 9 Dec 2026',
         unit: 'days',
         revealed: false,
         round: 0,
@@ -661,7 +691,7 @@ describe('createTypedActions', () => {
       1,
       {
         currentItem: item,
-        sessionName: '',
+        sessionName: 'Session 9 Dec 2026',
         unit: 'days',
         revealed: false,
         round: 0,
@@ -676,7 +706,7 @@ describe('createTypedActions', () => {
       2,
       {
         currentItem: item,
-        sessionName: '',
+        sessionName: 'Session 9 Dec 2026',
         unit: 'days',
         revealed: false,
         round: 0,
@@ -694,7 +724,7 @@ describe('createTypedActions', () => {
     const actions = createTypedActions(room)
     const snapshot: SessionSnapshot = {
       currentItem: null,
-      sessionName: '',
+      sessionName: sessionNameOf('Sprint'),
       unit: 'days' as const,
       revealed: false,
       round: 0,
@@ -755,7 +785,7 @@ describe('createTypedActions', () => {
     const actions = createTypedActions(room)
     const snapshot: SessionSnapshot = {
       currentItem: null,
-      sessionName: '',
+      sessionName: sessionNameOf('Sprint'),
       unit: 'days' as const,
       revealed: false,
       round: 0,

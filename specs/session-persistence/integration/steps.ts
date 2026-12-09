@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import type { DataTable } from 'playwright-bdd'
-import type { LocalDate } from '../../../src/application/ports/outbound/sessionFiles'
+import type { CalendarDay } from '../../../src/domain/calendarDay'
 import type { SavedSession } from '../../../src/domain/savedSession'
 import { Given, When, Then, requireState } from '../../shared/integration/world'
 import type { ScenarioState, Tab } from '../../shared/integration/world'
@@ -33,7 +33,7 @@ Then('the saved file contains exactly {string}', async ({ state }, text: string)
 const FINAL_RESULT = { min: 3, expected: 5.8, max: 12, ci90: 9.64 }
 
 /** The date a save happens on when the scenario doesn't name one. */
-const SOME_DAY: LocalDate = { year: 2026, month: 11, day: 23 }
+const SOME_DAY: CalendarDay = { year: 2026, month: 11, day: 23 }
 
 /** A saved session the scenario knows to keep every rule. Built as plain
  *  data, because integration steps take only types from src/ (ADR-011); the
@@ -56,7 +56,7 @@ function savedSessionFixture(
   } as unknown as SavedSession
 }
 
-function dateOf(text: string): LocalDate {
+function dateOf(text: string): CalendarDay {
   const [year, month, day] = text.split('-').map(Number)
   if (year === undefined || month === undefined || day === undefined) {
     throw new Error(`Not a date like 2026-11-12: ${text}`)
@@ -105,10 +105,10 @@ async function openText(
 ): Promise<void> {
   const { sessionFiles } = await tab('Browser', 'one')
   state.openedText = text
-  state.opened = await sessionFiles.open({
-    name: 'picked.estimate.json',
-    bytes: Buffer.from(text, 'utf8'),
-  })
+  state.opened = await sessionFiles.open(
+    { name: 'picked.estimate.json', bytes: Buffer.from(text, 'utf8') },
+    SOME_DAY,
+  )
 }
 
 function openedSession(state: ScenarioState): SavedSession {
@@ -154,10 +154,10 @@ Then('the browser saves the file as {string}', async ({ state }, fileName: strin
 When('the user opens the file the browser saved', async ({ tab, state }) => {
   const { sessionFiles } = await tab('Browser', 'one')
   const { savedFile } = requireState(state, 'sessionFileSave')
-  state.opened = await sessionFiles.open({
-    name: savedFile.suggestedName,
-    bytes: savedFile.bytes,
-  })
+  state.opened = await sessionFiles.open(
+    { name: savedFile.suggestedName, bytes: savedFile.bytes },
+    SOME_DAY,
+  )
 })
 
 Then('the tab opens the same session', async ({ state }) => {
@@ -235,7 +235,7 @@ Given('the user picked a file that was deleted afterwards', async ({ state }) =>
 
 When('the tab opens it', async ({ tab, state }) => {
   const { sessionFiles } = await tab('Browser', 'one')
-  state.opened = await sessionFiles.open(requireState(state, 'pick'))
+  state.opened = await sessionFiles.open(requireState(state, 'pick'), SOME_DAY)
 })
 
 Then('it is rejected as saved by a newer version of EstiMate', async ({ state }) => {

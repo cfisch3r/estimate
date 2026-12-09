@@ -5,7 +5,7 @@ import { itemTitleOf } from '../../domain/testFixtures'
 
 beforeEach(() => {
   useSessionStore.setState({
-    sessionName: '',
+    sessionName: null,
     unit: 'days',
     items: [],
     activeItemId: null,

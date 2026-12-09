@@ -14,7 +14,7 @@ vi.mock('./useLiveSession', () => ({
 beforeEach(() => {
   disconnectMock.mockClear()
   useSessionStore.setState({
-    sessionName: '',
+    sessionName: null,
     unit: 'days',
     items: [],
     activeItemId: null,
@@ -52,6 +52,7 @@ describe('useCloseWorkspace', () => {
   })
 
   it('asks for confirmation when the session has unsaved changes, until it is saved', () => {
+    useSessionStore.getState().startSession({ year: 2026, month: 11, day: 12 })
     const { result, rerender } = renderHook(() => useCloseWorkspace())
 
     act(() => useSessionStore.getState().addItem(itemTitleOf('Story')))
@@ -60,7 +61,7 @@ describe('useCloseWorkspace', () => {
 
     act(() => {
       const { sessionName, unit, items, markSaved } = useSessionStore.getState()
-      markSaved(savedSessionOf({ sessionName, unit, items }))
+      markSaved(savedSessionOf({ sessionName: sessionName!, unit, items }))
     })
     rerender()
     expect(result.current.confirmation).toBe('none')

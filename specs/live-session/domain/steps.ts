@@ -52,6 +52,7 @@ import {
   participantNamesOf,
   itemTitleOf,
   itemIdOf,
+  sessionNameOf,
 } from '../../../src/domain/testFixtures'
 import type {
   ConnectionStatus,
@@ -212,7 +213,7 @@ function join(state: Data, ...people: string[]) {
 function snapshotOf(state: Data): SessionSnapshot {
   const { items, activeItemId } = list(state)
   return buildSessionSnapshot({
-    sessionName: state.sessionName ?? 'Sprint',
+    sessionName: sessionNameOf(state.sessionName ?? 'Sprint'),
     unit: state.unit ?? 'days',
     items,
     activeItemId,
@@ -905,7 +906,7 @@ When(
       : before
     const snapshot: SessionSnapshot = {
       currentItem: before.item,
-      sessionName: 'Sprint',
+      sessionName: sessionNameOf('Sprint'),
       unit: 'days',
       revealed: state.revealed ?? false,
       round: 0,

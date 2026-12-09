@@ -241,6 +241,7 @@ and "shape" in their own sense, and ADR-004, ADR-005, ADR-008 and ADR-009 say
 | Term | Meaning | Avoid |
 |---|---|---|
 | **Session** | One estimation meeting, in Live or Manual mode. | |
+| **Session name** | What a session is called; never blank. A new session is named after the day it starts, as in "Session 9 Dec 2026". | "title" (an item has a title) |
 | **Facilitator** | The person who runs a session: adds items, reveals rounds and finalizes results. | |
 | **Participant** | A person who joins a Live-mode session and submits their own estimates. No account. | "peer" (a peer is a connection) |
 | **Item** | One thing to estimate in a session, with a title, description, notes and final result. | |

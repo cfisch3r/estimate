@@ -19,7 +19,11 @@ function unsavedFor(state: Saveable): boolean {
   ) {
     return last.unsaved
   }
-  const unsaved = hasUnsavedChanges(state, state.savedBaseline)
+  const { sessionName, unit, items, savedBaseline } = state
+  const unsaved =
+    sessionName !== null &&
+    savedBaseline !== null &&
+    hasUnsavedChanges({ sessionName, unit, items }, savedBaseline)
   last = { state, unsaved }
   return unsaved
 }

@@ -33,7 +33,7 @@ describe('readSessionFile', () => {
       fileWith({}, { finalResult: { min: 1, expected: 2, max: 3 } }),
     ],
   ])('rejects %s as not a session file', (_case, text) => {
-    expect(readSessionFile(text)).toEqual({
+    expect(readSessionFile(text, { year: 2026, month: 12, day: 9 })).toEqual({
       ok: false,
       error: { code: 'not-a-session-file' },
     })
@@ -41,7 +41,7 @@ describe('readSessionFile', () => {
 
   it("hands on the domain's refusal of a well-shaped file", () => {
     const text = fileWith({}, { finalResult: { min: 3, expected: 1, max: 6, ci90: 5 } })
-    expect(readSessionFile(text)).toEqual({
+    expect(readSessionFile(text, { year: 2026, month: 12, day: 9 })).toEqual({
       ok: false,
       error: {
         code: 'broken-final-result',

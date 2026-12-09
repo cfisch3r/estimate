@@ -18,7 +18,7 @@ function currentItem(): Item {
 
 beforeEach(() => {
   useSessionStore.setState({
-    sessionName: '',
+    sessionName: null,
     unit: 'days',
     items: [],
     activeItemId: null,

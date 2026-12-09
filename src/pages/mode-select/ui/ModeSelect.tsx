@@ -21,9 +21,10 @@ export function ModeSelect() {
   const startSingleUser = useStartSingleUser()
   const startCollaborative = useStartCollaborative()
   const navigate = useNavigate()
-  const sessionName = useSessionStore((s) => s.sessionName)
-  const loaded = useSessionStore((s) => s.loadedFrom !== null)
-  const continuing = sessionName || 'this session'
+  const loadedName = useSessionStore((s) =>
+    s.loadedFrom === null ? null : s.sessionName,
+  )
+  const loaded = loadedName !== null
 
   return (
     <div
@@ -77,7 +78,7 @@ export function ModeSelect() {
             title="Start single-user mode"
             description={
               loaded
-                ? `Continue ${continuing} on your own.`
+                ? `Continue ${loadedName} on your own.`
                 : 'Estimate on your own, at your own pace.'
             }
             onClick={startSingleUser}
@@ -87,7 +88,7 @@ export function ModeSelect() {
             title="Start collaborative estimation"
             description={
               loaded
-                ? `Continue ${continuing} live with your team.`
+                ? `Continue ${loadedName} live with your team.`
                 : 'Generate a code and estimate live with your team.'
             }
             onClick={startCollaborative}

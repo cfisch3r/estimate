@@ -1,3 +1,4 @@
+import type { SessionName } from './sessionName'
 import type { ItemId } from './itemId'
 import type { ParticipantId, ParticipantNames } from './participantId'
 import { isFinalized } from './item'
@@ -7,7 +8,7 @@ import type { Item, SessionSnapshot } from './types'
 import type { EstimationUnit } from './estimate'
 
 interface SnapshotInput {
-  sessionName: string
+  sessionName: SessionName
   unit: EstimationUnit
   items: readonly Item[]
   activeItemId: ItemId | null
@@ -59,7 +60,7 @@ export function snapshotChangeKey(snapshot: SessionSnapshot): string {
  *  facilitator's unit, not their local default. Only a participant takes a
  *  snapshot: the facilitator's own session never hands one on. */
 export function sessionFieldsFromSnapshot(snapshot: SessionSnapshot): {
-  sessionName: string
+  sessionName: SessionName
   unit: EstimationUnit
 } {
   return { sessionName: snapshot.sessionName, unit: snapshot.unit }

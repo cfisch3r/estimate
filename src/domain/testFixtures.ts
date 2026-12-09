@@ -13,6 +13,7 @@ import {
   type ParticipantNames,
 } from './participantId'
 import { createItemId, type ItemId } from './itemId'
+import { createSessionName, type SessionName } from './sessionName'
 import { createItemTitle, type ItemTitle } from './itemTitle'
 import { parseSessionCode, type SessionCode } from './sessionCode'
 import type { Item, RoundReveal } from './types'
@@ -109,4 +110,10 @@ export function itemIdOf(raw: string): ItemId {
   const id = createItemId(raw)
   if (!id.ok) throw new Error(`itemIdOf: invalid id "${raw}"`)
   return id.value
+}
+
+export function sessionNameOf(raw: string): SessionName {
+  const name = createSessionName(raw)
+  if (!name.ok) throw new Error(`sessionNameOf: invalid name "${raw}"`)
+  return name.value
 }
