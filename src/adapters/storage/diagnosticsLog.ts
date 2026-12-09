@@ -9,7 +9,7 @@ import {
   staleTabs,
 } from '../../domain/diagnosis/log'
 import type { DiagnosticEntry } from '../../domain/diagnosis/types'
-import { isoTimestampOf } from '../../domain/diagnosis/timestamps'
+import { isoTimestampOf } from '../../domain/timestamps'
 
 /** Each tab writes only under its own key, so two tabs never overwrite each
  *  other's entries; reading merges every key. */

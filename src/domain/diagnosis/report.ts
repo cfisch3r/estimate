@@ -1,7 +1,7 @@
 import type { SessionRole } from '../types'
 import type { CandidateKind, DiagnosticEntry } from './types'
 import { mergeByTime } from './log'
-import type { IsoTimestamp, LocalDateTime } from './timestamps'
+import type { IsoTimestamp, LocalDateTime } from '../timestamps'
 
 /** Browser name with major version, and operating system, read from a user
  *  agent string. Order matters: Edge also names Chrome, Chrome also names

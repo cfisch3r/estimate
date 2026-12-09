@@ -5,7 +5,11 @@ declare const CalendarDayBrand: unique symbol
 /** A date of the calendar in the user's own time zone. Only producible via
  *  createCalendarDay() or calendarDayOf(), so its month and day always exist;
  *  the brand is compile-time only. */
-export type CalendarDay = { year: number; month: number; day: number } & {
+export type CalendarDay = {
+  readonly year: number
+  readonly month: number
+  readonly day: number
+} & {
   readonly [CalendarDayBrand]: true
 }
 

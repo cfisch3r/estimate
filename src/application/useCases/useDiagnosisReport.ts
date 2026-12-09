@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { diagnosisFileName, formatDiagnosisReport } from '../../domain/diagnosis/report'
-import { isoTimestampOf, localDateTimeOf } from '../../domain/diagnosis/timestamps'
+import { isoTimestampOf, localDateTimeOf } from '../../domain/timestamps'
 import { useClipboard } from '../ports/clipboardContext'
 import { useDiagnosticsLog } from '../ports/diagnosticsLogContext'
 import { useFileDownload } from '../ports/fileDownloadContext'

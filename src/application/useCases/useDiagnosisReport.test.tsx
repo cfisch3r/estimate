@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { isoTimestampOf } from '../../domain/diagnosis/timestamps'
+import { isoTimestampOf } from '../../domain/timestamps'
 import type { DiagnosticEntry } from '../../domain/diagnosis/types'
 import { ClipboardContext } from '../ports/clipboardContext'
 import { DiagnosticsLogContext } from '../ports/diagnosticsLogContext'

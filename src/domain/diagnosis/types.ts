@@ -1,7 +1,7 @@
 import type { LiveConnectionStatus, SessionRole } from '../types'
 import type { IceConnectionState, PeerConnectionState } from './connectionStates'
 import type { ShortPeerId } from './peerIds'
-import type { IsoTimestamp } from './timestamps'
+import type { IsoTimestamp } from '../timestamps'
 
 // What the connection diagnosis records. Plain data, so an entry
 // survives `localStorage` and `page.evaluate` unchanged. No entry ever holds an

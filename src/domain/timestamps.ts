@@ -1,3 +1,5 @@
+import { calendarDayOf, type CalendarDay } from './calendarDay'
+
 declare const IsoTimestampBrand: unique symbol
 
 /** A moment as UTC ISO 8601 text (`2026-11-20T10:00:00.000Z`), so comparing
@@ -11,21 +13,17 @@ export function isoTimestampOf(date: Date): IsoTimestamp {
 
 declare const LocalDateTimeBrand: unique symbol
 
-/** A date and time in the user's own time zone, to the minute. Only producible
- *  via localDateTimeOf(); the brand is compile-time only. */
-export type LocalDateTime = {
-  year: number
-  month: number
-  day: number
-  hour: number
-  minute: number
+/** A calendar day with the time of day in the user's own time zone, to the
+ *  minute. Only producible via localDateTimeOf(); the brand is compile-time
+ *  only. */
+export type LocalDateTime = CalendarDay & {
+  readonly hour: number
+  readonly minute: number
 } & { readonly [LocalDateTimeBrand]: true }
 
 export function localDateTimeOf(date: Date): LocalDateTime {
   return {
-    year: date.getFullYear(),
-    month: date.getMonth() + 1,
-    day: date.getDate(),
+    ...calendarDayOf(date),
     hour: date.getHours(),
     minute: date.getMinutes(),
   } as LocalDateTime

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { describeUserAgent, diagnosisFileName, formatDiagnosisReport } from './report'
 import { shortPeerId } from './peerIds'
-import { isoTimestampOf, localDateTimeOf } from './timestamps'
+import { isoTimestampOf, localDateTimeOf } from '../timestamps'
 import type { DiagnosticEntry } from './types'
 
 const CHROME_MAC =
