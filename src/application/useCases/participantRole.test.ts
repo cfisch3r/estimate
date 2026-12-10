@@ -7,6 +7,7 @@ import {
   participantIdOf,
   itemIdOf,
 } from '../../domain/testFixtures'
+import { FIRST_ROUND } from '../../domain/roundNumber'
 import { useConnectionStore } from '../stores/connection'
 import { useParticipantRoundStore } from '../stores/participantRound'
 import {
@@ -202,7 +203,7 @@ describe('the participant role', () => {
     })
 
     await expect(
-      participant.sendEstimate(itemIdOf('i1'), estimateOf('p-self'), 0),
+      participant.sendEstimate(itemIdOf('i1'), estimateOf('p-self'), FIRST_ROUND),
     ).rejects.toMatchObject({ kind: 'disconnected' })
     expect(fakeSession.sendEstimate).not.toHaveBeenCalled()
   })
@@ -251,7 +252,9 @@ describe('the participant role', () => {
       worst: 3,
     })
     if (!estimate.ok) throw new Error('test fixture invalid')
-    await participant.sendEstimate(itemIdOf('i1'), estimate.value, 0).catch(() => {})
+    await participant
+      .sendEstimate(itemIdOf('i1'), estimate.value, FIRST_ROUND)
+      .catch(() => {})
 
     expect(fakeSession.sendEstimate).toHaveBeenCalledWith(
       'i1',
@@ -295,7 +298,7 @@ describe('the participant role', () => {
 
     let resolved = false
     const sendPromise = participant
-      .sendEstimate(itemIdOf('i1'), estimate.value, 0)
+      .sendEstimate(itemIdOf('i1'), estimate.value, FIRST_ROUND)
       .then(() => {
         resolved = true
       })
@@ -320,7 +323,11 @@ describe('the participant role', () => {
     const timeoutError = Object.assign(new Error('timed out'), { kind: 'timeout' })
     fakeSession.sendEstimate.mockRejectedValueOnce(timeoutError)
 
-    const sendPromise = participant.sendEstimate(itemIdOf('i1'), estimateOf('p-self'), 0)
+    const sendPromise = participant.sendEstimate(
+      itemIdOf('i1'),
+      estimateOf('p-self'),
+      FIRST_ROUND,
+    )
     const outcome = expect(sendPromise).rejects.toMatchObject({ kind: 'disconnected' })
     link.leave()
     await vi.advanceTimersByTimeAsync(500)
@@ -415,7 +422,7 @@ describe('the participant role', () => {
     if (!estimate.ok) throw new Error('test fixture invalid')
 
     await expect(
-      participant.sendEstimate(itemIdOf('i1'), estimate.value, 0),
+      participant.sendEstimate(itemIdOf('i1'), estimate.value, FIRST_ROUND),
     ).rejects.toBe(disconnectedError)
     expect(fakeSession.sendEstimate).toHaveBeenCalledTimes(1)
   })

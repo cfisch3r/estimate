@@ -56,7 +56,9 @@ import {
   itemIdOf,
   sessionNameOf,
   dayOf,
+  roundNumberOf,
 } from '../../../src/domain/testFixtures'
+import { FIRST_ROUND, type RoundNumber } from '../../../src/domain/roundNumber'
 import type {
   ConnectionStatus,
   FacilitatorRound,
@@ -223,7 +225,7 @@ function activate(
 }
 
 /** Takes an estimate from the wire into the active item's round, as the facilitator does. */
-function receive(state: Data, itemId: ItemId, estimate: Estimate, round?: number) {
+function receive(state: Data, itemId: ItemId, estimate: Estimate, round?: RoundNumber) {
   const item = theItem(state)
   return acceptRemoteEstimate(
     item,
@@ -310,7 +312,7 @@ Given(
     second: string,
   ) => {
     activate(data(world), title, {
-      round,
+      round: roundNumberOf(round),
       revealed: true,
       submissions: [estimateOf(idOf(first), 2, 3, 5), estimateOf(idOf(second), 3, 4, 8)],
     })
@@ -331,7 +333,7 @@ Given(
       estimateOf(idOf(second), 3, 4, 8),
     ]
     activate(data(world), title, {
-      round,
+      round: roundNumberOf(round),
       revealed: true,
       submissions,
       finalResult: aggregateEstimates(submissions),
@@ -622,7 +624,7 @@ Then(
 Given(
   "the facilitator's active item is {string} in round {int}",
   (world: QuickPickleWorld, title: string, round: number) => {
-    activate(data(world), title, { round })
+    activate(data(world), title, { round: roundNumberOf(round) })
   },
 )
 
@@ -764,7 +766,7 @@ Given(
   (world: QuickPickleWorld, name: string, title: string, round: number) => {
     const state = data(world)
     join(state, name)
-    activate(state, title, { round })
+    activate(state, title, { round: roundNumberOf(round) })
     const seen = adoptSnapshot(null, snapshotOf(state))
     state.view = recordOwnSubmission(seen, estimateOf(idOf(name)))
   },
@@ -779,7 +781,7 @@ When(
   "{word} reconnects and the facilitator's active item is {string} in round {int}",
   (world: QuickPickleWorld, _name: string, title: string, round: number) => {
     const state = data(world)
-    activate(state, title, { round })
+    activate(state, title, { round: roundNumberOf(round) })
     state.view = adoptSnapshot(state.view ?? null, snapshotOf(state))
   },
 )
@@ -845,8 +847,8 @@ When(
   (world: QuickPickleWorld, name: string, title: string, round: number) => {
     const state = data(world)
     state.accepted =
-      receive(state, idForTitle(title), estimateOf(idOf(name)), round)?.submissions ??
-      null
+      receive(state, idForTitle(title), estimateOf(idOf(name)), roundNumberOf(round))
+        ?.submissions ?? null
   },
 )
 
@@ -937,7 +939,7 @@ When(
       item: { id: itemIdOf('login'), title: itemTitleOf('Login'), description: '' },
       submissions: [],
       revealed: false,
-      round: 0,
+      round: FIRST_ROUND,
       roster: [],
       mySubmission: null,
       finalResult: null,
@@ -950,7 +952,7 @@ When(
       sessionName: sessionNameOf('Sprint'),
       unit: 'days',
       revealed: state.revealed ?? false,
-      round: 0,
+      round: FIRST_ROUND,
       roster,
       submissions: [],
       finalizedItemIds: [],

@@ -15,6 +15,7 @@ import {
   itemTitleOf,
   itemIdOf,
 } from '../../domain/testFixtures'
+import { FIRST_ROUND } from '../../domain/roundNumber'
 
 const { openMock } = vi.hoisted(() => ({ openMock: vi.fn() }))
 
@@ -39,7 +40,7 @@ function resetStore() {
       item: { id: itemIdOf('stale-item'), title: itemTitleOf('Stale'), description: '' },
       submissions: [],
       revealed: false,
-      round: 0,
+      round: FIRST_ROUND,
       roster: [],
       mySubmission: null,
       finalResult: null,

@@ -10,7 +10,9 @@ import {
   participantIdOf,
   itemIdOf,
   sessionNameOf,
+  roundNumberOf,
 } from '../../domain/testFixtures'
+import { FIRST_ROUND } from '../../domain/roundNumber'
 
 const { joinRoomMock, fakeRoom } = vi.hoisted(() => {
   type Handler = ((...args: never[]) => unknown) | null
@@ -108,7 +110,7 @@ const snapshot: SessionSnapshot = {
   sessionName: sessionNameOf('Sprint'),
   unit: 'days' as const,
   revealed: false,
-  round: 0,
+  round: FIRST_ROUND,
   roster: [],
   submissions: [],
   finalizedItemIds: [],
@@ -473,7 +475,7 @@ describe('the participant session', () => {
     fakeRoom.requestActionsByName.submitEstimate!.request.mockResolvedValue({ ok: true })
     deliver('announce', facilitatorAnnounce, 'peer-f')
 
-    await session.sendEstimate(itemIdOf('item-1'), estimate.value, 2)
+    await session.sendEstimate(itemIdOf('item-1'), estimate.value, roundNumberOf(2))
 
     expect(fakeRoom.requestActionsByName.submitEstimate!.request).toHaveBeenCalledWith(
       { itemId: 'item-1', estimate: estimate.value, round: 2 },
@@ -497,7 +499,7 @@ describe('the participant session', () => {
 
     deliver('announce', facilitatorAnnounce, 'peer-f2')
     peerLeaves('peer-f')
-    await session.sendEstimate(itemIdOf('item-1'), estimate.value, 0)
+    await session.sendEstimate(itemIdOf('item-1'), estimate.value, FIRST_ROUND)
     await session.requestSnapshot()
 
     expect(fakeRoom.requestActionsByName.submitEstimate!.request).toHaveBeenCalledWith(
@@ -535,7 +537,7 @@ describe('the participant session', () => {
     if (!estimate.ok) throw new Error('test fixture invalid')
 
     await expect(
-      session.sendEstimate(itemIdOf('item-1'), estimate.value, 0),
+      session.sendEstimate(itemIdOf('item-1'), estimate.value, FIRST_ROUND),
     ).rejects.toMatchObject({
       kind: 'disconnected',
     })

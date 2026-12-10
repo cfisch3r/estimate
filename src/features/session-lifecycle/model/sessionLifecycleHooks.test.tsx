@@ -19,6 +19,7 @@ import {
   itemIdOf,
   sessionNameOf,
 } from '../../../domain/testFixtures'
+import { FIRST_ROUND } from '../../../domain/roundNumber'
 import { ROUTES } from '../../../shared/lib/routes'
 import { useLeaveLiveSession } from './useLeaveLiveSession'
 import { useLeaveWorkspace } from './useLeaveWorkspace'
@@ -123,7 +124,7 @@ function seedLiveParticipant() {
       item: { id: itemIdOf('i'), title: itemTitleOf('T'), description: '' },
       submissions: [],
       revealed: false,
-      round: 0,
+      round: FIRST_ROUND,
       roster: [],
       mySubmission: null,
       finalResult: null,

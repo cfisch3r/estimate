@@ -6,6 +6,7 @@ import {
   participantIdOf,
   itemIdOf,
 } from '../../domain/testFixtures'
+import { FIRST_ROUND } from '../../domain/roundNumber'
 import { useConnectionStore } from '../stores/connection'
 import { useParticipantRoundStore } from '../stores/participantRound'
 import {
@@ -199,7 +200,7 @@ describe('opening and reopening', () => {
     facilitator.open(sessionCodeOf('K7F9Q2'))
 
     await expect(
-      participant.sendEstimate(itemIdOf('i1'), estimateOf('p-self'), 0),
+      participant.sendEstimate(itemIdOf('i1'), estimateOf('p-self'), FIRST_ROUND),
     ).rejects.toMatchObject({ kind: 'disconnected' })
     expect(fakeSession.sendEstimate).not.toHaveBeenCalled()
   })

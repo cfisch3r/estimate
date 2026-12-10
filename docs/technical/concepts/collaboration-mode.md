@@ -32,6 +32,7 @@ Layers and FSD slices are described in the
 
 - **Box**: a component, with its `[type]`; its responsibility is in the table below
 - **Lane**: the layer or FSD layer the component lives in, named with its source folder
+- **Inner box**: the stores, as one group; an edge from it applies to each store
 - **Solid line**: a synchronous call
 - **Dotted line**: an asynchronous callback, event or read
 - **`<-->`**: bidirectional
@@ -56,10 +57,13 @@ flowchart TD
 
   subgraph applane["APPLICATION LANE &nbsp;·&nbsp; src/application"]
     direction LR
-    SessStore["useSessionStore<br/>[Zustand Store]"]
-    ConnStore["useConnectionStore<br/>[Zustand Store]"]
-    FRoundStore["useFacilitatorRoundStore<br/>[Zustand Store]"]
-    PRoundStore["useParticipantRoundStore<br/>[Zustand Store]"]
+    subgraph stores["STORES"]
+      direction LR
+      SessStore["useSessionStore<br/>[Zustand Store]"]
+      ConnStore["useConnectionStore<br/>[Zustand Store]"]
+      FRoundStore["useFacilitatorRoundStore<br/>[Zustand Store]"]
+      PRoundStore["useParticipantRoundStore<br/>[Zustand Store]"]
+    end
     Link["liveLink<br/>[Factory Function]"]
     FRole["facilitatorRole<br/>[Factory Function]"]
     PRole["participantRole<br/>[Factory Function]"]
@@ -112,7 +116,7 @@ flowchart TD
   PRole -->|"resend decisions"| Policies
   FRole & PRole -->|"deriveConnectionStatus"| StoreRules
   PRole -->|"adopt snapshot"| SessStore & PRoundStore
-  SessStore & ConnStore & FRoundStore & PRoundStore -->|"state transitions"| StoreRules
+  stores -->|"state transitions"| StoreRules
 
   %% --- asynchronous events / reads (dotted) ---
   Conn -.->|"onConnectionStateChange"| Link
@@ -124,7 +128,7 @@ flowchart TD
   FRole -.->|"reads items"| SessStore
   FRole -.->|"reads names, removes a departed one"| ConnStore
   Link -.->|"reads own name"| ConnStore
-  SessStore & ConnStore & FRoundStore & PRoundStore -.->|"state (read)"| pageslane
+  stores -.->|"state (read)"| pageslane
   PEV -->|"connection down"| UCP
 
   %% --- lane + node colours ---
@@ -148,6 +152,7 @@ flowchart TD
   style sharedlane fill:#FDF2F8,stroke:#DB2777,stroke-width:2px,color:#14171f
   style shelllane fill:#FEFCE8,stroke:#CA8A04,stroke-width:2px,color:#14171f
   style applane   fill:#F0FDFA,stroke:#0D9488,stroke-width:2px,color:#14171f
+  style stores    fill:#CCFBF1,stroke:#0D9488,stroke-width:1px,color:#14171f
   style core      fill:#EFF6FF,stroke:#2563EB,stroke-width:2px,color:#14171f
   style purelane  fill:#F8FAFC,stroke:#64748B,stroke-width:2px,color:#14171f
 ```
@@ -158,10 +163,29 @@ flowchart TD
 
 | Component | Responsibility |
 |---|---|
-| **ModeSelect**<br>«React Component» | Entry screen: start Manual mode, start Live mode, join, or load a saved session. A loaded session shows its card with Discard and is continued from the two start rows; Join and Load are hidden then. A running session is sent back to its own screen: a joined participant to the estimate screen, a started session to the Workspace. |
+| **ModeSelect**<br>«React Component» | Entry screen: start Manual mode, start Live mode, join, or load a saved session. |
 | **JoinSession**<br>«React Component» | Collects the session code and a required name, normalises the code, joins, and moves on once the facilitator is reached. |
-| **ParticipantEstimateView**<br>«React Component» | The participant's round, driven by `liveRound`: lobby, estimate form, waiting, already estimated, revealed. Submits the participant's estimate, and lets them **revise** it while waiting, until the reveal. Its heading shows the session name with the code, or "Session" and the code until the first snapshot brings the name. |
-| **Workspace**<br>«React Component» | The working screen for both modes. In Live mode it adds the session-code strip and connection status, and a facilitator gets the reveal panel (Reveal, Retry, Finalize; Update or Reopen once finalized) instead of estimate inputs. Marks the session started when it opens, so a reload counts as a running session. |
+| **ParticipantEstimateView**<br>«React Component» | The participant's round, driven by `liveRound`: lobby, estimate form, waiting, already estimated, revealed. |
+| **Workspace**<br>«React Component» | The working screen for both modes. |
+
+- **ModeSelect with a loaded session**<br>
+  A loaded session shows its card with Discard and is continued from the two start rows;
+  Join and Load are hidden then.
+- **ModeSelect with a running session**<br>
+  A running session is sent back to its own screen: a joined participant to the estimate
+  screen, a started session to the Workspace.
+- **ParticipantEstimateView: revising**<br>
+  Submits the participant's estimate, and lets them **revise** it while waiting, until the
+  reveal.
+- **ParticipantEstimateView: heading**<br>
+  Its heading shows the session name with the code, or "Session" and the code until the
+  first snapshot brings the name.
+- **Workspace in Live mode**<br>
+  It adds the session-code strip and connection status, and a facilitator gets the reveal
+  panel (Reveal, Retry, Finalize; Update or Reopen once finalized) instead of estimate
+  inputs.
+- **Workspace marks the session started**<br>
+  It marks the session started when it opens, so a reload counts as a running session.
 
 #### Shared FSD layer · `shared/lib`
 
@@ -183,12 +207,24 @@ flowchart TD
 | **useConnectionStore**<br>«Zustand Store» | Live-connection state: mode, role, session code, own identity, status, peers and participant names. |
 | **useFacilitatorRoundStore**<br>«Zustand Store» | The facilitator's rounds: each item's round number, reveal state and submissions. Holds state only: the state rules decide, and use cases validate and aggregate. |
 | **useParticipantRoundStore**<br>«Zustand Store» | A participant's `liveRound`: the view of the active round taken from the facilitator's snapshots, plus their own submission. Holds state only: the state rules decide. |
-| **liveLink**<br>«Factory Function» | **The one open session**: opening leaves the previous one, whichever role opens it. For **both roles** it announces this client, stores announced names, writes the status the user sees, records the diagnosis, and leaves. It remembers the role it opened in, so **reopen** reconnects the session code in that role. It **never asks which role** it is: each role hands it how to join, how to derive the status, and its own handlers. Framework-free, with the transport passed in. |
+| **liveLink**<br>«Factory Function» | The one open session, for both roles; details below the table. |
 | **facilitatorRole**<br>«Factory Function» | Opens as facilitator. Takes estimates into the facilitator round store, answers snapshot requests, broadcasts a snapshot on every real store change, and forgets a departed participant's name. |
 | **participantRole**<br>«Factory Function» | Opens as participant. Adopts the facilitator's snapshots, pulls one when the facilitator is found, and sends and resends its estimate with the retry policy. |
 | **networkTransport**<br>«Port Interface» | The outbound port: opens a facilitator's or a participant's session, each carrying only its role's messages. |
 | **useLiveSession**<br>«React Hook» | Hands the use cases the live link and the two role components from the provider's context. |
 | **generateSessionCode**<br>«Function» | Returns a 6-character Crockford-base32 code (crypto RNG), used as both the shareable code and the Trystero room id. |
+
+- **liveLink: the one open session**<br>
+  Opening leaves the previous one, whichever role opens it.
+- **liveLink: for both roles**<br>
+  It announces this client, stores announced names, writes the status the user sees,
+  records the diagnosis, and leaves.
+- **liveLink: reopen**<br>
+  It remembers the role it opened in, so reopen reconnects the session code in that role.
+- **liveLink never asks which role it is**<br>
+  Each role hands it how to join, how to derive the status, and its own handlers.
+- **liveLink is framework-free**<br>
+  The transport is passed in.
 
 #### Adapters layer · `src/adapters/network`
 
@@ -228,6 +264,7 @@ sequenceDiagram
     participant MS as ModeSelect<br/>[React Component]
     participant WS as Workspace<br/>[React Component]
     participant CS as useConnectionStore<br/>[Zustand Store]
+    participant FH as useLiveSession<br/>[React Hook]
     participant FR as facilitatorRole<br/>[Factory Function]
     participant FL as liveLink<br/>[Factory Function]
     participant FA as createJoinSession<br/>[Factory Function]
@@ -237,13 +274,15 @@ sequenceDiagram
     participant PA as createJoinSession<br/>[Factory Function]
     participant PL as liveLink<br/>[Factory Function]
     participant PR as participantRole<br/>[Factory Function]
+    participant PH as useLiveSession<br/>[React Hook]
     participant PS as useConnectionStore<br/>[Zustand Store]
     participant JS as JoinSession<br/>[React Component]
     participant PEV as ParticipantEstimateView<br/>[React Component]
   end
 
   MS->>CS: Start collaborative estimation: new session code, role facilitator
-  MS->>FR: open with the code
+  MS->>FH: open as facilitator, with the code
+  FH->>FR: open
   FR->>FL: open as facilitator
   FL->>FA: open the session as facilitator
   FA->>T: join the room
@@ -251,7 +290,8 @@ sequenceDiagram
   MS->>WS: open the Workspace, showing the code
 
   JS->>PS: Join: code, name, participant id
-  JS->>PR: open with the code
+  JS->>PH: open as participant, with the code
+  PH->>PR: open
   PR->>PL: open as participant
   PL->>PA: open the session as participant
   PA->>T: join the room
@@ -325,6 +365,7 @@ sequenceDiagram
   box Participant browser
     participant PA as createJoinSession<br/>[Factory Function]
     participant PC as participantRole<br/>[Factory Function]
+    participant PH as useLiveSession<br/>[React Hook]
     participant PR as useParticipantRoundStore<br/>[Zustand Store]
     participant PEV as ParticipantEstimateView<br/>[React Component]
   end
@@ -332,7 +373,8 @@ sequenceDiagram
   Note over WS,PEV: the facilitator has picked an item, and the participant shows its estimate form
 
   PEV->>PR: Submit, via the submit use case: my own estimate
-  PEV->>PC: send the estimate (item, round)
+  PEV->>PH: send the estimate (item, round)
+  PH->>PC: sendEstimate
   PC->>PA: request to the facilitator's peer, 800 ms timeout
   PA->>T: estimate
   T-->>FA: estimate
@@ -522,14 +564,19 @@ Each state is a route ([ADR-006](../adr/006-router-adoption.md)):
 | Connection diagnosis, outside the screen flow ([connection-diagnosis](connection-diagnosis.md)) | `/diagnosis` |
 | anything else | redirects to `/` |
 
-- **Guards** — Workspace, Participant estimate, Mode selection and Join check on mount
-  whether the current role and session belong there, all through `screenAccessFor` (`src/domain/screenAccess.ts`).
-  The diagram draws only the Participant estimate's two redirects.
-- **Reveal** is not a screen of its own: it's a state of the Workspace.
-- **State ids** are written `mode_select` and so on, because Mermaid state ids can't contain `-` or `/`.
-- **Save and Load** are actions, not screens: Save sits in the Header on the Workspace and
-  the Summary and in the Summary's own actions, Load on mode selection. Their wiring is in
-  the [session-persistence](session-persistence.md) technical concept.
+- **Guards**<br>
+  Workspace, Participant estimate, Mode selection and Join check on mount whether the
+  current role and session belong there, all through `screenAccessFor`
+  (`src/domain/screenAccess.ts`). The diagram draws only the Participant estimate's two
+  redirects.
+- **Reveal**<br>
+  Not a screen of its own: it's a state of the Workspace.
+- **State ids**<br>
+  Written `mode_select` and so on, because Mermaid state ids can't contain `-` or `/`.
+- **Save and Load**<br>
+  Actions, not screens: Save sits in the Header on the Workspace and the Summary and in
+  the Summary's own actions, Load on mode selection. Their wiring is in the
+  [session-persistence](session-persistence.md) technical concept.
 
 ## Stores
 
@@ -569,9 +616,9 @@ useConnectionStore:         # application/stores/connection.ts
 useFacilitatorRoundStore:   # application/stores/facilitatorRound.ts, Live mode, facilitator only; empty in Manual mode
   rounds: ReadonlyMap<ItemId, FacilitatorRound>  # an item with no entry is in a fresh round: 0, open, nothing submitted
   FacilitatorRound:
-    round: number                        # Retry bumps it; travels in the snapshot
-    revealed: boolean                    # Reveal sets it, Retry clears it
-    submissions: Estimate[]              # this round's, one per participant; cleared by Retry
+    round: RoundNumber                   # from 0; Retry and Reopen move to the next; travels in the snapshot
+    revealed: boolean                    # Reveal sets it, Retry or Reopen clears it
+    submissions: Estimate[]              # this round's, one per participant; cleared by Retry or Reopen
 useParticipantRoundStore:   # application/stores/participantRound.ts
   liveRound: LiveRound | null            # participant only, taken from the facilitator's snapshots
   LiveRound:
@@ -579,7 +626,7 @@ useParticipantRoundStore:   # application/stores/participantRound.ts
     roster: RosterEntry[]                # values-free: who is in and who has submitted
     revealed: boolean
     submissions: Estimate[]              # the frozen set; always [] unless revealed (one type, RoundReveal)
-    round: number                        # a new round on the same item drops mySubmission
+    round: RoundNumber                   # a new round on the same item drops mySubmission
     mySubmission: Estimate | null        # this participant's own; kept only within its item and round
     finalResult: AggregateResult | null
 ```

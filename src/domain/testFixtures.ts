@@ -27,6 +27,7 @@ import { createItemId, type ItemId } from './itemId'
 import { createSessionName, type SessionName } from './sessionName'
 import { createItemTitle, type ItemTitle } from './itemTitle'
 import { parseSessionCode, type SessionCode } from './sessionCode'
+import { createRoundNumber, FIRST_ROUND, type RoundNumber } from './roundNumber'
 import type { FacilitatorRound, Item, RoundReveal } from './types'
 
 /** Overrides for a fixture typed by `RoundReveal`: other fields freely, and the
@@ -176,9 +177,16 @@ export function attemptOf(raw: number): AttemptNumber {
   return attempt.value
 }
 
+/** A round number a test names; throws below 0 or on a fraction. */
+export function roundNumberOf(raw: number): RoundNumber {
+  const round = createRoundNumber(raw)
+  if (!round.ok) throw new Error(`roundNumberOf: invalid round ${raw}`)
+  return round.value
+}
+
 /** A facilitator's round a test names; the first, open and empty by default. */
 export function facilitatorRoundOf(
   overrides: Partial<FacilitatorRound> = {},
 ): FacilitatorRound {
-  return { round: 0, revealed: false, submissions: [], ...overrides }
+  return { round: FIRST_ROUND, revealed: false, submissions: [], ...overrides }
 }

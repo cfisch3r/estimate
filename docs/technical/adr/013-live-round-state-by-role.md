@@ -121,3 +121,10 @@ already runs through a use case that can write both stores.
 - **Docs follow**<br>
   The `Item` info model in [live-collaboration.md](../../domain/concepts/live-collaboration.md)
   loses its three Live-mode fields, and the round's fields get their own block.
+
+## Alternatives considered (summary)
+
+| Option | Rejected because |
+|---|---|
+| A: one round store, a union by role | Role held twice; every action needs a wrong-role check |
+| C: rounds in the session store | Facilitator-only state in the store every client uses |

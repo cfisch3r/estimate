@@ -5,8 +5,9 @@
 behaviour — the Decision section below is written in the present tense for readability.
 Stable client identity has landed (#50): `participantId` is a per-browser id persisted via
 `getOrCreateParticipantId()` (`adapters/storage/participantIdentity.ts`), and a `peerId ↔ participantId` map lets the facilitator prune
-`participantNames` on `onPeerLeave`. Versioned rounds have also landed (#51): `Item` /
-`SessionSnapshot` / `LiveRound` carry a `round: number`, bumped by `retryRound`, and
+`participantNames` on `onPeerLeave`. Versioned rounds have also landed (#51): `FacilitatorRound` /
+`SessionSnapshot` / `LiveRound` carry a `round: RoundNumber`, moved to the next by `retryRound`
+(where the round lives: [ADR-013](013-live-round-state-by-role.md)), and
 `applyRoundSnapshot` (via the domain's `adoptSnapshot`) resets round-local state on any round change rather than only on a
 `revealed` true→false transition. Single owner has also landed (#60): the facilitator's
 `items[]` is the sole source of truth, `SessionSnapshot` carries a values-free `roster`,

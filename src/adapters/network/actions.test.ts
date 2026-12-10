@@ -8,7 +8,9 @@ import {
   itemTitleOf,
   itemIdOf,
   sessionNameOf,
+  roundNumberOf,
 } from '../../domain/testFixtures'
+import { FIRST_ROUND } from '../../domain/roundNumber'
 
 /** A fake message action. `deliver` is the handler the code under test
  *  subscribed with `onMessage`, so a test calls it as an incoming message. */
@@ -78,7 +80,7 @@ describe('createTypedActions', () => {
     await actions.sendEstimate(
       itemIdOf('item-1'),
       validEstimate.value,
-      2,
+      roundNumberOf(2),
       'facilitator-peer',
     )
 
@@ -98,7 +100,7 @@ describe('createTypedActions', () => {
       actions.sendEstimate(
         itemIdOf('item-1'),
         validEstimate.value,
-        2,
+        roundNumberOf(2),
         'facilitator-peer',
       ),
     ).rejects.toBe(error)
@@ -154,6 +156,22 @@ describe('createTypedActions', () => {
       {
         itemId: 'item-1',
         round: Number.NaN,
+        estimate: { participantId: 'b', best: 1, likely: 2, worst: 3 },
+      },
+    ],
+    [
+      'a negative round',
+      {
+        itemId: 'item-1',
+        round: -1,
+        estimate: { participantId: 'b', best: 1, likely: 2, worst: 3 },
+      },
+    ],
+    [
+      'a fractional round',
+      {
+        itemId: 'item-1',
+        round: 1.5,
         estimate: { participantId: 'b', best: 1, likely: 2, worst: 3 },
       },
     ],
@@ -248,7 +266,7 @@ describe('createTypedActions', () => {
       sessionName: sessionNameOf('Sprint 42'),
       unit: 'weeks' as const,
       revealed: false,
-      round: 3,
+      round: roundNumberOf(3),
       roster: [
         { participantId: participantIdOf('a'), submitted: false, connected: true },
       ],
@@ -275,7 +293,7 @@ describe('createTypedActions', () => {
       sessionName: sessionNameOf('Sprint'),
       unit: 'days',
       revealed: false,
-      round: 0,
+      round: FIRST_ROUND,
       roster: [],
       submissions: [],
       finalizedItemIds: [],
@@ -476,7 +494,7 @@ describe('createTypedActions', () => {
     )
   })
 
-  it('falls back to 0 when an incoming snapshot has a missing or non-number round', () => {
+  it('reads an incoming snapshot with a missing or non-number round as the first round', () => {
     const { room, actionsByName } = makeFakeRoom()
     const actions = createTypedActions(room)
     const cb = vi.fn()
@@ -500,6 +518,43 @@ describe('createTypedActions', () => {
 
     expect(cb).toHaveBeenNthCalledWith(1, expect.objectContaining({ round: 0 }), 'peer-1')
     expect(cb).toHaveBeenNthCalledWith(2, expect.objectContaining({ round: 0 }), 'peer-2')
+  })
+
+  it.each([-1, 1.5, Number.NaN])(
+    'reads an incoming snapshot with the invalid round %d as the first round',
+    (round) => {
+      const { room, actionsByName } = makeFakeRoom()
+      const actions = createTypedActions(room)
+      const cb = vi.fn()
+      actions.onSyncState(cb)
+
+      actionsByName.syncState!.deliver?.(
+        { currentItem: item, unit: 'days', round, submissions: [], finalizedItemIds: [] },
+        { peerId: 'peer-1' },
+      )
+
+      expect(cb).toHaveBeenCalledWith(expect.objectContaining({ round: 0 }), 'peer-1')
+    },
+  )
+
+  it('keeps the round of an incoming snapshot', () => {
+    const { room, actionsByName } = makeFakeRoom()
+    const actions = createTypedActions(room)
+    const cb = vi.fn()
+    actions.onSyncState(cb)
+
+    actionsByName.syncState!.deliver?.(
+      {
+        currentItem: item,
+        unit: 'days',
+        round: 2,
+        submissions: [],
+        finalizedItemIds: [],
+      },
+      { peerId: 'peer-1' },
+    )
+
+    expect(cb).toHaveBeenCalledWith(expect.objectContaining({ round: 2 }), 'peer-1')
   })
 
   it('drops a non-object incoming snapshot without throwing', () => {
@@ -718,7 +773,7 @@ describe('createTypedActions', () => {
       sessionName: sessionNameOf('Sprint'),
       unit: 'days' as const,
       revealed: false,
-      round: 0,
+      round: FIRST_ROUND,
       roster: [],
       submissions: [],
       finalizedItemIds: [],
@@ -779,7 +834,7 @@ describe('createTypedActions', () => {
       sessionName: sessionNameOf('Sprint'),
       unit: 'days' as const,
       revealed: false,
-      round: 0,
+      round: FIRST_ROUND,
       roster: [],
       submissions: [],
       finalizedItemIds: [],

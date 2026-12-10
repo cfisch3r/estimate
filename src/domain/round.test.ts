@@ -22,7 +22,9 @@ import {
   itemTitleOf,
   itemIdOf,
   sessionNameOf,
+  roundNumberOf,
 } from './testFixtures'
+import { FIRST_ROUND } from './roundNumber'
 import type { LiveRound, SessionSnapshot } from './types'
 
 describe('roundReveal', () => {
@@ -51,8 +53,8 @@ describe('isNewRound', () => {
   it('is a new round when the same item moved to another round', () => {
     expect(
       isNewRound(
-        { itemId: itemIdOf('a'), round: 0 },
-        { itemId: itemIdOf('a'), round: 1 },
+        { itemId: itemIdOf('a'), round: FIRST_ROUND },
+        { itemId: itemIdOf('a'), round: roundNumberOf(1) },
       ),
     ).toBe(true)
   })
@@ -60,14 +62,14 @@ describe('isNewRound', () => {
   it('is not a new round for the same round, or for another item', () => {
     expect(
       isNewRound(
-        { itemId: itemIdOf('a'), round: 1 },
-        { itemId: itemIdOf('a'), round: 1 },
+        { itemId: itemIdOf('a'), round: roundNumberOf(1) },
+        { itemId: itemIdOf('a'), round: roundNumberOf(1) },
       ),
     ).toBe(false)
     expect(
       isNewRound(
-        { itemId: itemIdOf('a'), round: 0 },
-        { itemId: itemIdOf('b'), round: 1 },
+        { itemId: itemIdOf('a'), round: FIRST_ROUND },
+        { itemId: itemIdOf('b'), round: roundNumberOf(1) },
       ),
     ).toBe(false)
   })
@@ -75,7 +77,7 @@ describe('isNewRound', () => {
 
 describe('roundFor', () => {
   it("gives an item's own round, or the fresh round when it has none", () => {
-    const round = facilitatorRoundOf({ round: 2 })
+    const round = facilitatorRoundOf({ round: roundNumberOf(2) })
     const rounds = new Map([[itemIdOf('a'), round]])
     expect(roundFor(rounds, itemIdOf('a'))).toBe(round)
     expect(roundFor(rounds, itemIdOf('b'))).toBe(FRESH_ROUND)
@@ -86,9 +88,13 @@ describe('nextRound', () => {
   it('starts the next round open and empty', () => {
     expect(
       nextRound(
-        facilitatorRoundOf({ round: 1, revealed: true, submissions: [estimateOf('a')] }),
+        facilitatorRoundOf({
+          round: roundNumberOf(1),
+          revealed: true,
+          submissions: [estimateOf('a')],
+        }),
       ),
-    ).toEqual({ round: 2, revealed: false, submissions: [] })
+    ).toEqual({ round: roundNumberOf(2), revealed: false, submissions: [] })
   })
 })
 
@@ -104,44 +110,55 @@ describe('canFinalizeLive', () => {
 
 describe('acceptRemoteEstimate', () => {
   const active = itemOf({ id: 'i1' })
-  const current = facilitatorRoundOf({ round: 1, submissions: [estimateOf('a')] })
+  const current = facilitatorRoundOf({
+    round: roundNumberOf(1),
+    submissions: [estimateOf('a')],
+  })
   const rounds = new Map([[itemIdOf('i1'), current]])
   const incoming = estimateOf('b')
 
   it('drops an estimate when there is no active item', () => {
     expect(
-      acceptRemoteEstimate(undefined, rounds, itemIdOf('i1'), incoming, 1),
+      acceptRemoteEstimate(undefined, rounds, itemIdOf('i1'), incoming, roundNumberOf(1)),
     ).toBeNull()
   })
 
   it('records an estimate for the active item and round', () => {
-    expect(acceptRemoteEstimate(active, rounds, itemIdOf('i1'), incoming, 1)).toEqual({
+    expect(
+      acceptRemoteEstimate(active, rounds, itemIdOf('i1'), incoming, roundNumberOf(1)),
+    ).toEqual({
       ...current,
       submissions: [estimateOf('a'), incoming],
     })
   })
 
   it("records into the active item's round, starting a fresh one when it has none", () => {
-    const otherRounds = new Map([[itemIdOf('i2'), facilitatorRoundOf({ round: 4 })]])
+    const otherRounds = new Map([
+      [itemIdOf('i2'), facilitatorRoundOf({ round: roundNumberOf(4) })],
+    ])
     expect(
-      acceptRemoteEstimate(active, otherRounds, itemIdOf('i1'), incoming, 0),
-    ).toEqual({ round: 0, revealed: false, submissions: [incoming] })
+      acceptRemoteEstimate(active, otherRounds, itemIdOf('i1'), incoming, FIRST_ROUND),
+    ).toEqual({ round: FIRST_ROUND, revealed: false, submissions: [incoming] })
   })
 
   it('drops an estimate for another item or another round', () => {
-    expect(acceptRemoteEstimate(active, rounds, itemIdOf('i2'), incoming, 1)).toBeNull()
-    expect(acceptRemoteEstimate(active, rounds, itemIdOf('i1'), incoming, 0)).toBeNull()
+    expect(
+      acceptRemoteEstimate(active, rounds, itemIdOf('i2'), incoming, roundNumberOf(1)),
+    ).toBeNull()
+    expect(
+      acceptRemoteEstimate(active, rounds, itemIdOf('i1'), incoming, FIRST_ROUND),
+    ).toBeNull()
   })
 
   it('drops an estimate once the round is revealed or the item finalized', () => {
-    const revealed = facilitatorRoundOf({ round: 1, revealed: true })
+    const revealed = facilitatorRoundOf({ round: roundNumberOf(1), revealed: true })
     expect(
       acceptRemoteEstimate(
         active,
         new Map([[itemIdOf('i1'), revealed]]),
         itemIdOf('i1'),
         incoming,
-        1,
+        roundNumberOf(1),
       ),
     ).toBeNull()
     expect(
@@ -150,7 +167,7 @@ describe('acceptRemoteEstimate', () => {
         rounds,
         itemIdOf('i1'),
         incoming,
-        1,
+        roundNumberOf(1),
       ),
     ).toBeNull()
   })
@@ -161,7 +178,7 @@ describe('recordOwnSubmission', () => {
     item: { id: itemIdOf('i1'), title: itemTitleOf('T'), description: '' },
     submissions: [],
     revealed: false,
-    round: 0,
+    round: FIRST_ROUND,
     roster: [],
     mySubmission: null,
     finalResult: null,
@@ -202,7 +219,7 @@ function snapshotOf(overrides: RevealOverrides<SessionSnapshot> = {}): SessionSn
     sessionName: sessionNameOf('Sprint 42'),
     unit: 'weeks',
     revealed: false,
-    round: 0,
+    round: FIRST_ROUND,
     roster: [{ participantId: participantIdOf('a'), submitted: true, connected: true }],
     submissions: [],
     finalizedItemIds: [],
@@ -216,7 +233,7 @@ function roundOf(overrides: RevealOverrides<LiveRound> = {}): LiveRound {
     item: currentItem,
     submissions: [],
     revealed: false,
-    round: 0,
+    round: FIRST_ROUND,
     roster: [],
     mySubmission: null,
     finalResult: null,
@@ -228,7 +245,7 @@ describe('adoptSnapshot', () => {
   it('clears the final result when a reopen snapshot arrives', () => {
     const next = adoptSnapshot(
       roundOf({ finalResult: aggregateOf(2, 3, 6) }),
-      snapshotOf({ round: 1, finalResult: null }),
+      snapshotOf({ round: roundNumberOf(1), finalResult: null }),
     )
     expect(next?.finalResult).toBeNull()
   })
@@ -243,14 +260,18 @@ describe('adoptSnapshot', () => {
     const previous = roundOf({
       revealed: false,
       submissions: [],
-      round: 0,
+      round: FIRST_ROUND,
       mySubmission: estimateOf('me'),
       finalResult: null,
     })
     const next = adoptSnapshot(
       previous,
-      snapshotOf({ revealed: true, submissions: [], round: 2 }),
+      snapshotOf({ revealed: true, submissions: [], round: roundNumberOf(2) }),
     )
-    expect(next).toMatchObject({ revealed: true, round: 2, mySubmission: null })
+    expect(next).toMatchObject({
+      revealed: true,
+      round: roundNumberOf(2),
+      mySubmission: null,
+    })
   })
 })

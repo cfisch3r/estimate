@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { estimateOf, itemIdOf, itemTitleOf } from '../../domain/testFixtures'
+import { FIRST_ROUND } from '../../domain/roundNumber'
 import type { LiveRound } from '../../domain/types'
 import { useParticipantRoundStore } from './participantRound'
 
@@ -11,7 +12,7 @@ const liveRound: LiveRound = {
   },
   submissions: [],
   revealed: false,
-  round: 0,
+  round: FIRST_ROUND,
   roster: [],
   mySubmission: null,
   finalResult: null,

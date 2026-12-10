@@ -25,6 +25,7 @@ import {
   itemTitleOf,
   itemIdOf,
 } from '../../../domain/testFixtures'
+import { FIRST_ROUND } from '../../../domain/roundNumber'
 import type { LiveRound } from '../../../domain/types'
 
 function mine(best: number, likely: number, worst: number): Estimate {
@@ -186,7 +187,7 @@ describe('ParticipantEstimateView', () => {
         item,
         submissions: [],
         revealed: false,
-        round: 0,
+        round: FIRST_ROUND,
         roster: [
           { participantId: participantIdOf('me-123'), submitted: false, connected: true },
         ],
@@ -237,7 +238,7 @@ describe('ParticipantEstimateView', () => {
         item,
         submissions: [],
         revealed: false,
-        round: 0,
+        round: FIRST_ROUND,
         roster: [
           { participantId: participantIdOf('me-123'), submitted: false, connected: true },
         ],
@@ -259,7 +260,7 @@ describe('ParticipantEstimateView', () => {
           item: itemB,
           submissions: [],
           revealed: false,
-          round: 0,
+          round: FIRST_ROUND,
           roster: [
             {
               participantId: participantIdOf('me-123'),
@@ -294,7 +295,7 @@ describe('ParticipantEstimateView', () => {
         item,
         submissions: [],
         revealed: false,
-        round: 0,
+        round: FIRST_ROUND,
         roster: [
           { participantId: participantIdOf('me-123'), submitted: false, connected: true },
         ],
@@ -336,7 +337,7 @@ describe('ParticipantEstimateView', () => {
         item,
         submissions: [],
         revealed: false,
-        round: 0,
+        round: FIRST_ROUND,
         roster: [
           { participantId: participantIdOf('me-123'), submitted: false, connected: true },
         ],
@@ -368,7 +369,7 @@ describe('ParticipantEstimateView', () => {
         item,
         submissions: [],
         revealed: false,
-        round: 0,
+        round: FIRST_ROUND,
         roster: [
           { participantId: participantIdOf('me-123'), submitted: false, connected: true },
         ],
@@ -394,7 +395,7 @@ describe('ParticipantEstimateView', () => {
         item,
         submissions: [],
         revealed: false,
-        round: 0,
+        round: FIRST_ROUND,
         roster: [
           { participantId: participantIdOf('me-123'), submitted: false, connected: true },
         ],
@@ -438,7 +439,7 @@ describe('ParticipantEstimateView', () => {
         item,
         submissions: [],
         revealed: false,
-        round: 0,
+        round: FIRST_ROUND,
         roster: [
           { participantId: participantIdOf('me-123'), submitted: false, connected: true },
         ],
@@ -477,7 +478,7 @@ describe('ParticipantEstimateView', () => {
         item,
         submissions: [],
         revealed: false,
-        round: 0,
+        round: FIRST_ROUND,
         roster: [
           { participantId: participantIdOf('me-123'), submitted: true, connected: true },
         ],
@@ -510,7 +511,7 @@ describe('ParticipantEstimateView', () => {
           }),
         ],
         revealed: true,
-        round: 0,
+        round: FIRST_ROUND,
         roster: [
           { participantId: participantIdOf('me-123'), submitted: true, connected: true },
           { participantId: participantIdOf('p2'), submitted: true, connected: true },
@@ -560,7 +561,7 @@ describe('ParticipantEstimateView', () => {
           }),
         ],
         revealed: true,
-        round: 0,
+        round: FIRST_ROUND,
         roster: [],
         mySubmission: mine(3, 5, 8),
         finalResult: null,
@@ -596,7 +597,7 @@ describe('ParticipantEstimateView', () => {
           }),
         ],
         revealed: true,
-        round: 0,
+        round: FIRST_ROUND,
         roster: [],
         mySubmission: mine(3, 5, 8),
         finalResult: null,
@@ -614,7 +615,7 @@ describe('ParticipantEstimateView', () => {
         item,
         submissions: [],
         revealed: false,
-        round: 0,
+        round: FIRST_ROUND,
         roster: [
           { participantId: participantIdOf('me-123'), submitted: false, connected: true },
         ],
@@ -640,7 +641,7 @@ describe('ParticipantEstimateView', () => {
         item,
         submissions: [estimate({ participantId: participantIdOf('me-123') })],
         revealed: true,
-        round: 0,
+        round: FIRST_ROUND,
         roster: [
           { participantId: participantIdOf('me-123'), submitted: true, connected: true },
         ],
@@ -662,7 +663,7 @@ describe('ParticipantEstimateView', () => {
       item,
       submissions: [],
       revealed: false,
-      round: 0,
+      round: FIRST_ROUND,
       roster,
       mySubmission: null,
       finalResult: null,

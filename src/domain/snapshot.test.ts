@@ -14,7 +14,9 @@ import {
   itemIdOf,
   sessionNameOf,
   dayOf,
+  roundNumberOf,
 } from './testFixtures'
+import { nextRoundNumber } from './roundNumber'
 
 const base = {
   sessionName: sessionNameOf('Sprint 42'),
@@ -57,7 +59,10 @@ describe('buildSessionSnapshot', () => {
 
   it("carries the active item's round, its values only once revealed", () => {
     const rounds = new Map([
-      [itemIdOf('x'), facilitatorRoundOf({ round: 2, submissions: [estimateOf('a')] })],
+      [
+        itemIdOf('x'),
+        facilitatorRoundOf({ round: roundNumberOf(2), submissions: [estimateOf('a')] }),
+      ],
     ])
     const snapshot = buildSessionSnapshot({
       ...base,
@@ -90,9 +95,9 @@ describe('snapshotChangeKey', () => {
     expect(snapshotChangeKey({ ...snapshot, submissions: [] })).toBe(
       snapshotChangeKey(snapshot),
     )
-    expect(snapshotChangeKey({ ...snapshot, round: snapshot.round + 1 })).not.toBe(
-      snapshotChangeKey(snapshot),
-    )
+    expect(
+      snapshotChangeKey({ ...snapshot, round: nextRoundNumber(snapshot.round) }),
+    ).not.toBe(snapshotChangeKey(snapshot))
   })
 
   it('tracks a change of the final result alone', () => {

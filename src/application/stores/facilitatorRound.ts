@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { Estimate } from '../../domain/estimate'
 import type { ItemId } from '../../domain/itemId'
 import { acceptRemoteEstimate, nextRound, roundFor } from '../../domain/round'
+import type { RoundNumber } from '../../domain/roundNumber'
 import type { FacilitatorRound, Item } from '../../domain/types'
 
 /** The live rounds the facilitator runs, one per item that has had one
@@ -20,7 +21,7 @@ export interface FacilitatorRoundStore {
     active: Item | undefined,
     itemId: ItemId,
     estimate: Estimate,
-    round: number,
+    round: RoundNumber,
   ) => void
   clear: () => void
 }
