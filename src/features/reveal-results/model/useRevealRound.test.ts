@@ -54,7 +54,6 @@ describe('useRevealRound', () => {
 
     act(() => result.current.retry())
     expect(currentRound()).toMatchObject({ revealed: false, round: 1 })
-    expect(result.current.round).toBe(1)
   })
 
   it('finalizes from the submissions, or reports why it cannot', () => {

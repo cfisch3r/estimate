@@ -105,33 +105,49 @@ describe('canFinalizeLive', () => {
 describe('acceptRemoteEstimate', () => {
   const active = itemOf({ id: 'i1' })
   const current = facilitatorRoundOf({ round: 1, submissions: [estimateOf('a')] })
+  const rounds = new Map([[itemIdOf('i1'), current]])
   const incoming = estimateOf('b')
 
   it('drops an estimate when there is no active item', () => {
     expect(
-      acceptRemoteEstimate(undefined, current, itemIdOf('i1'), incoming, 1),
+      acceptRemoteEstimate(undefined, rounds, itemIdOf('i1'), incoming, 1),
     ).toBeNull()
   })
 
   it('records an estimate for the active item and round', () => {
-    expect(acceptRemoteEstimate(active, current, itemIdOf('i1'), incoming, 1)).toEqual({
+    expect(acceptRemoteEstimate(active, rounds, itemIdOf('i1'), incoming, 1)).toEqual({
       ...current,
       submissions: [estimateOf('a'), incoming],
     })
   })
 
+  it("records into the active item's round, starting a fresh one when it has none", () => {
+    const otherRounds = new Map([[itemIdOf('i2'), facilitatorRoundOf({ round: 4 })]])
+    expect(
+      acceptRemoteEstimate(active, otherRounds, itemIdOf('i1'), incoming, 0),
+    ).toEqual({ round: 0, revealed: false, submissions: [incoming] })
+  })
+
   it('drops an estimate for another item or another round', () => {
-    expect(acceptRemoteEstimate(active, current, itemIdOf('i2'), incoming, 1)).toBeNull()
-    expect(acceptRemoteEstimate(active, current, itemIdOf('i1'), incoming, 0)).toBeNull()
+    expect(acceptRemoteEstimate(active, rounds, itemIdOf('i2'), incoming, 1)).toBeNull()
+    expect(acceptRemoteEstimate(active, rounds, itemIdOf('i1'), incoming, 0)).toBeNull()
   })
 
   it('drops an estimate once the round is revealed or the item finalized', () => {
     const revealed = facilitatorRoundOf({ round: 1, revealed: true })
-    expect(acceptRemoteEstimate(active, revealed, itemIdOf('i1'), incoming, 1)).toBeNull()
+    expect(
+      acceptRemoteEstimate(
+        active,
+        new Map([[itemIdOf('i1'), revealed]]),
+        itemIdOf('i1'),
+        incoming,
+        1,
+      ),
+    ).toBeNull()
     expect(
       acceptRemoteEstimate(
         finalizedItemOf({ id: 'i1' }),
-        current,
+        rounds,
         itemIdOf('i1'),
         incoming,
         1,

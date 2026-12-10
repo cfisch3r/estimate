@@ -225,8 +225,13 @@ function activate(
 /** Takes an estimate from the wire into the active item's round, as the facilitator does. */
 function receive(state: Data, itemId: ItemId, estimate: Estimate, round?: number) {
   const item = theItem(state)
-  const current = theRound(state)
-  return acceptRemoteEstimate(item, current, itemId, estimate, round ?? current.round)
+  return acceptRemoteEstimate(
+    item,
+    rounds(state),
+    itemId,
+    estimate,
+    round ?? theRound(state).round,
+  )
 }
 
 function estimatesFrom(table: DataTable): Estimate[] {

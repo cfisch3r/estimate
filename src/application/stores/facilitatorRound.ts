@@ -51,15 +51,8 @@ export const useFacilitatorRoundStore = create<FacilitatorRoundStore>((set) => (
 
   applyRemoteEstimate: (active, itemId, estimate, round) =>
     set((state) => {
-      if (!active) return {}
-      const next = acceptRemoteEstimate(
-        active,
-        roundFor(state.rounds, active.id),
-        itemId,
-        estimate,
-        round,
-      )
-      return next ? { rounds: withRound(state.rounds, active.id, next) } : {}
+      const next = acceptRemoteEstimate(active, state.rounds, itemId, estimate, round)
+      return next ? { rounds: withRound(state.rounds, itemId, next) } : {}
     }),
 
   clear: () => set({ rounds: new Map() }),

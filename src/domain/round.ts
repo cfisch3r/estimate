@@ -14,8 +14,8 @@ import type {
 export const FRESH_ROUND: FacilitatorRound = Object.freeze({
   round: 0,
   revealed: false,
-  submissions: [],
-}) as FacilitatorRound
+  submissions: Object.freeze([]) as unknown as Estimate[],
+})
 
 export function roundFor(
   rounds: ReadonlyMap<ItemId, FacilitatorRound>,
@@ -39,8 +39,8 @@ export function upsertByParticipant(list: Estimate[], next: Estimate): Estimate[
   return copy
 }
 
-/** Whether the facilitator may finalize `item` in a live session: only once its
- *  round is revealed, so the group has seen what it records. This is also what
+/** Whether the facilitator may finalize an item from its live `round`: only once
+ *  it is revealed, so the group has seen what it records. This is also what
  *  lets `livePhaseOf` read "finalized, not revealed" as "finalized before the
  *  load" — a live session can never produce that state itself. */
 export function canFinalizeLive(round: Pick<FacilitatorRound, 'revealed'>): ActionResult {
@@ -56,12 +56,8 @@ export function isNewRound(
   return previous.itemId === current.itemId && previous.round !== current.round
 }
 
-/** The round after a Retry: its submissions discarded, back to waiting. Also
- *  used, behind a confirm step in the UI, to reopen an already-finalized item,
- *  whose `finalResult` the caller clears so a stale range doesn't linger next to
- *  the new round. Bumping `round` is what lets a participant that reconnects
- *  after missing both the Reveal and this Retry tell the new round apart from
- *  the old one (ADR-003, "Versioned rounds"). */
+/** The round after a Retry or Reopen; on a Reopen the caller clears the item's
+ *  `finalResult`. */
 export function nextRound(current: FacilitatorRound): FacilitatorRound {
   return { round: current.round + 1, revealed: false, submissions: [] }
 }
@@ -77,13 +73,14 @@ export function nextRound(current: FacilitatorRound): FacilitatorRound {
  *  group has seen. */
 export function acceptRemoteEstimate(
   active: Item | undefined,
-  current: FacilitatorRound,
+  rounds: ReadonlyMap<ItemId, FacilitatorRound>,
   itemId: ItemId,
   estimate: Estimate,
   round: number,
 ): FacilitatorRound | null {
+  if (!active) return null
+  const current = roundFor(rounds, active.id)
   if (
-    !active ||
     itemId !== active.id ||
     current.revealed ||
     isFinalized(active) ||

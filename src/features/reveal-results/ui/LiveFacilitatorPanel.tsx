@@ -6,7 +6,6 @@ import { AggregatedRange } from './AggregatedRange'
 import type { EstimationUnit } from '../../../domain/estimate'
 import { ItemDetailShell } from '../../../entities/item'
 import type { Item } from '../../../domain/types'
-import { useFocusOnNewRound } from '../model/useFocusOnNewRound'
 import { useRevealRound } from '../model/useRevealRound'
 import {
   FinalizedFooter,
@@ -37,11 +36,8 @@ export function LiveFacilitatorPanel({
   onAdvance,
   onNavigatePrev,
 }: LiveFacilitatorPanelProps) {
-  const { roster, reveal, retry, finalizeAndAdvance, view, round } = useRevealRound(
-    item,
-    onAdvance,
-  )
-  const participantsRef = useFocusOnNewRound<HTMLSpanElement>(item.id, round)
+  const { roster, reveal, retry, finalizeAndAdvance, view, participantsRef } =
+    useRevealRound(item, onAdvance)
   const {
     openKey: infoOpen,
     open: openInfo,
