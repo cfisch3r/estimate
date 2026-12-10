@@ -13,7 +13,31 @@
 > read-only, state-only views of them; the round store's `applySyncState` is now `applyRoundSnapshot`,
 > and the dead `setMode` action was removed. The text below is left as the original record.
 >
-> **Update 2026-10-05:** the round store no longer validates or aggregates. `finalizeLiveItem` was removed and `finalizeItem(id, result)` now takes an already-computed `AggregateResult`; `submitEstimate(estimate)` and `applyRemoteEstimate` take an already-valid `Estimate`, and `applySyncState` takes `Estimate[]` submissions (the wire layer validates them). `createEstimate` / `aggregateEstimates` are composed by `features/submit-estimate`, `features/reveal-results` and `features/estimate-round`. `finalResultFor` (`entities/session/model/finalResult.ts`) is the single finalize rule, and both finalize paths return the shared `ActionResult`. The slice's public API exports `useConnectionStore` / `useRoundStore` as narrowed views (`model/publicStores.ts`) without the bridge-only mutators (`setMode`, `setConnectionStatus`, `setPeerCount`, `applyParticipantName`, `removeParticipant`, `applySyncState`, `applyRemoteEstimate`); `NetworkProvider` writes through the internal stores. The action lists below record the original decomposition, and the diagrams are updated to the current actions and hooks.
+> **Update 2026-10-05:**
+>
+> - **No validation in the round store**<br>
+>   The round store no longer validates or aggregates.
+> - **Finalize takes a result**<br>
+>   `finalizeLiveItem` was removed and `finalizeItem(id, result)` now takes an
+>   already-computed `AggregateResult`.
+> - **Valid estimates in**<br>
+>   `submitEstimate(estimate)` and `applyRemoteEstimate` take an already-valid `Estimate`,
+>   and `applySyncState` takes `Estimate[]` submissions (the wire layer validates them).
+> - **Composed in features**<br>
+>   `createEstimate` / `aggregateEstimates` are composed by `features/submit-estimate`,
+>   `features/reveal-results` and `features/estimate-round`.
+> - **One finalize rule**<br>
+>   `finalResultFor` (`entities/session/model/finalResult.ts`) is the single finalize rule,
+>   and both finalize paths return the shared `ActionResult`.
+> - **Narrowed public views**<br>
+>   The slice's public API exports `useConnectionStore` / `useRoundStore` as narrowed views
+>   (`model/publicStores.ts`) without the bridge-only mutators (`setMode`,
+>   `setConnectionStatus`, `setPeerCount`, `applyParticipantName`, `removeParticipant`,
+>   `applySyncState`, `applyRemoteEstimate`); `NetworkProvider` writes through the internal
+>   stores.
+> - **What's current below**<br>
+>   The action lists below record the original decomposition, and the diagrams are updated
+>   to the current actions and hooks.
 
 ## Context
 
@@ -186,7 +210,7 @@ flowchart TB
   LeaveWorkspace -->|clears items/sessionName| SessionStore
 
   EstimateRound -->|submitEstimate, reads liveRound| RoundStore
-  RevealResults -->|finalizeItem via useRevealRound.finalize, revealRound, retryRound| RoundStore
+  RevealResults -->|"finalizeItem via useRevealRound.finalize,<br/>revealRound, retryRound"| RoundStore
   RoundStore -->|writes finalResult/submissions| SessionStore
 
   NetworkProvider -.->|applySyncState, applyRemoteEstimate| RoundStore
@@ -219,7 +243,7 @@ Legend: solid = synchronous call, numbered by call order.
 ```mermaid
 flowchart LR
   Facilitator["Facilitator clicks Finalize<br/>[User Action]"] -->|1| RevealResults["reveal-results feature<br/>[useRevealRound Hook]"]
-  RevealResults -->|"2 finalResultFor(submissions), then finalizeItem(id, result)"| RoundStore["useRoundStore<br/>[entities/session/model]"]
+  RevealResults -->|"2 finalResultFor(submissions),<br/>then finalizeItem(id, result)"| RoundStore["useRoundStore<br/>[entities/session/model]"]
   RevealResults -->|"3 reads item submissions at call time"| SessionStore["useSessionStore<br/>[entities/session/model]"]
   RoundStore -->|4 writes finalResult| SessionStore
 
