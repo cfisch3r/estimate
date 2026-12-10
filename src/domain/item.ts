@@ -15,7 +15,8 @@ export function isFinalized(item: Item): item is Item & { finalResult: Aggregate
  *    always follows a reveal, so only an item finalized before the session
  *    started (a loaded session file) gets here; a submission would be dropped;
  *  - `open`: a round is open for estimates.
- *  Works on a facilitator's `Item` and a participant's `LiveRound` alike. */
+ *  Takes a facilitator's round with its item's `finalResult`, or a
+ *  participant's `LiveRound`. */
 export type LivePhase =
   | { phase: 'revealed' }
   | { phase: 'finalizedEarlier'; finalResult: AggregateResult }
@@ -57,9 +58,6 @@ export function appendItem(
     description: draft.description,
     notes: '',
     finalResult: null,
-    submissions: [],
-    revealed: false,
-    round: 0,
   }
   return {
     items: [...state.items, item],

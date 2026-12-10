@@ -24,6 +24,7 @@ import {
   renameItem,
 } from '../../../src/domain/item'
 import type { ItemList } from '../../../src/domain/item'
+import type { ItemId } from '../../../src/domain/itemId'
 import { advanceFrom, previousItemId } from '../../../src/domain/navigation'
 import { participantLabels } from '../../../src/domain/participantLabel'
 import { FACILITATOR_PARTICIPANT_ID } from '../../../src/domain/participantId'
@@ -36,8 +37,9 @@ import {
   acceptRemoteEstimate,
   adoptSnapshot,
   canFinalizeLive,
+  nextRound,
   recordOwnSubmission,
-  retryRoundPatch,
+  roundFor,
 } from '../../../src/domain/round'
 import {
   buildSessionSnapshot,
@@ -57,6 +59,7 @@ import {
 } from '../../../src/domain/testFixtures'
 import type {
   ConnectionStatus,
+  FacilitatorRound,
   Item,
   LiveConnectionStatus,
   LiveRound,
@@ -75,6 +78,8 @@ type Data = {
   sessionName?: string
   unit?: EstimationUnit
   list?: ItemList
+  /** The facilitator's round of each item that has had one. */
+  rounds?: Map<ItemId, FacilitatorRound>
   /** participantId → announced name, the facilitator's included. */
   names?: Record<string, string>
   /** participantIds with a live connection right now. */
@@ -159,6 +164,23 @@ function theItem(state: Data): Item {
   return item
 }
 
+function rounds(state: Data): Map<ItemId, FacilitatorRound> {
+  return (state.rounds ??= new Map())
+}
+
+function roundOf(state: Data, id: ItemId): FacilitatorRound {
+  return roundFor(rounds(state), id)
+}
+
+/** The round of the single item a scenario is about. */
+function theRound(state: Data): FacilitatorRound {
+  return roundOf(state, theItem(state).id)
+}
+
+function patchRound(state: Data, id: ItemId, patch: Partial<FacilitatorRound>) {
+  rounds(state).set(id, { ...roundOf(state, id), ...patch })
+}
+
 function patchItem(state: Data, id: string, patch: Partial<Item>) {
   const current = list(state)
   current.items = current.items.map((item) =>
@@ -177,18 +199,39 @@ function setItems(state: Data, items: Item[], activeTitle?: string) {
 }
 
 /** Adds the item `title`, or finds it if it is already there, and makes it active. */
-function activate(state: Data, title: string, overrides: Partial<Item> = {}): Item {
+function activate(
+  state: Data,
+  title: string,
+  { finalResult, round, revealed, submissions }: Partial<Item & FacilitatorRound> = {},
+): Item {
   const current = list(state)
+  const itemPatch = finalResult === undefined ? {} : { finalResult }
   let item = current.items.find((candidate) => candidate.title === title)
   if (item) {
-    patchItem(state, item.id, overrides)
-    item = { ...item, ...overrides }
+    patchItem(state, item.id, itemPatch)
+    item = { ...item, ...itemPatch }
   } else {
-    item = itemOf({ id: idForTitle(title), title, ...overrides })
+    item = itemOf({ id: idForTitle(title), title, ...itemPatch })
     current.items = [...current.items, item]
   }
   current.activeItemId = item.id
+  const roundPatch = Object.fromEntries(
+    Object.entries({ round, revealed, submissions }).filter(([, v]) => v !== undefined),
+  )
+  if (Object.keys(roundPatch).length > 0) patchRound(state, item.id, roundPatch)
   return item
+}
+
+/** Takes an estimate from the wire into the active item's round, as the facilitator does. */
+function receive(state: Data, itemId: ItemId, estimate: Estimate, round?: number) {
+  const item = theItem(state)
+  return acceptRemoteEstimate(
+    item,
+    rounds(state),
+    itemId,
+    estimate,
+    round ?? theRound(state).round,
+  )
 }
 
 function estimatesFrom(table: DataTable): Estimate[] {
@@ -218,6 +261,7 @@ function snapshotOf(state: Data): SessionSnapshot {
     unit: state.unit ?? 'days',
     items,
     activeItemId,
+    rounds: rounds(state),
     participantNames: participantNamesOf(names(state)),
     connectedParticipantIds: connected(state),
   })
@@ -329,12 +373,13 @@ When('the facilitator finalizes it', (world: QuickPickleWorld) => {
   // round's estimates. Keep the two in step.
   const state = data(world)
   const item = theItem(state)
-  const allowed = canFinalizeLive(item)
+  const round = theRound(state)
+  const allowed = canFinalizeLive(round)
   if (!allowed.ok) {
     state.finalized = allowed
     return
   }
-  const result = finalResultFor(item.submissions)
+  const result = finalResultFor(round.submissions)
   if (!result.ok) {
     state.finalized = result
     return
@@ -362,23 +407,29 @@ When(
   },
 )
 
-When('the facilitator retries the round', (world: QuickPickleWorld) => {
-  const state = data(world)
+// Mirrors the retry use case (application/useCases/useRevealActions): the
+// item's result goes, then the next round starts. Keep the two in step.
+function retry(state: Data) {
   const item = theItem(state)
-  patchItem(state, item.id, retryRoundPatch(item))
+  patchItem(state, item.id, { finalResult: null })
+  rounds(state).set(item.id, nextRound(roundOf(state, item.id)))
+}
+
+When('the facilitator retries the round', (world: QuickPickleWorld) => {
+  retry(data(world))
 })
 
 When('the facilitator reopens it', (world: QuickPickleWorld) => {
-  const state = data(world)
-  const item = theItem(state)
-  patchItem(state, item.id, retryRoundPatch(item))
+  retry(data(world))
 })
 
 Then(
   'its final result is the aggregate of those estimates',
   (world: QuickPickleWorld) => {
-    const item = theItem(data(world))
-    expect(item.finalResult).toEqual(aggregateEstimates(item.submissions))
+    const state = data(world)
+    expect(theItem(state).finalResult).toEqual(
+      aggregateEstimates(theRound(state).submissions),
+    )
   },
 )
 
@@ -422,15 +473,15 @@ Then('the item is pending again', (world: QuickPickleWorld) => {
 })
 
 Then('the item is in round {int}', (world: QuickPickleWorld, round: number) => {
-  expect(theItem(data(world)).round).toBe(round)
+  expect(theRound(data(world)).round).toBe(round)
 })
 
 Then('the round is not revealed', (world: QuickPickleWorld) => {
-  expect(theItem(data(world)).revealed).toBe(false)
+  expect(theRound(data(world)).revealed).toBe(false)
 })
 
 Then('the round has no estimates', (world: QuickPickleWorld) => {
-  expect(theItem(data(world)).submissions).toEqual([])
+  expect(theRound(data(world)).submissions).toEqual([])
 })
 
 // ---------------------------------------------------------------------------
@@ -460,8 +511,8 @@ Given(
   (world: QuickPickleWorld, name: string) => {
     const state = data(world)
     const item = theItem(state)
-    patchItem(state, item.id, {
-      submissions: [...item.submissions, estimateOf(idOf(name))],
+    patchRound(state, item.id, {
+      submissions: [...theRound(state).submissions, estimateOf(idOf(name))],
     })
   },
 )
@@ -471,9 +522,9 @@ Given(
   (world: QuickPickleWorld, first: string, second: string) => {
     const state = data(world)
     const item = theItem(state)
-    patchItem(state, item.id, {
+    patchRound(state, item.id, {
       submissions: [
-        ...item.submissions,
+        ...theRound(state).submissions,
         estimateOf(idOf(first)),
         estimateOf(idOf(second)),
       ],
@@ -486,14 +537,9 @@ Given(
   (world: QuickPickleWorld, name: string) => {
     const state = data(world)
     const item = theItem(state)
-    const submissions = acceptRemoteEstimate(
-      item,
-      item.id,
-      estimateOf(idOf(name)),
-      item.round,
-    )
-    if (!submissions) throw new Error('The estimate was dropped')
-    patchItem(state, item.id, { submissions })
+    const next = receive(state, item.id, estimateOf(idOf(name)))
+    if (!next) throw new Error('The estimate was dropped')
+    rounds(state).set(item.id, next)
   },
 )
 
@@ -513,7 +559,7 @@ Given(
 
 When('the facilitator reveals the round', (world: QuickPickleWorld) => {
   const state = data(world)
-  patchItem(state, theItem(state).id, { revealed: true })
+  patchRound(state, theItem(state).id, { revealed: true })
 })
 
 When('the facilitator shares the session snapshot', (world: QuickPickleWorld) => {
@@ -606,8 +652,7 @@ Given(
     const state = data(world)
     const people = ['Sam', 'Alex', 'Kim', 'Lee', 'Max'].slice(0, of)
     join(state, ...people)
-    const item = theItem(state)
-    patchItem(state, item.id, {
+    patchRound(state, theItem(state).id, {
       submissions: people.slice(0, count).map((name) => estimateOf(idOf(name))),
     })
   },
@@ -618,7 +663,7 @@ Given(
   (world: QuickPickleWorld, first: string, second: string) => {
     const state = data(world)
     join(state, first, second)
-    patchItem(state, theItem(state).id, {
+    patchRound(state, theItem(state).id, {
       revealed: true,
       submissions: [estimateOf(idOf(first)), estimateOf(idOf(second))],
     })
@@ -767,15 +812,14 @@ When(
   ) => {
     const state = data(world)
     const item = theItem(state)
-    const estimate = estimateOf(idOf(name), best, likely, worst)
-    const submissions = acceptRemoteEstimate(item, item.id, estimate, item.round)
-    if (!submissions) throw new Error('The estimate was dropped')
-    patchItem(state, item.id, { submissions })
+    const next = receive(state, item.id, estimateOf(idOf(name), best, likely, worst))
+    if (!next) throw new Error('The estimate was dropped')
+    rounds(state).set(item.id, next)
   },
 )
 
 Then('the round has the estimates', (world: QuickPickleWorld, table: DataTable) => {
-  expect(theItem(data(world)).submissions).toEqual(estimatesFrom(table))
+  expect(theRound(data(world)).submissions).toEqual(estimatesFrom(table))
 })
 
 Given('the round is open', (world: QuickPickleWorld) => {
@@ -786,7 +830,7 @@ Given('the round is revealed', (world: QuickPickleWorld) => {
   const state = data(world)
   state.revealed = true
   if (state.list?.activeItemId)
-    patchItem(state, state.list.activeItemId, { revealed: true })
+    patchRound(state, state.list.activeItemId, { revealed: true })
 })
 
 Given('the item is finalized', (world: QuickPickleWorld) => {
@@ -800,13 +844,9 @@ When(
   'an estimate from {word} arrives for {string} in round {int}',
   (world: QuickPickleWorld, name: string, title: string, round: number) => {
     const state = data(world)
-    const item = theItem(state)
-    state.accepted = acceptRemoteEstimate(
-      item,
-      idForTitle(title),
-      estimateOf(idOf(name)),
-      round,
-    )
+    state.accepted =
+      receive(state, idForTitle(title), estimateOf(idOf(name)), round)?.submissions ??
+      null
   },
 )
 

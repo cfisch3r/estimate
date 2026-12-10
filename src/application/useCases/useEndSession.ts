@@ -1,4 +1,9 @@
-import { useConnectionStore, useRoundStore, useSessionStore } from '../stores'
+import {
+  useConnectionStore,
+  useFacilitatorRoundStore,
+  useParticipantRoundStore,
+  useSessionStore,
+} from '../stores'
 import { useLiveSession } from './useLiveSession'
 
 /** End this client's session, in either mode: drop the P2P connection, if
@@ -9,14 +14,16 @@ import { useLiveSession } from './useLiveSession'
  *  `role`, so the stores must not call each other (see ADR-005). */
 export function useEndSession(): () => void {
   const leaveLiveSession = useConnectionStore((s) => s.leaveLiveSession)
-  const clearRound = useRoundStore((s) => s.clearRound)
+  const clearFacilitatorRounds = useFacilitatorRoundStore((s) => s.clear)
+  const clearParticipantRound = useParticipantRoundStore((s) => s.clear)
   const resetSession = useSessionStore((s) => s.resetSession)
   const { link } = useLiveSession()
 
   return () => {
     link.leave()
     leaveLiveSession()
-    clearRound()
+    clearFacilitatorRounds()
+    clearParticipantRound()
     resetSession()
   }
 }

@@ -4,6 +4,11 @@
 **Date:** 2026-09-29
 **Related:** [004-feature-sliced-design-architecture.md](004-feature-sliced-design-architecture.md), [006-router-adoption.md](006-router-adoption.md), issue #111
 
+> **Update 2026-12-09:** [ADR-013](013-live-round-state-by-role.md) splits the round store into one
+> per role, `useFacilitatorRoundStore` and `useParticipantRoundStore`, and moves a live round's
+> `submissions`, `revealed` and `round` off `Item` into the facilitator's. `patchItem` and the
+> round store's exception for writing items through it are gone.
+>
 > **Update 2026-10-08:** ADR-009 stage 3 moved the stores to `src/application/stores` and the UI now sees
 > read-only, state-only views of them; the round store's `applySyncState` is now `applyRoundSnapshot`,
 > and the dead `setMode` action was removed. The text below is left as the original record.

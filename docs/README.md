@@ -38,6 +38,7 @@ Every ADR listed is an accepted decision.
 | [technical/adr/010-spec-first-gherkin-specs.md](technical/adr/010-spec-first-gherkin-specs.md) | Executable Gherkin specs per concept and Test Level, and two asked-not-assumed workflow steps. |
 | [technical/adr/011-integration-test-level.md](technical/adr/011-integration-test-level.md) | An `integration` Test Level driving each outbound adapter through its port. |
 | [technical/adr/012-docs-website.md](technical/adr/012-docs-website.md) | A VitePress docs site from `docs/` and `specs/`, published with GitHub Pages. |
+| [technical/adr/013-live-round-state-by-role.md](technical/adr/013-live-round-state-by-role.md) | A live round's state leaves `Item` for one round store per role. |
 | [technical/concepts/collaboration-mode.md](technical/concepts/collaboration-mode.md) | How Live mode is built: components, join, round, reveal, snapshot pull, stores. |
 | [technical/concepts/peer-transport.md](technical/concepts/peer-transport.md) | How live-session browsers reach each other: connection states, wire actions, trust boundary. |
 | [technical/concepts/connection-diagnosis.md](technical/concepts/connection-diagnosis.md) | How each browser records its live-session connections for the `/diagnosis` report. |

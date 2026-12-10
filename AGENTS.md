@@ -239,7 +239,7 @@ table, rules) and reads nothing of this repo but the code:
   layers or slices.
 - **Exceptions to the standard**<br>
   They live at the code as `// architecture-exception: <rule-name> — <reason>` comments (for
-  example the round store's `patchItem` access), not in a doc.
+  example the `default-layout` exception in `src/app/main.tsx`), not in a doc.
 
 Clean-code review comes from the **`clean-code` plugin** (same marketplace, installed the
 same way). It also brings its own standard and reads nothing of this repo but the code:

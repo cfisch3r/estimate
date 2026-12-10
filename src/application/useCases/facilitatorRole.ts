@@ -3,10 +3,11 @@ import type { ParticipantId } from '../../domain/participantId'
 import type { SessionCode } from '../../domain/sessionCode'
 import { deriveConnectionStatus, shouldBroadcastSnapshot } from '../../domain/connection'
 import { shouldPruneDeparted } from '../../domain/roster'
+import { roundFor } from '../../domain/round'
 import { buildSessionSnapshot, snapshotChangeKey } from '../../domain/snapshot'
 import type { FacilitatorSession } from '../ports/outbound/networkTransport'
 import { useConnectionStore } from '../stores/connection'
-import { useRoundStore } from '../stores/round'
+import { useFacilitatorRoundStore } from '../stores/facilitatorRound'
 import { useSessionStore } from '../stores/session'
 import type { LiveLink, RoleOpening } from './liveLink'
 
@@ -40,6 +41,7 @@ export function createFacilitatorRole(deps: { link: LiveLink }): FacilitatorRole
           unit,
           items,
           activeItemId,
+          rounds: useFacilitatorRoundStore.getState().rounds,
           participantNames: useConnectionStore.getState().participantNames,
           connectedParticipantIds: new Set(peerParticipants.values()),
         })
@@ -59,9 +61,13 @@ export function createFacilitatorRole(deps: { link: LiveLink }): FacilitatorRole
       }
 
       const unsubscribers = [
-        session.onEstimate((itemId, estimate, _peerId, round) =>
-          useRoundStore.getState().applyRemoteEstimate(itemId, estimate, round),
-        ),
+        session.onEstimate((itemId, estimate, _peerId, round) => {
+          const { items, activeItemId } = useSessionStore.getState()
+          const active = items.find((item) => item.id === activeItemId)
+          useFacilitatorRoundStore
+            .getState()
+            .applyRemoteEstimate(active, itemId, estimate, round)
+        }),
         session.onSnapshotRequest(() => computeSnapshot()),
         session.onAnnounce((announce, peerId) =>
           peerParticipants.set(peerId, announce.participantId),
@@ -70,19 +76,23 @@ export function createFacilitatorRole(deps: { link: LiveLink }): FacilitatorRole
           const participantId = peerParticipants.get(peerId)
           if (participantId === undefined) return
           peerParticipants.delete(peerId)
-          const state = useSessionStore.getState()
-          const activeItem = state.items.find((item) => item.id === state.activeItemId)
+          const { activeItemId } = useSessionStore.getState()
+          const { rounds } = useFacilitatorRoundStore.getState()
+          const submissions = activeItemId
+            ? roundFor(rounds, activeItemId).submissions
+            : []
           if (
             shouldPruneDeparted(
               participantId,
               peerParticipants.values(),
-              activeItem?.submissions.map((s) => s.participantId) ?? [],
+              submissions.map((s) => s.participantId),
             )
           ) {
             useConnectionStore.getState().removeParticipant(participantId)
           }
         }),
         useSessionStore.subscribe(broadcast),
+        useFacilitatorRoundStore.subscribe(broadcast),
         useConnectionStore.subscribe(broadcast),
       ]
       broadcast()

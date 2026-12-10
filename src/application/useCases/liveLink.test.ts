@@ -7,7 +7,7 @@ import {
   itemIdOf,
 } from '../../domain/testFixtures'
 import { useConnectionStore } from '../stores/connection'
-import { useRoundStore } from '../stores/round'
+import { useParticipantRoundStore } from '../stores/participantRound'
 import {
   emit,
   emitState,
@@ -132,7 +132,7 @@ describe('the live link', () => {
       finalResult: null,
     })
 
-    expect(useRoundStore.getState().liveRound).toBeNull()
+    expect(useParticipantRoundStore.getState().liveRound).toBeNull()
   })
 })
 

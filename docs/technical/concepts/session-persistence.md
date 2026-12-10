@@ -73,13 +73,13 @@ flowchart LR
 
 | Component | Responsibility |
 |---|---|
-| **`savedSession.ts`** | `SavedSession` (a branded value type made only by `createSavedSession()` (untrusted input, the first broken rule as a `SavedSessionError`) or `savedSessionOf()` (the session itself, without its running round)) and its `SavedItem`s. `restoredItems()` puts each item outside any round. `hasUnsavedChanges()` compares the current session's saved form with the baseline field by field |
+| **`savedSession.ts`** | `SavedSession` (a branded value type made only by `createSavedSession()` (untrusted input, the first broken rule as a `SavedSessionError`) or `savedSessionOf()` (the session itself)) and its `SavedItem`s. `hasUnsavedChanges()` compares the current session's saved form with the baseline field by field |
 | **`SessionFileApi`** | The port: `save(session, savedOn)` returns the file name, `open(file, loadedOn)` returns the `SavedSession` or a `SessionFileRejection`; a session saved without a name is named after `loadedOn`. `PickedFile` (`name`, `text()`) is the port's own type for a picked file, which a browser `File` already has |
 | **`SessionFilesContext`** | See [architecture](../architecture.md#how-the-use-cases-reach-the-ports), section 8 |
 | **`App.tsx`** | Puts `sessionFiles` into the context; the one place that imports the adapter |
 | **`useSessionStore`** | Holds the session's `lifecycle` (`sessionLifecycle.ts`): a loaded or started session carries `savedBaseline`, what the last save or load held or the session as it started, which the unsaved-changes cues compare against |
 | **`useSaveSession`** | Builds the saved session, saves it dated with today's local date, records it as the store's `savedBaseline` (`markSaved`), returns the file name for the save announcement |
-| **`useLoadSessionFile`** | Opens the picked file through the port; on success it loads the session (`loadSession`, which restores the items and makes the loaded session the baseline), otherwise it returns the rejection and changes nothing |
+| **`useLoadSessionFile`** | Opens the picked file through the port; on success it loads the session (`loadSession`, which restores the items and makes the loaded session the baseline; a loaded item has no live round until a Live session runs one), otherwise it returns the rejection and changes nothing |
 | **`sessionFiles`** | The adapter: writes, names and downloads on save; on open reads the file's text, turns a failed read into `unreadable`, then reads the format |
 | **`sessionFileFormat`** | The version-1 format: `writeSessionFile()` and `readSessionFile()`, which checks the shape and the version, then hands the values to `createSavedSession()` and passes its refusal on unchanged |
 | **`sessionFileName`** | The file name rule below |
@@ -113,7 +113,8 @@ flowchart LR
 1. **Save**<br>
    The header's Save button calls the use case.
 2. **What a save keeps**<br>
-   `savedSessionOf()` drops each item's running round.
+   `savedSessionOf()` keeps each item's saved fields. A running round never reaches it:
+   it lives in the facilitator round store, not on the item.
 3. **Save through the port**<br>
    The use case passes today's local date, so the adapter never reads the clock.
 4. **Write and download**<br>

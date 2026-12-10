@@ -134,12 +134,8 @@ describe('useLoadSessionFile', () => {
       activeItemId: null,
     })
     expect(useSessionStore.getState().items).toEqual([
-      expect.objectContaining({ title: itemTitleOf('Login'), submissions: [], round: 0 }),
-      expect.objectContaining({
-        title: itemTitleOf('Search'),
-        submissions: [],
-        round: 0,
-      }),
+      expect.objectContaining({ title: itemTitleOf('Login') }),
+      expect.objectContaining({ title: itemTitleOf('Search') }),
     ])
     expect(renderHook(() => useSaveState().unsaved).result.current).toBe(false)
   })

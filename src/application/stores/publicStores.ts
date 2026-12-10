@@ -1,6 +1,13 @@
 import type { StoreApi } from 'zustand'
 import { useConnectionStore as connectionStore, type ConnectionState } from './connection'
-import { useRoundStore as roundStore, type RoundStore } from './round'
+import {
+  useFacilitatorRoundStore as facilitatorRoundStore,
+  type FacilitatorRoundStore,
+} from './facilitatorRound'
+import {
+  useParticipantRoundStore as participantRoundStore,
+  type ParticipantRoundStore,
+} from './participantRound'
 import { useSessionStore as sessionStore, type SessionStore } from './session'
 
 /** What the application barrel exposes of the stores to the UI: selectors,
@@ -33,10 +40,16 @@ export type PublicSessionStore = Pick<
 
 export type PublicConnectionStore = ConnectionState
 
-export type PublicRoundStore = Pick<RoundStore, 'liveRound'>
+export type PublicFacilitatorRoundStore = Pick<FacilitatorRoundStore, 'rounds'>
+
+export type PublicParticipantRoundStore = Pick<ParticipantRoundStore, 'liveRound'>
 
 export const useSessionStore: ReadOnlyStore<PublicSessionStore> = sessionStore
 
 export const useConnectionStore: ReadOnlyStore<PublicConnectionStore> = connectionStore
 
-export const useRoundStore: ReadOnlyStore<PublicRoundStore> = roundStore
+export const useFacilitatorRoundStore: ReadOnlyStore<PublicFacilitatorRoundStore> =
+  facilitatorRoundStore
+
+export const useParticipantRoundStore: ReadOnlyStore<PublicParticipantRoundStore> =
+  participantRoundStore

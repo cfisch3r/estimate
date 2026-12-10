@@ -13,7 +13,7 @@ import {
 import {
   useSessionStore,
   useConnectionStore,
-  useRoundStore,
+  useParticipantRoundStore,
 } from '../../../application/testing'
 import { ROUTES } from '../../../shared/lib/routes'
 import {
@@ -98,7 +98,7 @@ beforeEach(() => {
     peerCount: 1,
     participantNames: {},
   })
-  useRoundStore.setState({ liveRound: null })
+  useParticipantRoundStore.setState({ liveRound: null })
 })
 
 describe('ParticipantEstimateView', () => {
@@ -181,7 +181,7 @@ describe('ParticipantEstimateView', () => {
 
   it('shows the estimating form for the active item, gated on a valid range', async () => {
     const user = userEvent.setup()
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item,
         submissions: [],
@@ -232,7 +232,7 @@ describe('ParticipantEstimateView', () => {
       title: itemTitleOf('Second item'),
       description: '',
     }
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item,
         submissions: [],
@@ -254,7 +254,7 @@ describe('ParticipantEstimateView', () => {
     expect(screen.getByText('UI Complete')).toHaveClass('phase-picker-label--active')
 
     act(() => {
-      useRoundStore.setState({
+      useParticipantRoundStore.setState({
         liveRound: {
           item: itemB,
           submissions: [],
@@ -289,7 +289,7 @@ describe('ParticipantEstimateView', () => {
 
   it('submits a valid estimate, broadcasts it, and moves to the waiting state', async () => {
     const user = userEvent.setup()
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item,
         submissions: [],
@@ -315,7 +315,7 @@ describe('ParticipantEstimateView', () => {
       0,
     )
     expect(screen.getByText(/Waiting for the facilitator to reveal/)).toBeInTheDocument()
-    expect(useRoundStore.getState().liveRound?.mySubmission).toMatchObject({
+    expect(useParticipantRoundStore.getState().liveRound?.mySubmission).toMatchObject({
       best: 3,
       likely: 5,
       worst: 8,
@@ -331,7 +331,7 @@ describe('ParticipantEstimateView', () => {
           resolveSend = resolve
         }),
     )
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item,
         submissions: [],
@@ -363,7 +363,7 @@ describe('ParticipantEstimateView', () => {
   it('shows a not-delivered warning once the send fails and the roster still disagrees', async () => {
     const user = userEvent.setup()
     sendEstimateMock.mockRejectedValueOnce(new Error('no ack'))
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item,
         submissions: [],
@@ -389,7 +389,7 @@ describe('ParticipantEstimateView', () => {
   it('clears the not-delivered warning once the roster confirms delivery (e.g. a background resend landed)', async () => {
     const user = userEvent.setup()
     sendEstimateMock.mockRejectedValueOnce(new Error('no ack'))
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item,
         submissions: [],
@@ -413,7 +413,7 @@ describe('ParticipantEstimateView', () => {
     // The roster is the actual convergence proof (ADR-003) — once it says
     // delivered, the warning clears even without another local send attempt.
     act(() => {
-      useRoundStore.setState((state) => ({
+      useParticipantRoundStore.setState((state) => ({
         liveRound: state.liveRound && {
           ...state.liveRound,
           roster: [
@@ -433,7 +433,7 @@ describe('ParticipantEstimateView', () => {
   it('defers to the connection-lost banner instead of stacking a not-delivered warning', async () => {
     const user = userEvent.setup()
     sendEstimateMock.mockRejectedValueOnce(new Error('no ack'))
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item,
         submissions: [],
@@ -472,7 +472,7 @@ describe('ParticipantEstimateView', () => {
 
   it('lets the participant revise a submission before the reveal', async () => {
     const user = userEvent.setup()
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item,
         submissions: [],
@@ -492,7 +492,7 @@ describe('ParticipantEstimateView', () => {
   })
 
   it('shows the aggregated range and the participant list once revealed', () => {
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item,
         submissions: [
@@ -536,7 +536,7 @@ describe('ParticipantEstimateView', () => {
         p2: 'Jordan Lee',
       }),
     })
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item,
         submissions: [
@@ -578,7 +578,7 @@ describe('ParticipantEstimateView', () => {
 
   it('does not crash when a submission participantId collides with an Object.prototype key', () => {
     useConnectionStore.setState({ participantNames: {} })
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item,
         submissions: [
@@ -609,7 +609,7 @@ describe('ParticipantEstimateView', () => {
   })
 
   it('shows an item finalized in an earlier session as already estimated, with no form', () => {
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item,
         submissions: [],
@@ -635,7 +635,7 @@ describe('ParticipantEstimateView', () => {
   })
 
   it('shows the revealed round, not the finalized view, once a round is revealed', () => {
-    useRoundStore.setState({
+    useParticipantRoundStore.setState({
       liveRound: {
         item,
         submissions: [estimate({ participantId: participantIdOf('me-123') })],
@@ -685,7 +685,7 @@ describe('ParticipantEstimateView', () => {
       ['revealed', revealed],
       ['finalized', { ...estimating, finalResult: aggregateOf(2, 3, 6) }],
     ])('has no axe violations in the %s state', async (_name, liveRound) => {
-      useRoundStore.setState({ liveRound })
+      useParticipantRoundStore.setState({ liveRound })
       const { container } = renderView()
 
       expect(await scan(container)).toHaveNoViolations()
@@ -693,7 +693,7 @@ describe('ParticipantEstimateView', () => {
 
     it('moves focus to the new heading after submitting', async () => {
       const user = userEvent.setup()
-      useRoundStore.setState({ liveRound: estimating })
+      useParticipantRoundStore.setState({ liveRound: estimating })
       renderView()
 
       await user.type(screen.getByLabelText('Best case (days)'), '3')
@@ -705,18 +705,18 @@ describe('ParticipantEstimateView', () => {
     })
 
     it('does not steal focus on first render', () => {
-      useRoundStore.setState({ liveRound: estimating })
+      useParticipantRoundStore.setState({ liveRound: estimating })
       renderView()
 
       expect(document.body).toHaveFocus()
     })
 
     it('moves focus to the heading when the facilitator reveals', () => {
-      useRoundStore.setState({ liveRound: waiting })
+      useParticipantRoundStore.setState({ liveRound: waiting })
       renderView()
 
       act(() => {
-        useRoundStore.setState({ liveRound: revealed })
+        useParticipantRoundStore.setState({ liveRound: revealed })
       })
 
       expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
@@ -724,11 +724,11 @@ describe('ParticipantEstimateView', () => {
     })
 
     it('moves focus to the heading and announces it when the facilitator opens a finalized item', () => {
-      useRoundStore.setState({ liveRound: estimating })
+      useParticipantRoundStore.setState({ liveRound: estimating })
       renderView()
 
       act(() => {
-        useRoundStore.setState({
+        useParticipantRoundStore.setState({
           liveRound: { ...estimating, finalResult: aggregateOf(2, 3, 6) },
         })
       })
@@ -739,12 +739,12 @@ describe('ParticipantEstimateView', () => {
 
     it('announces each finalized item the facilitator moves on to', () => {
       const finalized = { ...estimating, finalResult: aggregateOf(2, 3, 6) }
-      useRoundStore.setState({ liveRound: estimating })
+      useParticipantRoundStore.setState({ liveRound: estimating })
       renderView()
 
-      act(() => useRoundStore.setState({ liveRound: finalized }))
+      act(() => useParticipantRoundStore.setState({ liveRound: finalized }))
       act(() =>
-        useRoundStore.setState({
+        useParticipantRoundStore.setState({
           liveRound: {
             ...finalized,
             item: { ...item, id: itemIdOf('item-2'), title: itemTitleOf('Search') },
@@ -757,14 +757,14 @@ describe('ParticipantEstimateView', () => {
 
     it('announces a second finalized item even when it has the same title', async () => {
       const finalized = { ...estimating, finalResult: aggregateOf(2, 3, 6) }
-      useRoundStore.setState({ liveRound: estimating })
+      useParticipantRoundStore.setState({ liveRound: estimating })
       renderView()
 
-      act(() => useRoundStore.setState({ liveRound: finalized }))
+      act(() => useParticipantRoundStore.setState({ liveRound: finalized }))
       expect(screen.getByText(`${item.title} is already estimated.`)).toBeInTheDocument()
 
       act(() =>
-        useRoundStore.setState({
+        useParticipantRoundStore.setState({
           liveRound: { ...finalized, item: { ...item, id: itemIdOf('item-2') } },
         }),
       )
@@ -778,7 +778,7 @@ describe('ParticipantEstimateView', () => {
 
     it('hands focus to the first input when revising, and back to Revise after updating', async () => {
       const user = userEvent.setup()
-      useRoundStore.setState({ liveRound: waiting })
+      useParticipantRoundStore.setState({ liveRound: waiting })
       renderView()
 
       await user.click(screen.getByRole('button', { name: 'Revise estimate' }))
@@ -791,7 +791,7 @@ describe('ParticipantEstimateView', () => {
     it('announces a failed delivery through a status region', async () => {
       const user = userEvent.setup()
       sendEstimateMock.mockRejectedValueOnce(new Error('no ack'))
-      useRoundStore.setState({ liveRound: estimating })
+      useParticipantRoundStore.setState({ liveRound: estimating })
       renderView()
 
       await user.type(screen.getByLabelText('Best case (days)'), '3')
@@ -804,7 +804,7 @@ describe('ParticipantEstimateView', () => {
     })
 
     it('announces the submitted count through a status region', () => {
-      useRoundStore.setState({ liveRound: estimating })
+      useParticipantRoundStore.setState({ liveRound: estimating })
       renderView()
 
       const line = screen.getByText(/submitted so far/)
@@ -833,7 +833,7 @@ describe('ParticipantEstimateView', () => {
     })
 
     it('says nothing about a submit that was already there when the screen opened', () => {
-      useRoundStore.setState({ liveRound: waiting })
+      useParticipantRoundStore.setState({ liveRound: waiting })
       renderView()
 
       expect(screen.queryByText('Estimate submitted.')).not.toBeInTheDocument()
@@ -841,7 +841,7 @@ describe('ParticipantEstimateView', () => {
 
     it('announces the submit when the view changes to waiting', async () => {
       const user = userEvent.setup()
-      useRoundStore.setState({ liveRound: estimating })
+      useParticipantRoundStore.setState({ liveRound: estimating })
       renderView()
 
       await user.type(screen.getByLabelText('Best case (days)'), '3')
@@ -854,7 +854,7 @@ describe('ParticipantEstimateView', () => {
 
     it('announces a revised estimate even though the view stays the same', async () => {
       const user = userEvent.setup()
-      useRoundStore.setState({ liveRound: waiting })
+      useParticipantRoundStore.setState({ liveRound: waiting })
       renderView()
 
       await user.click(screen.getByRole('button', { name: 'Revise estimate' }))
@@ -902,7 +902,7 @@ describe('ParticipantEstimateView — no-session redirect', () => {
   })
 
   it('does not redirect a joined session still waiting to connect', () => {
-    useRoundStore.setState({ liveRound: null })
+    useParticipantRoundStore.setState({ liveRound: null })
     renderView()
 
     expect(screen.getByText(/Waiting for the facilitator to start/)).toBeInTheDocument()

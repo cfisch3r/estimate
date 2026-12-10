@@ -15,7 +15,8 @@ import {
   useConnectionStore,
   type ConnectionState as ConnectionFieldsState,
 } from '../stores/connection'
-import { useRoundStore } from '../stores/round'
+import { useFacilitatorRoundStore } from '../stores/facilitatorRound'
+import { useParticipantRoundStore } from '../stores/participantRound'
 import { useSessionStore } from '../stores/session'
 import type { FacilitatorRole } from './facilitatorRole'
 import type { LiveLink } from './liveLink'
@@ -66,7 +67,7 @@ export function setSessionState(patch: SessionPatch & ConnectionPatch & RoundPat
   }
   if (Object.keys(session).length > 0) useSessionStore.setState(session)
   if (Object.keys(connection).length > 0) useConnectionStore.setState(connection)
-  if (Object.keys(round).length > 0) useRoundStore.setState(round)
+  if (Object.keys(round).length > 0) useParticipantRoundStore.setState(round)
 }
 
 let listener: ((state: ConnectionState) => void) | null = null
@@ -194,6 +195,7 @@ export function setUpLiveSession(): LiveSessionUnderTest {
     liveRound: null,
     participantNames: {},
   })
+  useFacilitatorRoundStore.getState().clear()
   return {
     link: { ...api.link, dispose },
     facilitator: api.facilitator,

@@ -7,8 +7,9 @@ import {
   createEstimate,
   estimateErrorText,
 } from '../../domain/estimate'
-import { patchItem, useSessionStore } from './session'
+import { useSessionStore } from './session'
 import {
+  aggregateOf,
   participantIdOf,
   itemTitleOf,
   itemIdOf,
@@ -94,21 +95,22 @@ describe('removeItem', () => {
   })
 })
 
-describe('patchItem', () => {
-  it('merges the patch into only the targeted item', () => {
+describe('setFinalResult', () => {
+  it("records, then clears, only the targeted item's result", () => {
     const { addItem } = useSessionStore.getState()
     addItem(itemTitleOf('A'))
     addItem(itemTitleOf('B'))
-    const [first, second] = useSessionStore.getState().items
+    const [first] = useSessionStore.getState().items
+    const result = aggregateOf(2, 5, 8)
 
-    patchItem(first!.id, { revealed: true, round: 2 })
+    useSessionStore.getState().setFinalResult(first!.id, result)
+    expect(useSessionStore.getState().items.map((item) => item.finalResult)).toEqual([
+      result,
+      null,
+    ])
 
-    const state = useSessionStore.getState()
-    expect(state.items[0]).toMatchObject({ revealed: true, round: 2 })
-    expect(state.items[1]).toMatchObject({
-      revealed: second!.revealed,
-      round: second!.round,
-    })
+    useSessionStore.getState().setFinalResult(first!.id, null)
+    expect(useSessionStore.getState().items[0]!.finalResult).toBeNull()
   })
 })
 
@@ -125,7 +127,9 @@ describe('startSession', () => {
       worst: 3,
     })
     if (!estimate.ok) throw new Error(estimateErrorText(estimate.error))
-    patchItem(first!.id, { finalResult: aggregateEstimates([estimate.value]) })
+    useSessionStore
+      .getState()
+      .setFinalResult(first!.id, aggregateEstimates([estimate.value]))
 
     useSessionStore.getState().startSession(dayOf(2026, 12, 9))
 

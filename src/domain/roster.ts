@@ -25,7 +25,7 @@ export function roundMemberIds(
 }
 
 /** The values-free roster that goes out over the wire (ADR-003, "Single
- *  owner"); the facilitator's own panel reads its local `item.submissions`
+ *  owner"); the facilitator's own panel reads its local round's submissions
  *  for values instead. */
 export function buildRoster(
   participantNames: ParticipantNames,

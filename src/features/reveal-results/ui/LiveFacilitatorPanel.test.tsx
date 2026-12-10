@@ -3,11 +3,17 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 import { createEstimate, estimateErrorText } from '../../../domain/estimate'
-import { useConnectionStore, useSessionStore } from '../../../application/testing'
-import type { Item } from '../../../domain/types'
+import {
+  useConnectionStore,
+  useFacilitatorRoundStore,
+  useSessionStore,
+} from '../../../application/testing'
+import { roundFor } from '../../../domain/round'
+import type { FacilitatorRound, Item } from '../../../domain/types'
 import { LiveFacilitatorPanel } from './LiveFacilitatorPanel'
 import {
   aggregateOf,
+  facilitatorRoundOf,
   participantIdOf,
   participantNamesOf,
   itemTitleOf,
@@ -27,22 +33,25 @@ function estimate(participantId: string) {
   return result.value
 }
 
-function seed(patch: Partial<Item>) {
-  const base: Item = {
-    id: itemIdOf('i1'),
+function seed(patch: Partial<Pick<Item, 'id' | 'finalResult'> & FacilitatorRound>) {
+  const { id = itemIdOf('i1'), finalResult = null, ...round } = patch
+  const item: Item = {
+    id,
     title: itemTitleOf('Story'),
     description: '',
     notes: '',
-    finalResult: null,
-    submissions: [estimate('p1')],
-    revealed: false,
-    round: 0,
+    finalResult,
   }
   useSessionStore.setState({
     lifecycle: { status: 'new' },
     unit: 'days',
-    items: [{ ...base, ...patch }],
-    activeItemId: itemIdOf('i1'),
+    items: [item],
+    activeItemId: id,
+  })
+  useFacilitatorRoundStore.setState({
+    rounds: new Map([
+      [id, facilitatorRoundOf({ submissions: [estimate('p1')], ...round })],
+    ]),
   })
   useConnectionStore.setState({ participantNames: participantNamesOf({ p1: 'Ada' }) })
 }
@@ -162,10 +171,10 @@ describe('LiveFacilitatorPanel', () => {
       render(<Host />)
       await userEvent.click(screen.getByRole('button', { name: 'Reopen item' }))
       await userEvent.click(screen.getByRole('button', { name: 'Click again to reopen' }))
-      expect(useSessionStore.getState().items[0]).toMatchObject({
-        finalResult: null,
-        round: 1,
-      })
+      expect(useSessionStore.getState().items[0]!.finalResult).toBeNull()
+      expect(
+        roundFor(useFacilitatorRoundStore.getState().rounds, itemIdOf('i1')).round,
+      ).toBe(1)
       expect(screen.getByRole('button', { name: /Reveal estimates/ })).toBeInTheDocument()
       expect(screen.getByText('Participants')).toHaveFocus()
     })

@@ -190,9 +190,6 @@ describe('Header', () => {
     description: '',
     notes: '',
     finalResult: null,
-    submissions: [],
-    revealed: false,
-    round: 0,
   }
 
   it('leaves a saved single-user session immediately, resetting items and navigating home', async () => {

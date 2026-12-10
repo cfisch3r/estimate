@@ -6,14 +6,14 @@ import {
   type ActionResult,
 } from '../../domain/estimate'
 import { ownParticipantId } from '../../domain/connection'
-import { useConnectionStore, useRoundStore } from '../stores'
+import { useConnectionStore, useParticipantRoundStore } from '../stores'
 import { useLiveSession } from './useLiveSession'
 
 /** The participant-side submit use case: record the estimate locally, then send
  *  it to the facilitator and track whether that send failed. */
 export function useSubmitEstimate() {
-  const liveRound = useRoundStore((s) => s.liveRound)
-  const submitEstimate = useRoundStore((s) => s.submitEstimate)
+  const liveRound = useParticipantRoundStore((s) => s.liveRound)
+  const submitEstimate = useParticipantRoundStore((s) => s.submitEstimate)
   const participantId = useConnectionStore(ownParticipantId)
   const { participant } = useLiveSession()
   // Tracks only the most recent local send attempt; the roster convergence
@@ -25,7 +25,7 @@ export function useSubmitEstimate() {
     // Read the round at call time, not from the render closure: the store write
     // below uses call-time state, so the existence check and the item id / round
     // sent to the facilitator must come from the same snapshot of it.
-    const round = useRoundStore.getState().liveRound
+    const round = useParticipantRoundStore.getState().liveRound
     if (!round) {
       return {
         ok: false,

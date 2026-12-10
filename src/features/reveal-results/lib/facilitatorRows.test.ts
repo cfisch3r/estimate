@@ -1,21 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { createEstimate, estimateErrorText } from '../../../domain/estimate'
-import type { Item } from '../../../domain/types'
+import type { FacilitatorRound } from '../../../domain/types'
 import { buildFacilitatorRows } from './facilitatorRows'
 import {
+  facilitatorRoundOf,
   participantIdOf,
   participantNamesOf,
-  itemTitleOf,
-  itemIdOf,
 } from '../../../domain/testFixtures'
 
-function item(submissions: { participantId: string; best: number }[]): Item {
-  return {
-    id: itemIdOf('i1'),
-    title: itemTitleOf('Item'),
-    description: '',
-    notes: '',
-    finalResult: null,
+function round(submissions: { participantId: string; best: number }[]): FacilitatorRound {
+  return facilitatorRoundOf({
     submissions: submissions.map(({ participantId, best }) => {
       const result = createEstimate({
         participantId: participantIdOf(participantId),
@@ -26,16 +20,14 @@ function item(submissions: { participantId: string; best: number }[]): Item {
       if (!result.ok) throw new Error(estimateErrorText(result.error))
       return result.value
     }),
-    revealed: false,
-    round: 0,
-  }
+  })
 }
 
 describe('buildFacilitatorRows', () => {
   it('lists announced participants, using their names and no submission yet', () => {
     expect(
       buildFacilitatorRows(
-        item([]),
+        round([]),
         participantNamesOf({ a: 'Ada', facilitator: 'Host' }),
       ),
     ).toEqual([{ id: 'a', label: 'Ada', submission: null }])
@@ -43,7 +35,7 @@ describe('buildFacilitatorRows', () => {
 
   it('attaches submitted values to the matching row', () => {
     const rows = buildFacilitatorRows(
-      item([{ participantId: 'a', best: 2 }]),
+      round([{ participantId: 'a', best: 2 }]),
       participantNamesOf({
         a: 'Ada',
       }),
@@ -56,7 +48,7 @@ describe('buildFacilitatorRows', () => {
 
   it('adds an unannounced submitter after the announced ones, as "Teammate N", counting named members too', () => {
     const rows = buildFacilitatorRows(
-      item([{ participantId: 'z', best: 1 }]),
+      round([{ participantId: 'z', best: 1 }]),
       participantNamesOf({
         a: 'Ada',
       }),
@@ -70,7 +62,7 @@ describe('buildFacilitatorRows', () => {
 
   it('does not repeat someone who both announced and submitted', () => {
     const rows = buildFacilitatorRows(
-      item([{ participantId: 'a', best: 1 }]),
+      round([{ participantId: 'a', best: 1 }]),
       participantNamesOf({
         a: 'Ada',
       }),
@@ -81,7 +73,7 @@ describe('buildFacilitatorRows', () => {
 
   it('numbers every member, named or not, so a Teammate label matches the participant view', () => {
     const rows = buildFacilitatorRows(
-      item([
+      round([
         { participantId: 'z', best: 1 },
         { participantId: 'y', best: 1 },
       ]),

@@ -81,10 +81,8 @@ Details that don't fit a cell:
   (`set(state => rule(state, input))`).
 - **Store action vs use case**<br>
   Reaching outside means reading or writing another store, calling a port, or triggering
-  an effect (network, id generation). Stores do not reach into each other; the one
-  sanctioned exception is the round store reading the session's items and active item
-  and writing items through `patchItem` (ADR-005), marked by an `architecture-exception`
-  comment in `stores/round.ts`. The UI may call a few trivial field setters on the store
+  an effect (network, id generation). Stores do not reach into each other
+  (ADR-013). The UI may call a few trivial field setters on the store
   directly; everything else goes through a use case.
 - **Lane**<br>
   The convention is the `product-documentation` plugin's

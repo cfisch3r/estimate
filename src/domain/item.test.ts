@@ -28,7 +28,7 @@ describe('firstPendingItemId', () => {
 })
 
 describe('appendItem', () => {
-  it('appends an item with empty notes, no result and round 0', () => {
+  it('appends an item with empty notes and no result', () => {
     const next = appendItem(
       { items: [], activeItemId: null },
       { id: itemIdOf('x'), title: itemTitleOf('Migrate'), description: 'd' },
@@ -40,9 +40,6 @@ describe('appendItem', () => {
         description: 'd',
         notes: '',
         finalResult: null,
-        submissions: [],
-        revealed: false,
-        round: 0,
       },
     ])
   })

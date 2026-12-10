@@ -8,7 +8,7 @@ import {
   itemIdOf,
 } from '../../domain/testFixtures'
 import { useConnectionStore } from '../stores/connection'
-import { useRoundStore } from '../stores/round'
+import { useParticipantRoundStore } from '../stores/participantRound'
 import {
   emit,
   emitState,
@@ -119,8 +119,8 @@ describe('the participant role', () => {
       finalizedItemIds: [],
       finalResult: null,
     })
-    expect(useRoundStore.getState().liveRound?.item.title).toBe('Retry queue')
-    expect(useRoundStore.getState().liveRound?.roster).toHaveLength(1)
+    expect(useParticipantRoundStore.getState().liveRound?.item.title).toBe('Retry queue')
+    expect(useParticipantRoundStore.getState().liveRound?.roster).toHaveLength(1)
 
     // A later snapshot carries the reveal — there's no separate one-shot event
     // any more (ADR-003, "Versioned rounds").
@@ -134,7 +134,7 @@ describe('the participant role', () => {
       finalizedItemIds: [],
       finalResult: null,
     })
-    expect(useRoundStore.getState().liveRound?.revealed).toBe(true)
+    expect(useParticipantRoundStore.getState().liveRound?.revealed).toBe(true)
 
     // And a Retry is just a round bump on the next snapshot.
     emit('facilitatorSnapshot', {
@@ -147,8 +147,8 @@ describe('the participant role', () => {
       finalizedItemIds: [],
       finalResult: null,
     })
-    expect(useRoundStore.getState().liveRound?.revealed).toBe(false)
-    expect(useRoundStore.getState().liveRound?.round).toBe(1)
+    expect(useParticipantRoundStore.getState().liveRound?.revealed).toBe(false)
+    expect(useParticipantRoundStore.getState().liveRound?.round).toBe(1)
   })
 
   it('joins as a participant and listens only for what a participant takes', () => {
@@ -191,7 +191,7 @@ describe('the participant role', () => {
     await flushMicrotasks()
 
     expect(fakeSession.requestSnapshot).toHaveBeenCalledTimes(1)
-    expect(useRoundStore.getState().liveRound?.item.title).toBe('Retry queue')
+    expect(useParticipantRoundStore.getState().liveRound?.item.title).toBe('Retry queue')
   })
 
   it('rejects a participant estimate as disconnected when no session is open', async () => {
@@ -347,7 +347,7 @@ describe('the participant role', () => {
 
     // The retry is never made, so nothing from the left session reaches the stores.
     expect(fakeSession.requestSnapshot).toHaveBeenCalledTimes(1)
-    expect(useRoundStore.getState().liveRound).toBeNull()
+    expect(useParticipantRoundStore.getState().liveRound).toBeNull()
   })
 
   it("doesn't apply a pulled snapshot that arrives after its session is left", async () => {
@@ -377,7 +377,7 @@ describe('the participant role', () => {
     })
     await flushMicrotasks()
 
-    expect(useRoundStore.getState().liveRound).toBeNull()
+    expect(useParticipantRoundStore.getState().liveRound).toBeNull()
   })
 
   it('does not retry a sendEstimate that fails as disconnected', async () => {
@@ -441,7 +441,7 @@ describe('the participant role', () => {
     setFacilitator(true)
     await flushMicrotasks()
     const mine = estimateOf('p-self')
-    useRoundStore.getState().submitEstimate(mine)
+    useParticipantRoundStore.getState().submitEstimate(mine)
     fakeSession.sendEstimate.mockClear()
 
     emit('facilitatorSnapshot', {
@@ -481,7 +481,7 @@ describe('the participant role', () => {
     })
     setFacilitator(true)
     await flushMicrotasks()
-    useRoundStore.getState().submitEstimate(estimateOf('p1'))
+    useParticipantRoundStore.getState().submitEstimate(estimateOf('p1'))
     fakeSession.sendEstimate.mockClear()
 
     emit('facilitatorSnapshot', {
@@ -519,7 +519,7 @@ describe('the participant role', () => {
     })
     setFacilitator(true)
     await flushMicrotasks()
-    useRoundStore.getState().submitEstimate(estimateOf('p1'))
+    useParticipantRoundStore.getState().submitEstimate(estimateOf('p1'))
     fakeSession.sendEstimate.mockClear()
     // First resend never settles within this test, so a second snapshot
     // arriving before it does must not fire a duplicate.

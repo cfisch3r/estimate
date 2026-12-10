@@ -2,8 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useStartCollaborativeSession } from './useStartCollaborativeSession'
 import { useStartSingleUserSession } from './useStartSingleUserSession'
-import { useConnectionStore, useSessionStore } from '../stores'
-import { itemTitleOf } from '../../domain/testFixtures'
+import {
+  useConnectionStore,
+  useFacilitatorRoundStore,
+  useParticipantRoundStore,
+  useSessionStore,
+} from '../stores'
+import { itemIdOf, itemTitleOf } from '../../domain/testFixtures'
 
 const { openMock } = vi.hoisted(() => ({ openMock: vi.fn() }))
 
@@ -51,5 +56,26 @@ describe('useStartCollaborativeSession', () => {
     )
     expect(openMock).toHaveBeenCalledTimes(1)
     expect(openMock).toHaveBeenCalledWith(sessionCode)
+  })
+
+  it('starts with no round from an earlier session in either round store', () => {
+    useFacilitatorRoundStore.getState().revealRound(itemIdOf('stale'))
+    useParticipantRoundStore.setState({
+      liveRound: {
+        item: { id: itemIdOf('stale'), title: itemTitleOf('Stale'), description: '' },
+        submissions: [],
+        revealed: false,
+        round: 0,
+        roster: [],
+        mySubmission: null,
+        finalResult: null,
+      },
+    })
+    const { result } = renderHook(() => useStartCollaborativeSession())
+
+    act(() => result.current())
+
+    expect(useFacilitatorRoundStore.getState().rounds.size).toBe(0)
+    expect(useParticipantRoundStore.getState().liveRound).toBeNull()
   })
 })

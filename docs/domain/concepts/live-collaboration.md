@@ -87,6 +87,7 @@ Session:
   unit: enum                     # hours | days | weeks, can change mid-session
   mode: enum                     # live | manual, fixed when the session starts
   items: Item[]                  # in list order
+  rounds: map of item id → Round # Live mode: each item's current round; none yet = round 0, open, nothing submitted
 
 Item:
   id: string
@@ -94,9 +95,11 @@ Item:
   description: string
   notes: string                  # captured during discussion
   finalResult: AggregateResult | null   # null until finalized
-  round: number                  # Live mode: starts at 0, +1 on each retry or reopen
-  revealed: boolean              # Live mode: this round's estimates are visible
-  submissions: Estimate[]        # Live mode, facilitator only: one per participant this round
+
+Round:                           # Live mode: the current round of one item
+  round: number                  # starts at 0, +1 on each retry or reopen
+  revealed: boolean              # this round's estimates are visible
+  submissions: Estimate[]        # one per participant this round; only the facilitator sees them before the reveal
 
 Estimate:
   participantId: string          # Manual mode: the facilitator
@@ -135,7 +138,7 @@ stateDiagram-v2
     Finalized --> Finalized: update (Manual)
 ```
 
-Retrying and reopening both clear the item's submissions and start a new round; reopening
+Retrying and reopening both clear the round's submissions and start a new round; reopening
 also clears its `finalResult`. In Manual mode, updating a finalized item replaces its
 `finalResult` with newly entered values. In Live mode a finalized item takes no more
 estimates, so only reopening it changes the result. Spec:

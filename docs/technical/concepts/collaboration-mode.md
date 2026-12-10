@@ -58,7 +58,8 @@ flowchart TD
     direction LR
     SessStore["useSessionStore<br/>[Zustand Store]"]
     ConnStore["useConnectionStore<br/>[Zustand Store]"]
-    RoundStore["useRoundStore<br/>[Zustand Store]"]
+    FRoundStore["useFacilitatorRoundStore<br/>[Zustand Store]"]
+    PRoundStore["useParticipantRoundStore<br/>[Zustand Store]"]
     Link["liveLink<br/>[Factory Function]"]
     FRole["facilitatorRole<br/>[Factory Function]"]
     PRole["participantRole<br/>[Factory Function]"]
@@ -99,7 +100,8 @@ flowchart TD
   Link -->|"asFacilitator / asParticipant(code)"| Port
   JSN -.->|"implements"| Port
   PEV -->|"sendEstimate"| Hook
-  WS -->|"Reveal / Retry / Finalize,<br/>via the reveal use case"| RoundStore
+  WS -->|"Reveal / Retry,<br/>via the reveal use case"| FRoundStore
+  WS -->|"Finalize / Retry:<br/>finalResult"| SessStore
   JSN -->|"creates"| Act
   JSN -->|"creates"| Conn
   Act <-->|"P2P messages (encrypted)"| Trystero
@@ -109,8 +111,8 @@ flowchart TD
   FRole -->|"build snapshot, prune decisions"| Policies
   PRole -->|"resend decisions"| Policies
   FRole & PRole -->|"deriveConnectionStatus"| StoreRules
-  PRole -->|"adopt snapshot"| SessStore & RoundStore
-  SessStore & ConnStore & RoundStore -->|"state transitions"| StoreRules
+  PRole -->|"adopt snapshot"| SessStore & PRoundStore
+  SessStore & ConnStore & FRoundStore & PRoundStore -->|"state transitions"| StoreRules
 
   %% --- asynchronous events / reads (dotted) ---
   Conn -.->|"onConnectionStateChange"| Link
@@ -118,11 +120,11 @@ flowchart TD
   JSN -.->|"onEstimate / onSnapshotRequest<br/>(facilitator's session)"| FRole
   Act -.->|"onFacilitatorSnapshot"| PRole
   Link -.->|"status, peer count, names"| ConnStore
-  FRole -.->|"applyRemoteEstimate"| RoundStore
+  FRole -.->|"applyRemoteEstimate"| FRoundStore
   FRole -.->|"reads items"| SessStore
   FRole -.->|"reads names, removes a departed one"| ConnStore
   Link -.->|"reads own name"| ConnStore
-  SessStore & ConnStore & RoundStore -.->|"state (read)"| pageslane
+  SessStore & ConnStore & FRoundStore & PRoundStore -.->|"state (read)"| pageslane
   PEV -->|"connection down"| UCP
 
   %% --- lane + node colours ---
@@ -136,7 +138,7 @@ flowchart TD
 
   class MS,JS,PEV,WS ui
   class UCP shared
-  class SessStore,ConnStore,RoundStore,Link,FRole,PRole,Port,Hook,Code app
+  class SessStore,ConnStore,FRoundStore,PRoundStore,Link,FRole,PRole,Port,Hook,Code app
   class NP shell
   class JSN,Act,Conn pcore
   class Calc,Policies,StoreRules pure
@@ -179,9 +181,10 @@ flowchart TD
 |---|---|
 | **useSessionStore**<br>«Zustand Store» | Session data: name, unit, items, active item, plus the saved baseline, the loaded file name and whether a mode has `started`. |
 | **useConnectionStore**<br>«Zustand Store» | Live-connection state: mode, role, session code, own identity, status, peers and participant names. |
-| **useRoundStore**<br>«Zustand Store» | Round state: a participant's `liveRound`, and a facilitator's rounds written onto each `Item`. Holds state only: the state rules decide, and use cases validate and aggregate. |
+| **useFacilitatorRoundStore**<br>«Zustand Store» | The facilitator's rounds: each item's round number, reveal state and submissions. Holds state only: the state rules decide, and use cases validate and aggregate. |
+| **useParticipantRoundStore**<br>«Zustand Store» | A participant's `liveRound`: the view of the active round taken from the facilitator's snapshots, plus their own submission. Holds state only: the state rules decide. |
 | **liveLink**<br>«Factory Function» | **The one open session**: opening leaves the previous one, whichever role opens it. For **both roles** it announces this client, stores announced names, writes the status the user sees, records the diagnosis, and leaves. It remembers the role it opened in, so **reopen** reconnects the session code in that role. It **never asks which role** it is: each role hands it how to join, how to derive the status, and its own handlers. Framework-free, with the transport passed in. |
-| **facilitatorRole**<br>«Factory Function» | Opens as facilitator. Takes estimates into the round store, answers snapshot requests, broadcasts a snapshot on every real store change, and forgets a departed participant's name. |
+| **facilitatorRole**<br>«Factory Function» | Opens as facilitator. Takes estimates into the facilitator round store, answers snapshot requests, broadcasts a snapshot on every real store change, and forgets a departed participant's name. |
 | **participantRole**<br>«Factory Function» | Opens as participant. Adopts the facilitator's snapshots, pulls one when the facilitator is found, and sends and resends its estimate with the retry policy. |
 | **networkTransport**<br>«Port Interface» | The outbound port: opens a facilitator's or a participant's session, each carrying only its role's messages. |
 | **useLiveSession**<br>«React Hook» | Hands the use cases the live link and the two role components from the provider's context. |
@@ -300,10 +303,10 @@ who isn't shown as submitted sends their estimate again, as it is, without valid
 second time.
 
 **What triggers a rebroadcast**<br>
-The facilitator role subscribes to `useSessionStore` and `useConnectionStore` and
-rebroadcasts `syncState` whenever the active item, the session name, the unit, the roster,
-the finalized set or the active item's final result changes. `useRoundStore` plays no part in that: a
-facilitator's `revealed`, `round` and `submissions` live on the item, not in `liveRound`.
+The facilitator role subscribes to `useSessionStore`, `useConnectionStore` and
+`useFacilitatorRoundStore` and rebroadcasts `syncState` whenever the active item, the
+session name, the unit, the roster, the active round's reveal state or number, the
+finalized set or the active item's final result changes.
 
 **Pages change the stores through use cases**<br>
 Submitting goes through the submit use case, and Reveal, Retry and Finalize through the
@@ -314,7 +317,7 @@ sequenceDiagram
   box Facilitator browser
     participant WS as Workspace<br/>[React Component]
     participant SS as useSessionStore<br/>[Zustand Store]
-    participant FR as useRoundStore<br/>[Zustand Store]
+    participant FR as useFacilitatorRoundStore<br/>[Zustand Store]
     participant FC as facilitatorRole<br/>[Factory Function]
     participant FA as createJoinSession<br/>[Factory Function]
   end
@@ -322,7 +325,7 @@ sequenceDiagram
   box Participant browser
     participant PA as createJoinSession<br/>[Factory Function]
     participant PC as participantRole<br/>[Factory Function]
-    participant PR as useRoundStore<br/>[Zustand Store]
+    participant PR as useParticipantRoundStore<br/>[Zustand Store]
     participant PEV as ParticipantEstimateView<br/>[React Component]
   end
 
@@ -334,11 +337,10 @@ sequenceDiagram
   PA->>T: estimate
   T-->>FA: estimate
   FA-->>FC: an estimate arrived
-  FC->>FR: accept it if item and round match
-  FR->>SS: write it to the active item's submissions
+  FC->>FR: add it to the round's submissions if item and round match
   FA-->>T: ack
   T-->>PA: ack
-  SS-->>FC: store changed
+  FR-->>FC: store changed
   FC->>FA: syncState: roster shows the participant as submitted
   FA->>T: syncState
   T-->>PA: syncState
@@ -347,9 +349,8 @@ sequenceDiagram
   PR-->>PEV: waiting, with the delivery state
   Note over PC: a later snapshot still showing me unsubmitted sends the estimate again
 
-  WS->>FR: Reveal, via the reveal use case
-  FR->>SS: revealed = true
-  SS-->>FC: store changed
+  WS->>FR: Reveal, via the reveal use case: revealed = true
+  FR-->>FC: store changed
   FC->>FA: syncState: revealed, with the frozen submissions
   FA->>T: syncState
   T-->>PA: syncState
@@ -358,13 +359,13 @@ sequenceDiagram
   PR-->>PEV: aggregated range and every participant's values
 
   alt Finalize (only once revealed)
-    WS->>FR: Finalize: the reveal use case aggregates the submissions
-    FR->>SS: finalResult set
+    WS->>SS: Finalize: the reveal use case sets finalResult from the round's submissions
+    SS-->>FC: store changed
   else Retry
-    WS->>FR: Retry, via the reveal use case
-    FR->>SS: round bumped, submissions cleared
+    WS->>SS: Retry, via the reveal use case: finalResult cleared first
+    WS->>FR: then the next round: round bumped, submissions cleared
+    FR-->>FC: store changed
   end
-  SS-->>FC: store changed
   FC->>FA: syncState: the final result, or the new round
   FA->>T: syncState
   T-->>PA: syncState
@@ -393,7 +394,7 @@ sequenceDiagram
   box Participant browser, joining or reconnecting
     participant PA as createJoinSession<br/>[Factory Function]
     participant PR as participantRole<br/>[Factory Function]
-    participant PRS as useRoundStore<br/>[Zustand Store]
+    participant PRS as useParticipantRoundStore<br/>[Zustand Store]
     participant PEV as ParticipantEstimateView<br/>[React Component]
   end
 
@@ -475,7 +476,7 @@ sequenceDiagram
   box Participant browser
     participant PA as createJoinSession<br/>[Factory Function]
     participant PC as participantRole<br/>[Factory Function]
-    participant RS as useRoundStore<br/>[Zustand Store]
+    participant RS as useParticipantRoundStore<br/>[Zustand Store]
     participant PEV as ParticipantEstimateView<br/>[React Component]
   end
 
@@ -532,10 +533,11 @@ Each state is a route ([ADR-006](../adr/006-router-adoption.md)):
 
 ## Stores
 
-Split three ways ([ADR-005](../adr/005-session-store-decomposition.md)): the **session
-store** holds the session data, the **connection store** the live-connection state, and
-the **round store** the round mechanics. The round store writes the round fields on each
-item through a narrow function the session store offers to it alone.
+Split four ways ([ADR-005](../adr/005-session-store-decomposition.md),
+[ADR-013](../adr/013-live-round-state-by-role.md)): the **session store** holds the
+session data, the **connection store** the live-connection state, and one **round store
+per role** the round mechanics: the facilitator's holds each item's round, a
+participant's its view of the active round. No store reads or writes another.
 
 **Public view**<br>
 The connection and round stores are exported read-only: only the live link, the role
@@ -544,7 +546,7 @@ removing and reordering items go through a use case.
 
 **Actions that span stores**<br>
 Each store action changes only its own store. Starting, joining and leaving a live session
-are use cases that combine the three stores, and the session-lifecycle feature adds the
+are use cases that combine the stores, and the session-lifecycle feature adds the
 navigation.
 
 ```yaml
@@ -553,10 +555,7 @@ useSessionStore:            # application/stores/session.ts, only what Live mode
     sessionName: SessionName             # not in `new`; a participant (`joined`) takes the facilitator's from every snapshot
   unit: EstimationUnit                   # a participant takes the facilitator's from every snapshot
   Item:
-    submissions: Estimate[]              # facilitator only: this round's; cleared by Retry; empty in Manual mode
-    revealed: boolean                    # facilitator only: Reveal sets it, Retry clears it
-    round: number                        # facilitator only: Retry bumps it; travels in the snapshot
-    finalResult: AggregateResult | null  # the agreed range, stored on Finalize
+    finalResult: AggregateResult | null  # the agreed range, stored on Finalize; Retry clears it
 useConnectionStore:         # application/stores/connection.ts
   mode: manual | live                    # set on mode selection
   role: facilitator | participant        # Join makes it participant; always facilitator in Manual mode
@@ -567,7 +566,13 @@ useConnectionStore:         # application/stores/connection.ts
   hasEverConnected: boolean              # latches on the first connected; tells a mid-session drop from a join still under way
   peerCount: number                      # connected peers, for the facilitator's strip
   participantNames: ParticipantNames     # DisplayName by ParticipantId, from announces; "Teammate N" until one arrives; reset on leave
-useRoundStore:              # application/stores/round.ts
+useFacilitatorRoundStore:   # application/stores/facilitatorRound.ts, Live mode, facilitator only; empty in Manual mode
+  rounds: ReadonlyMap<ItemId, FacilitatorRound>  # an item with no entry is in a fresh round: 0, open, nothing submitted
+  FacilitatorRound:
+    round: number                        # Retry bumps it; travels in the snapshot
+    revealed: boolean                    # Reveal sets it, Retry clears it
+    submissions: Estimate[]              # this round's, one per participant; cleared by Retry
+useParticipantRoundStore:   # application/stores/participantRound.ts
   liveRound: LiveRound | null            # participant only, taken from the facilitator's snapshots
   LiveRound:
     item: { id, title, description }     # the facilitator's active item
@@ -588,8 +593,8 @@ roster.
 `round` lets a participant recognise a Retry even if it also missed the Reveal before it.
 
 **Snapshot write order**<br>
-The session store's name and unit are written first, then the round view, so the round
-store never reads the connection store.
+The session store's name and unit are written first, then the round view, so the participant
+round store never reads the connection store.
 
 **Name pruning**<br>
 On the facilitator, a departed participant's name is removed when its peer leaves, unless

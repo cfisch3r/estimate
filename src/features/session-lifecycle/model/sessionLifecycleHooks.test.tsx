@@ -6,7 +6,8 @@ import { MemoryRouter, useLocation } from 'react-router'
 import {
   resetConnectionStore,
   useConnectionStore,
-  useRoundStore,
+  useFacilitatorRoundStore,
+  useParticipantRoundStore,
   useSessionStore,
 } from '../../../application/testing'
 import {
@@ -62,7 +63,7 @@ beforeEach(() => {
     activeItemId: null,
   })
   resetConnectionStore()
-  useRoundStore.setState({ liveRound: null })
+  useParticipantRoundStore.setState({ liveRound: null })
 })
 
 describe('useStartSingleUser', () => {
@@ -117,7 +118,7 @@ function seedLiveParticipant() {
     connectionStatus: 'connecting',
   })
   useSessionStore.setState({ unit: 'weeks' })
-  useRoundStore.setState({
+  useParticipantRoundStore.setState({
     liveRound: {
       item: { id: itemIdOf('i'), title: itemTitleOf('T'), description: '' },
       submissions: [],
@@ -142,7 +143,7 @@ describe('useLeaveLiveSession', () => {
 
     expect(disconnectMock).toHaveBeenCalledTimes(1)
     expect(useConnectionStore.getState().mode).toBe('manual')
-    expect(useRoundStore.getState().liveRound).toBeNull()
+    expect(useParticipantRoundStore.getState().liveRound).toBeNull()
     expect(useSessionStore.getState()).toMatchObject({
       lifecycle: { status: 'new' },
       unit: 'days',
@@ -155,13 +156,15 @@ describe('useLeaveWorkspace', () => {
   it('also clears the item list', () => {
     seedLiveParticipant()
     seedItems('Gone')
+    useFacilitatorRoundStore.getState().revealRound(itemIdOf('gone'))
     const { result } = renderWithPath(useLeaveWorkspace, ROUTES.workspace)
 
     act(() => result.current.value.leaveWorkspace())
 
     expect(disconnectMock).toHaveBeenCalledTimes(1)
     expect(useConnectionStore.getState().mode).toBe('manual')
-    expect(useRoundStore.getState().liveRound).toBeNull()
+    expect(useParticipantRoundStore.getState().liveRound).toBeNull()
+    expect(useFacilitatorRoundStore.getState().rounds.size).toBe(0)
     expect(useSessionStore.getState()).toMatchObject({ items: [], unit: 'days' })
     expect(result.current.path).toBe(ROUTES.modeSelect)
   })
