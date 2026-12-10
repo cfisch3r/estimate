@@ -9,6 +9,7 @@ import {
   useSessionStore,
 } from '../stores'
 import { itemIdOf, itemTitleOf } from '../../domain/testFixtures'
+import { FIRST_ROUND } from '../../domain/roundNumber'
 
 const { openMock } = vi.hoisted(() => ({ openMock: vi.fn() }))
 
@@ -65,7 +66,7 @@ describe('useStartCollaborativeSession', () => {
         item: { id: itemIdOf('stale'), title: itemTitleOf('Stale'), description: '' },
         submissions: [],
         revealed: false,
-        round: 0,
+        round: FIRST_ROUND,
         roster: [],
         mySubmission: null,
         finalResult: null,

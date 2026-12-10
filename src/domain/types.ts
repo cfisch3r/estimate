@@ -4,6 +4,7 @@ import type { AggregateResult, Estimate, EstimationUnit } from './estimate'
 import type { DisplayName } from './displayName'
 import type { ItemTitle } from './itemTitle'
 import type { ParticipantId } from './participantId'
+import type { RoundNumber } from './roundNumber'
 
 export interface Item {
   id: ItemId
@@ -16,7 +17,7 @@ export interface Item {
 /** One item's live round, as the facilitator runs it (ADR-013). */
 export interface FacilitatorRound {
   /** Bumped by Retry and Reopen; why: ADR-003, "Versioned rounds". */
-  round: number
+  round: RoundNumber
   revealed: boolean
   /** One per participant (last write wins), in submission order. */
   submissions: Estimate[]
@@ -28,7 +29,7 @@ export interface FacilitatorRound {
 export type LiveRound = RoundReveal & {
   item: SnapshotItem
   /** The facilitator's round number for this item, mirrored from the snapshot. */
-  round: number
+  round: RoundNumber
   /** Who's in and who has submitted this round, with no estimate values
    *  (ADR-003, "Single owner"). Drives the "N of M submitted" line. */
   roster: RosterEntry[]
@@ -78,7 +79,7 @@ export type SessionSnapshot = RoundReveal & {
   /** The active item's round number, bumped by Retry. Lets a participant that
    *  reconnects after missing both a Reveal and a Retry tell the rounds apart
    *  from the snapshot alone (ADR-003, "Versioned rounds"). */
-  round: number
+  round: RoundNumber
   /** Who's in and who has submitted this round, with no estimate values.
    *  Drives a participant's "N of M submitted" line and the facilitator's
    *  panel alike. */

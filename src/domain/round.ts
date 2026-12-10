@@ -1,6 +1,7 @@
 import type { ItemId } from './itemId'
 import type { ActionResult, Estimate } from './estimate'
 import { isFinalized } from './item'
+import { FIRST_ROUND, nextRoundNumber, type RoundNumber } from './roundNumber'
 import type {
   FacilitatorRound,
   Item,
@@ -12,7 +13,7 @@ import type {
 /** The round of an item that has none yet: the first, open, with nothing
  *  submitted. One shared value, so a store selector returning it is stable. */
 export const FRESH_ROUND: FacilitatorRound = Object.freeze({
-  round: 0,
+  round: FIRST_ROUND,
   revealed: false,
   submissions: Object.freeze([]) as unknown as Estimate[],
 })
@@ -50,8 +51,8 @@ export function canFinalizeLive(round: Pick<FacilitatorRound, 'revealed'>): Acti
 /** Whether `current` is a new round of the same item as `previous`: a Retry
  *  or a Reopen bumps the round, moving to another item does not count. */
 export function isNewRound(
-  previous: { itemId: ItemId; round: number },
-  current: { itemId: ItemId; round: number },
+  previous: { itemId: ItemId; round: RoundNumber },
+  current: { itemId: ItemId; round: RoundNumber },
 ): boolean {
   return previous.itemId === current.itemId && previous.round !== current.round
 }
@@ -59,7 +60,7 @@ export function isNewRound(
 /** The round after a Retry or Reopen; on a Reopen the caller clears the item's
  *  `finalResult`. */
 export function nextRound(current: FacilitatorRound): FacilitatorRound {
-  return { round: current.round + 1, revealed: false, submissions: [] }
+  return { round: nextRoundNumber(current.round), revealed: false, submissions: [] }
 }
 
 /** The active item's round after an incoming targeted estimate, or `null` when
@@ -76,7 +77,7 @@ export function acceptRemoteEstimate(
   rounds: ReadonlyMap<ItemId, FacilitatorRound>,
   itemId: ItemId,
   estimate: Estimate,
-  round: number,
+  round: RoundNumber,
 ): FacilitatorRound | null {
   if (!active) return null
   const current = roundFor(rounds, active.id)

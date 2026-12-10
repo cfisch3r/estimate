@@ -8,6 +8,7 @@ import {
   sessionCodeOf,
   itemTitleOf,
   itemIdOf,
+  roundNumberOf,
 } from '../../domain/testFixtures'
 
 const { sendEstimateMock } = vi.hoisted(() => ({
@@ -25,7 +26,7 @@ function setRound(submitted: boolean) {
   useParticipantRoundStore.setState({
     liveRound: {
       item: { id: itemIdOf('item-1'), title: itemTitleOf('T'), description: '' },
-      round: 1,
+      round: roundNumberOf(1),
       revealed: false,
       mySubmission: null,
       finalResult: null,
@@ -139,7 +140,7 @@ describe('useSubmitEstimate', () => {
         liveRound: state.liveRound && {
           ...state.liveRound,
           item: { id: itemIdOf('item-2'), title: itemTitleOf('Next'), description: '' },
-          round: 3,
+          round: roundNumberOf(3),
         },
       }))
     })

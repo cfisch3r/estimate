@@ -56,10 +56,12 @@ flowchart TD
 
   subgraph applane["APPLICATION LANE &nbsp;·&nbsp; src/application"]
     direction LR
-    SessStore["useSessionStore<br/>[Zustand Store]"]
-    ConnStore["useConnectionStore<br/>[Zustand Store]"]
-    FRoundStore["useFacilitatorRoundStore<br/>[Zustand Store]"]
-    PRoundStore["useParticipantRoundStore<br/>[Zustand Store]"]
+    subgraph stores["stores"]
+      SessStore["useSessionStore<br/>[Zustand Store]"]
+      ConnStore["useConnectionStore<br/>[Zustand Store]"]
+      FRoundStore["useFacilitatorRoundStore<br/>[Zustand Store]"]
+      PRoundStore["useParticipantRoundStore<br/>[Zustand Store]"]
+    end
     Link["liveLink<br/>[Factory Function]"]
     FRole["facilitatorRole<br/>[Factory Function]"]
     PRole["participantRole<br/>[Factory Function]"]
@@ -112,7 +114,7 @@ flowchart TD
   PRole -->|"resend decisions"| Policies
   FRole & PRole -->|"deriveConnectionStatus"| StoreRules
   PRole -->|"adopt snapshot"| SessStore & PRoundStore
-  SessStore & ConnStore & FRoundStore & PRoundStore -->|"state transitions"| StoreRules
+  stores -->|"state transitions"| StoreRules
 
   %% --- asynchronous events / reads (dotted) ---
   Conn -.->|"onConnectionStateChange"| Link
@@ -124,7 +126,7 @@ flowchart TD
   FRole -.->|"reads items"| SessStore
   FRole -.->|"reads names, removes a departed one"| ConnStore
   Link -.->|"reads own name"| ConnStore
-  SessStore & ConnStore & FRoundStore & PRoundStore -.->|"state (read)"| pageslane
+  stores -.->|"state (read)"| pageslane
   PEV -->|"connection down"| UCP
 
   %% --- lane + node colours ---
@@ -148,6 +150,7 @@ flowchart TD
   style sharedlane fill:#FDF2F8,stroke:#DB2777,stroke-width:2px,color:#14171f
   style shelllane fill:#FEFCE8,stroke:#CA8A04,stroke-width:2px,color:#14171f
   style applane   fill:#F0FDFA,stroke:#0D9488,stroke-width:2px,color:#14171f
+  style stores    fill:#CCFBF1,stroke:#0D9488,stroke-dasharray:4 3,color:#14171f
   style core      fill:#EFF6FF,stroke:#2563EB,stroke-width:2px,color:#14171f
   style purelane  fill:#F8FAFC,stroke:#64748B,stroke-width:2px,color:#14171f
 ```
@@ -569,7 +572,7 @@ useConnectionStore:         # application/stores/connection.ts
 useFacilitatorRoundStore:   # application/stores/facilitatorRound.ts, Live mode, facilitator only; empty in Manual mode
   rounds: ReadonlyMap<ItemId, FacilitatorRound>  # an item with no entry is in a fresh round: 0, open, nothing submitted
   FacilitatorRound:
-    round: number                        # Retry bumps it; travels in the snapshot
+    round: RoundNumber                   # from 0; Retry moves to the next; travels in the snapshot
     revealed: boolean                    # Reveal sets it, Retry clears it
     submissions: Estimate[]              # this round's, one per participant; cleared by Retry
 useParticipantRoundStore:   # application/stores/participantRound.ts
@@ -579,7 +582,7 @@ useParticipantRoundStore:   # application/stores/participantRound.ts
     roster: RosterEntry[]                # values-free: who is in and who has submitted
     revealed: boolean
     submissions: Estimate[]              # the frozen set; always [] unless revealed (one type, RoundReveal)
-    round: number                        # a new round on the same item drops mySubmission
+    round: RoundNumber                   # a new round on the same item drops mySubmission
     mySubmission: Estimate | null        # this participant's own; kept only within its item and round
     finalResult: AggregateResult | null
 ```

@@ -6,7 +6,9 @@ import {
   finalizedItemOf,
   itemIdOf,
   itemOf,
+  roundNumberOf,
 } from '../../domain/testFixtures'
+import { FIRST_ROUND } from '../../domain/roundNumber'
 import type { FacilitatorRound } from '../../domain/types'
 import { useFacilitatorRoundStore } from './facilitatorRound'
 
@@ -23,9 +25,9 @@ beforeEach(() => store().clear())
 
 describe('applyRemoteEstimate', () => {
   it("records incoming submissions on the active item's round, upserting by participantId", () => {
-    store().applyRemoteEstimate(active, ITEM, estimateOf('a'), 0)
-    store().applyRemoteEstimate(active, ITEM, estimateOf('a', 1, 2, 9), 0)
-    store().applyRemoteEstimate(active, ITEM, estimateOf('b'), 0)
+    store().applyRemoteEstimate(active, ITEM, estimateOf('a'), FIRST_ROUND)
+    store().applyRemoteEstimate(active, ITEM, estimateOf('a', 1, 2, 9), FIRST_ROUND)
+    store().applyRemoteEstimate(active, ITEM, estimateOf('b'), FIRST_ROUND)
 
     const { submissions } = roundOf()
     expect(submissions).toHaveLength(2)
@@ -33,31 +35,41 @@ describe('applyRemoteEstimate', () => {
   })
 
   it('drops a straggler for an item that is no longer the active one', () => {
-    store().applyRemoteEstimate(active, itemIdOf('a-finalized-item'), estimateOf('a'), 0)
+    store().applyRemoteEstimate(
+      active,
+      itemIdOf('a-finalized-item'),
+      estimateOf('a'),
+      FIRST_ROUND,
+    )
     expect(store().rounds.size).toBe(0)
   })
 
   it('ignores submissions once the round is revealed or the item finalized', () => {
     seed(facilitatorRoundOf({ revealed: true }))
-    store().applyRemoteEstimate(active, ITEM, estimateOf('a'), 0)
+    store().applyRemoteEstimate(active, ITEM, estimateOf('a'), FIRST_ROUND)
     expect(roundOf().submissions).toEqual([])
 
     store().clear()
-    store().applyRemoteEstimate(finalizedItemOf({ id: 'i1' }), ITEM, estimateOf('a'), 0)
+    store().applyRemoteEstimate(
+      finalizedItemOf({ id: 'i1' }),
+      ITEM,
+      estimateOf('a'),
+      FIRST_ROUND,
+    )
     expect(roundOf()).toBe(FRESH_ROUND)
   })
 
   it('is a no-op when no item is active', () => {
-    store().applyRemoteEstimate(undefined, ITEM, estimateOf('a'), 0)
+    store().applyRemoteEstimate(undefined, ITEM, estimateOf('a'), FIRST_ROUND)
     expect(store().rounds.size).toBe(0)
   })
 
   it("drops a submission for another round than the item's (a stale send from before a Retry)", () => {
-    seed(facilitatorRoundOf({ round: 2 }))
-    store().applyRemoteEstimate(active, ITEM, estimateOf('a'), 1)
+    seed(facilitatorRoundOf({ round: roundNumberOf(2) }))
+    store().applyRemoteEstimate(active, ITEM, estimateOf('a'), roundNumberOf(1))
     expect(roundOf().submissions).toEqual([])
 
-    store().applyRemoteEstimate(active, ITEM, estimateOf('a'), 2)
+    store().applyRemoteEstimate(active, ITEM, estimateOf('a'), roundNumberOf(2))
     expect(roundOf().submissions).toHaveLength(1)
   })
 })
@@ -70,7 +82,13 @@ describe('revealRound and retryRound', () => {
   })
 
   it('retry clears the submissions and the revealed flag, and bumps the round', () => {
-    seed(facilitatorRoundOf({ round: 3, revealed: true, submissions: [estimateOf('a')] }))
+    seed(
+      facilitatorRoundOf({
+        round: roundNumberOf(3),
+        revealed: true,
+        submissions: [estimateOf('a')],
+      }),
+    )
     store().retryRound(ITEM)
     store().retryRound(ITEM)
     expect(roundOf()).toEqual({ round: 5, revealed: false, submissions: [] })

@@ -20,6 +20,7 @@ import {
   itemTitleOf,
   itemIdOf,
   startedAs,
+  facilitatorRoundOf,
 } from '../../../domain/testFixtures'
 
 const { navigateMock } = vi.hoisted(() => ({ navigateMock: vi.fn() }))
@@ -333,9 +334,7 @@ describe('Workspace — live facilitator reveal flow', () => {
       activeItemId: itemIdOf('i1'),
     })
     useFacilitatorRoundStore.setState({
-      rounds: new Map([
-        [itemIdOf('i1'), { round: 0, revealed: false, submissions: [], ...round }],
-      ]),
+      rounds: new Map([[itemIdOf('i1'), facilitatorRoundOf(round)]]),
     })
   }
 

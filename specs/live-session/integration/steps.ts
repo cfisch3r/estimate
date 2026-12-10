@@ -7,6 +7,7 @@ import type { ItemId } from '../../../src/domain/itemId'
 import type { SessionName } from '../../../src/domain/sessionName'
 import type { ParticipantId } from '../../../src/domain/participantId'
 import type { SessionCode } from '../../../src/domain/sessionCode'
+import type { RoundNumber } from '../../../src/domain/roundNumber'
 import type { LiveSession } from '../../../src/application/ports/outbound/networkTransport'
 import type { Listeners } from '../../shared/integration/remote'
 import type { SessionSnapshot } from '../../../src/domain/types'
@@ -494,7 +495,7 @@ function snapshotOf(title: string): SessionSnapshot {
     sessionName: 'Sprint' as SessionName,
     unit: 'days',
     revealed: false,
-    round: 0,
+    round: 0 as RoundNumber,
     roster: [],
     submissions: [],
     finalizedItemIds: [],
@@ -636,7 +637,7 @@ When(
       likely: 2,
       worst: 4,
     }
-    await session.sendEstimate(itemIdFor(title), estimate as Estimate, 0)
+    await session.sendEstimate(itemIdFor(title), estimate as Estimate, 0 as RoundNumber)
   },
 )
 

@@ -6,6 +6,11 @@ import type { Estimate, Result } from '../../domain/estimate'
 import type { ParticipantAnnounce } from '../../domain/types'
 import { roundReveal } from '../../domain/round'
 import {
+  createRoundNumber,
+  FIRST_ROUND,
+  type RoundNumber,
+} from '../../domain/roundNumber'
+import {
   parseWireAnnounce,
   parseWireEstimate,
   parseWireFinalResult,
@@ -18,7 +23,7 @@ import type { RosterEntry, SessionSnapshot, SnapshotItem } from '../../domain/ty
  *  from being recorded against whatever item became active next. */
 interface EstimateMessage {
   itemId: ItemId
-  round: number
+  round: RoundNumber
   estimate: Estimate
 }
 
@@ -69,7 +74,7 @@ export interface TypedActions {
   sendEstimate(
     itemId: ItemId,
     estimate: Estimate,
-    round: number,
+    round: RoundNumber,
     target: string,
   ): Promise<void>
   sendSyncState(snapshot: SessionSnapshot): void
@@ -99,7 +104,7 @@ export interface IncomingEstimate {
   itemId: ItemId
   estimate: Estimate
   peerId: string
-  round: number
+  round: RoundNumber
 }
 
 function createSubscribable<T extends unknown[]>() {
@@ -186,20 +191,24 @@ function parseEstimateMessage(data: unknown): Result<Omit<IncomingEstimate, 'pee
   const message = data as Record<string, unknown>
   const itemId = typeof message.itemId === 'string' ? createItemId(message.itemId) : null
   if (!itemId?.ok) return { ok: false, error: 'blank item id' }
-  const { round } = message
-  if (typeof round !== 'number' || !Number.isInteger(round) || round < 0) {
-    return { ok: false, error: 'no whole-number round' }
-  }
+  const round =
+    typeof message.round === 'number' ? createRoundNumber(message.round) : null
+  if (!round?.ok) return { ok: false, error: 'no whole-number round' }
   const estimate = parseWireEstimate(message.estimate)
   if (!estimate.ok) return { ok: false, error: estimate.error }
   return {
     ok: true,
     value: {
       itemId: itemId.value,
-      round,
+      round: round.value,
       estimate: estimate.value,
     },
   }
+}
+
+function parseSnapshotRound(raw: unknown): RoundNumber {
+  const round = typeof raw === 'number' ? createRoundNumber(raw) : null
+  return round?.ok ? round.value : FIRST_ROUND
 }
 
 /** An older facilitator build may send no name, or a blank one. */
@@ -226,8 +235,9 @@ function parseSnapshot(data: unknown): SessionSnapshot | null {
     unit: parseWireUnit(data.unit, 'days'),
     // Same tolerance for `revealed` (older builds omit it): default to false.
     ...roundReveal(data.revealed === true, sanitizeSubmissions(data.submissions)),
-    // Same tolerance for `round` (older builds omit it): default to 0.
-    round: typeof data.round === 'number' ? data.round : 0,
+    // Same tolerance for `round` (older builds omit it): an invalid or missing
+    // one reads as the first round.
+    round: parseSnapshotRound(data.round),
     roster: sanitizeRoster(data.roster),
     finalizedItemIds: sanitizeItemIds(data.finalizedItemIds),
     // Tolerate a missing or invalid final result (older builds omit it): none,

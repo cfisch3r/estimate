@@ -37,6 +37,7 @@ import {
   itemTitleOf,
   itemIdOf,
   sessionNameOf,
+  roundNumberOf,
 } from '../../../src/domain/testFixtures'
 import type { FacilitatorRound, Item } from '../../../src/domain/types'
 
@@ -87,7 +88,7 @@ function itemWithState(data: Data, base: Partial<Item>, state: string | undefine
     rounds(data).set(
       item.id,
       facilitatorRoundOf({
-        round: 2,
+        round: roundNumberOf(2),
         revealed: true,
         submissions: [estimateOf('p1'), estimateOf('p2')],
       }),
@@ -549,7 +550,7 @@ When(
     const state = data(world)
     rounds(state).set(
       idOf(required(state, 'session'), title),
-      facilitatorRoundOf({ round: 1, submissions: [estimateOf('p1')] }),
+      facilitatorRoundOf({ round: roundNumberOf(1), submissions: [estimateOf('p1')] }),
     )
   },
 )

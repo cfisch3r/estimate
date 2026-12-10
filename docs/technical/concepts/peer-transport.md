@@ -171,7 +171,7 @@ SessionSnapshot:                # what syncState and the requestSnapshot reply c
   unit: EstimationUnit
   revealed: boolean                    # a peer joining mid-reveal lands on the revealed view
   submissions: Estimate[]              # the frozen set; always [] unless revealed (one type, RoundReveal)
-  round: number
+  round: RoundNumber                   # a missing or invalid one reads as round 0
   roster: { participantId, submitted, connected }[]  # values-free
   finalResult: AggregateResult | null  # the active item's; may travel before a reveal, it holds no one's own values
 ```

@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-09-29
-**Related:** [004-feature-sliced-design-architecture.md](004-feature-sliced-design-architecture.md), [006-router-adoption.md](006-router-adoption.md), issue #111
+**Related:** [004-feature-sliced-design-architecture.md](004-feature-sliced-design-architecture.md), [006-router-adoption.md](006-router-adoption.md)
 
 > **Update 2026-12-09:** [ADR-013](013-live-round-state-by-role.md) splits the round store into one
 > per role, `useFacilitatorRoundStore` and `useParticipantRoundStore`, and moves a live round's
