@@ -100,7 +100,8 @@ flowchart TD
   Link -->|"asFacilitator / asParticipant(code)"| Port
   JSN -.->|"implements"| Port
   PEV -->|"sendEstimate"| Hook
-  WS -->|"Reveal / Retry / Finalize,<br/>via the reveal use case"| FRoundStore
+  WS -->|"Reveal / Retry,<br/>via the reveal use case"| FRoundStore
+  WS -->|"Finalize / Retry:<br/>finalResult"| SessStore
   JSN -->|"creates"| Act
   JSN -->|"creates"| Conn
   Act <-->|"P2P messages (encrypted)"| Trystero
@@ -181,7 +182,7 @@ flowchart TD
 | **useSessionStore**<br>«Zustand Store» | Session data: name, unit, items, active item, plus the saved baseline, the loaded file name and whether a mode has `started`. |
 | **useConnectionStore**<br>«Zustand Store» | Live-connection state: mode, role, session code, own identity, status, peers and participant names. |
 | **useFacilitatorRoundStore**<br>«Zustand Store» | The facilitator's rounds: each item's round number, reveal state and submissions. Holds state only: the state rules decide, and use cases validate and aggregate. |
-| **useParticipantRoundStore**<br>«Zustand Store» | A participant's `liveRound`: the view of the active round taken from the facilitator's snapshots, plus their own submission. |
+| **useParticipantRoundStore**<br>«Zustand Store» | A participant's `liveRound`: the view of the active round taken from the facilitator's snapshots, plus their own submission. Holds state only: the state rules decide. |
 | **liveLink**<br>«Factory Function» | **The one open session**: opening leaves the previous one, whichever role opens it. For **both roles** it announces this client, stores announced names, writes the status the user sees, records the diagnosis, and leaves. It remembers the role it opened in, so **reopen** reconnects the session code in that role. It **never asks which role** it is: each role hands it how to join, how to derive the status, and its own handlers. Framework-free, with the transport passed in. |
 | **facilitatorRole**<br>«Factory Function» | Opens as facilitator. Takes estimates into the facilitator round store, answers snapshot requests, broadcasts a snapshot on every real store change, and forgets a departed participant's name. |
 | **participantRole**<br>«Factory Function» | Opens as participant. Adopts the facilitator's snapshots, pulls one when the facilitator is found, and sends and resends its estimate with the retry policy. |
@@ -565,8 +566,8 @@ useConnectionStore:         # application/stores/connection.ts
   hasEverConnected: boolean              # latches on the first connected; tells a mid-session drop from a join still under way
   peerCount: number                      # connected peers, for the facilitator's strip
   participantNames: ParticipantNames     # DisplayName by ParticipantId, from announces; "Teammate N" until one arrives; reset on leave
-useFacilitatorRoundStore:   # application/stores/facilitatorRound.ts, facilitator only
-  rounds: Map<ItemId, FacilitatorRound>  # an item with no entry is in a fresh round: 0, open, nothing submitted
+useFacilitatorRoundStore:   # application/stores/facilitatorRound.ts, Live mode, facilitator only; empty in Manual mode
+  rounds: ReadonlyMap<ItemId, FacilitatorRound>  # an item with no entry is in a fresh round: 0, open, nothing submitted
   FacilitatorRound:
     round: number                        # Retry bumps it; travels in the snapshot
     revealed: boolean                    # Reveal sets it, Retry clears it
@@ -592,8 +593,8 @@ roster.
 `round` lets a participant recognise a Retry even if it also missed the Reveal before it.
 
 **Snapshot write order**<br>
-The session store's name and unit are written first, then the round view, so the round
-store never reads the connection store.
+The session store's name and unit are written first, then the round view, so the participant
+round store never reads the connection store.
 
 **Name pruning**<br>
 On the facilitator, a departed participant's name is removed when its peer leaves, unless

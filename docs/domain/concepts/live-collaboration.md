@@ -87,6 +87,7 @@ Session:
   unit: enum                     # hours | days | weeks, can change mid-session
   mode: enum                     # live | manual, fixed when the session starts
   items: Item[]                  # in list order
+  rounds: map of item id → Round # Live mode: each item's current round; none yet = round 0, open, nothing submitted
 
 Item:
   id: string
@@ -95,10 +96,10 @@ Item:
   notes: string                  # captured during discussion
   finalResult: AggregateResult | null   # null until finalized
 
-FacilitatorRound:                # Live mode, facilitator only: the active round of one item
+Round:                           # Live mode: the current round of one item
   round: number                  # starts at 0, +1 on each retry or reopen
   revealed: boolean              # this round's estimates are visible
-  submissions: Estimate[]        # one per participant this round
+  submissions: Estimate[]        # one per participant this round; only the facilitator sees them before the reveal
 
 Estimate:
   participantId: string          # Manual mode: the facilitator

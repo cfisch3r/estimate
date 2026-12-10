@@ -111,7 +111,7 @@ already runs through a use case that can write both stores.
 - **`Item` shrinks**<br>
   `Item` keeps `id`, `title`, `description`, `notes` and `finalResult`. An item with no
   round entry counts as a fresh round (round 0, open, nothing submitted), so an item
-  finalized in a loaded file still reads as finalized before the session.
+  finalized in a loaded file still reads as finalized before any live round starts on it.
 - **The exception goes**<br>
   No store reads or writes another; `architecture-rules.md`, the glossary and ADR-005 drop
   the `patchItem` exception.

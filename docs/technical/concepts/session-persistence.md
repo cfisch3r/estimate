@@ -79,7 +79,7 @@ flowchart LR
 | **`App.tsx`** | Puts `sessionFiles` into the context; the one place that imports the adapter |
 | **`useSessionStore`** | Holds the session's `lifecycle` (`sessionLifecycle.ts`): a loaded or started session carries `savedBaseline`, what the last save or load held or the session as it started, which the unsaved-changes cues compare against |
 | **`useSaveSession`** | Builds the saved session, saves it dated with today's local date, records it as the store's `savedBaseline` (`markSaved`), returns the file name for the save announcement |
-| **`useLoadSessionFile`** | Opens the picked file through the port; on success it loads the session (`loadSession`, which restores the items and makes the loaded session the baseline), otherwise it returns the rejection and changes nothing |
+| **`useLoadSessionFile`** | Opens the picked file through the port; on success it loads the session (`loadSession`, which restores the items and makes the loaded session the baseline; a loaded item has no live round until a Live session runs one), otherwise it returns the rejection and changes nothing |
 | **`sessionFiles`** | The adapter: writes, names and downloads on save; on open reads the file's text, turns a failed read into `unreadable`, then reads the format |
 | **`sessionFileFormat`** | The version-1 format: `writeSessionFile()` and `readSessionFile()`, which checks the shape and the version, then hands the values to `createSavedSession()` and passes its refusal on unchanged |
 | **`sessionFileName`** | The file name rule below |

@@ -91,7 +91,7 @@ flowchart LR
 | Peer-to-peer live sessions | [Trystero](https://trystero.dev) over WebRTC, no operated backend (ADR-001) |
 | Facilitator owns the live state | Versioned rounds, a values-free submission roster, acknowledged submissions (ADR-003) |
 | One estimation engine for both modes | `aggregateEstimates` is called with N submissions or one (section 8) |
-| Three small stores | Session, connection and round state are separate Zustand stores (ADR-005) |
+| Four small stores | Session, connection and each role's round state are separate Zustand stores (ADR-005, ADR-013) |
 | Wiring at composition time | `src/app` picks which adapter fills which port and hands the use-case hooks the live link and its two role components and the identity, download, session-file, diagnostics log and clipboard ports through React contexts (section 8) |
 | Boundaries enforced by tools | [Steiger](https://github.com/feature-sliced/steiger) for the UI, [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) for the layer imports, type tests for the store views (section 5) |
 
@@ -230,7 +230,7 @@ flowchart LR
 | Part | Location |
 |---|---|
 | Domain | `src/domain` (rules and types), `src/domain/estimate` (the estimation engine, formerly `/calc`), `src/domain/diagnosis` (the connection diagnosis: candidate parsing, peer-id shortening, the connection states, the log cap, the report text) |
-| Application | `src/application`: `stores/` (session, connection, round, plus the narrowed `publicStores`), `useCases/` (the use cases, the live link, the two role components and their `LiveSessionApi` context and hook), `ports/outbound/` (the peer transport and the identity, download, session-file, diagnostics log and clipboard ports) and `ports/` (the React contexts that hand those five ports to the use cases), `composition.ts` and `testing.ts` (entries for `src/app` and tests only), `index.ts` (the barrel the UI imports) |
+| Application | `src/application`: `stores/` (session, connection, facilitator round, participant round, plus the narrowed `publicStores`), `useCases/` (the use cases, the live link, the two role components and their `LiveSessionApi` context and hook), `ports/outbound/` (the peer transport and the identity, download, session-file, diagnostics log and clipboard ports) and `ports/` (the React contexts that hand those five ports to the use cases), `composition.ts` and `testing.ts` (entries for `src/app` and tests only), `index.ts` (the barrel the UI imports) |
 | Adapters | `src/adapters/network` (Trystero transport, wire actions and parsing, signaling), `src/adapters/storage` (participant id, diagnostics log), `src/adapters/file` (session files: format, file name, saving and opening; the download), `src/adapters/clipboard` (diagnosis report copy) |
 | Composition | `src/app`: `App.tsx` provides the identity, download, session-file, diagnostics log and clipboard ports, `LiveSessionProvider.tsx` is the thin React shell that wires the network adapter into the live link, creates both role components on it and provides them as `LiveSessionApi` |
 | UI | `src/pages`, `src/widgets`, `src/features`, `src/entities` (`item`, `estimate`), `src/shared`. The slice mapping is in ADR-004 and the placement helper is the `react-webapp-architecture` plugin's code-placement skill |
@@ -304,7 +304,7 @@ releases are in the [runbook](runbook.md).
 | Reliability | Versioned rounds, a values-free roster, acknowledged submissions with a kind-driven retry policy, a stable per-browser participant id, role-asymmetric link state | ADR-003 |
 | Trust boundary | Every inbound peer message is validated into domain values at the adapter edge, so the UI only sees valid `Estimate`s | [peer-transport](concepts/peer-transport.md): trust boundary |
 | Wiring at composition time | Ports are the real boundaries: the application owns them and adapters implement them (peer transport, participant identity, file download, session-file, diagnostics log and clipboard, all in `ports/outbound`). The use-case hooks reach the live link and its role components, and the identity, download, session-file, diagnostics log and clipboard ports, through React contexts, because a hook cannot import an object created at runtime ([below](#how-the-use-cases-reach-the-ports)). Their face for the hooks, `LiveSessionApi`, is a handle, not a port: the application implements it itself. `src/app` is the only place that creates the live link with the adapter and fills the contexts (`ui-no-adapters`, `composition-root`) | [glossary](../glossary.md): port and handle, ADR-009 |
-| State and UI access | Three stores in the application layer, read-only narrowed views for the UI, use cases for rule-bearing writes (`ui-reads-views`, `store-vs-usecase`) | ADR-005, ADR-009 |
+| State and UI access | Four stores in the application layer, read-only narrowed views for the UI, use cases for rule-bearing writes (`ui-reads-views`, `store-vs-usecase`) | ADR-005, ADR-009, ADR-013 |
 | Navigation | `react-router`. Use cases contain no navigation, `features/session-lifecycle` wraps them with it | ADR-006 |
 | Persistence | Local-first and **file-based**, with no accounts and no cross-device sync in the MVP. The saved session and its rules are domain code (`domain/savedSession.ts`); the file format, the file name and the browser I/O are the session-file adapter, and **save and load both go through its port**. A picked file is untrusted input and becomes a saved session only through the domain's factory. The UI wiring of the Save button, the Load row and the unsaved-changes cues is in the [session-persistence](concepts/session-persistence.md) technical concept; the loaded-session card and the entry-screen guard are in the [collaboration-mode](concepts/collaboration-mode.md) component responsibilities. The rules are in the domain concept | [session-persistence](../domain/concepts/session-persistence.md) (domain), [session-persistence](concepts/session-persistence.md) (technical) |
 | Estimation unit | The facilitator picks hours, days or weeks per session. The false-precision guard's rounding granularity derives from the unit through a lookup, and the unit travels on `SessionSnapshot`, which is how the participant view receives it | [estimation-engine](concepts/estimation-engine.md) |
@@ -362,7 +362,7 @@ The identity, download, diagnostics log and clipboard ports work the same way; s
 | [002](adr/002-testing-strategy.md) | Layered tests with a thin Playwright layer |
 | [003](adr/003-session-reliability-model.md) | Facilitator-authoritative rounds and reliable delivery |
 | [004](adr/004-feature-sliced-design-architecture.md) | Feature-Sliced Design as the enforced UI architecture (the UI part is still current) |
-| [005](adr/005-session-store-decomposition.md) | Three per-concern stores |
+| [005](adr/005-session-store-decomposition.md) | Per-concern stores (the round store split per role by ADR-013) |
 | [006](adr/006-router-adoption.md) | `react-router` replaces hand-rolled navigation |
 | [007](adr/007-e2e-dual-mode-signaling.md) | Local relay for e2e by default, public relays nightly |
 | [008](adr/008-accessibility-testing-strategy.md) | Three-layer automated accessibility checks |
@@ -370,6 +370,7 @@ The identity, download, diagnostics log and clipboard ports work the same way; s
 | [010](adr/010-spec-first-gherkin-specs.md) | Spec-first development with executable Gherkin specs (`specs/`), replacing the retired board-walking task-picking algorithm |
 | [011](adr/011-integration-test-level.md) | The `integration` Test Level: outbound adapters driven through their ports on a real-browser harness page |
 | [012](adr/012-docs-website.md) | A docs site built with VitePress from `docs/` and `specs/`, published with GitHub Pages |
+| [013](adr/013-live-round-state-by-role.md) | One round store per role; a live round's state leaves `Item` |
 
 Product and design decisions that have no ADR:
 
