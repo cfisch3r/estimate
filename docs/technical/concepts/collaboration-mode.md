@@ -32,6 +32,7 @@ Layers and FSD slices are described in the
 
 - **Box**: a component, with its `[type]`; its responsibility is in the table below
 - **Lane**: the layer or FSD layer the component lives in, named with its source folder
+- **Inner box**: the stores, as one group; an edge from it applies to each store
 - **Solid line**: a synchronous call
 - **Dotted line**: an asynchronous callback, event or read
 - **`<-->`**: bidirectional
@@ -56,7 +57,8 @@ flowchart TD
 
   subgraph applane["APPLICATION LANE &nbsp;·&nbsp; src/application"]
     direction LR
-    subgraph stores["stores"]
+    subgraph stores["STORES"]
+      direction LR
       SessStore["useSessionStore<br/>[Zustand Store]"]
       ConnStore["useConnectionStore<br/>[Zustand Store]"]
       FRoundStore["useFacilitatorRoundStore<br/>[Zustand Store]"]
@@ -150,7 +152,7 @@ flowchart TD
   style sharedlane fill:#FDF2F8,stroke:#DB2777,stroke-width:2px,color:#14171f
   style shelllane fill:#FEFCE8,stroke:#CA8A04,stroke-width:2px,color:#14171f
   style applane   fill:#F0FDFA,stroke:#0D9488,stroke-width:2px,color:#14171f
-  style stores    fill:#CCFBF1,stroke:#0D9488,stroke-dasharray:4 3,color:#14171f
+  style stores    fill:#CCFBF1,stroke:#0D9488,stroke-width:1px,color:#14171f
   style core      fill:#EFF6FF,stroke:#2563EB,stroke-width:2px,color:#14171f
   style purelane  fill:#F8FAFC,stroke:#64748B,stroke-width:2px,color:#14171f
 ```
@@ -572,9 +574,9 @@ useConnectionStore:         # application/stores/connection.ts
 useFacilitatorRoundStore:   # application/stores/facilitatorRound.ts, Live mode, facilitator only; empty in Manual mode
   rounds: ReadonlyMap<ItemId, FacilitatorRound>  # an item with no entry is in a fresh round: 0, open, nothing submitted
   FacilitatorRound:
-    round: RoundNumber                   # from 0; Retry moves to the next; travels in the snapshot
-    revealed: boolean                    # Reveal sets it, Retry clears it
-    submissions: Estimate[]              # this round's, one per participant; cleared by Retry
+    round: RoundNumber                   # from 0; Retry and Reopen move to the next; travels in the snapshot
+    revealed: boolean                    # Reveal sets it, Retry or Reopen clears it
+    submissions: Estimate[]              # this round's, one per participant; cleared by Retry or Reopen
 useParticipantRoundStore:   # application/stores/participantRound.ts
   liveRound: LiveRound | null            # participant only, taken from the facilitator's snapshots
   LiveRound:

@@ -106,13 +106,6 @@ facilitator fills into the session store every client uses, which is the problem
 the fields off `Item` sets out to fix. Its one atomic Retry does not outweigh that: Retry
 already runs through a use case that can write both stores.
 
-## Alternatives considered (summary)
-
-| Option | Rejected because |
-|---|---|
-| A: one round store, a union by role | Holds the role twice, in the connection store and in the union, and every action needs a wrong-role check |
-| C: rounds in the session store | Puts state only the live facilitator fills into the session store every client uses |
-
 ## Consequences
 
 - **`Item` shrinks**<br>
@@ -128,3 +121,10 @@ already runs through a use case that can write both stores.
 - **Docs follow**<br>
   The `Item` info model in [live-collaboration.md](../../domain/concepts/live-collaboration.md)
   loses its three Live-mode fields, and the round's fields get their own block.
+
+## Alternatives considered (summary)
+
+| Option | Rejected because |
+|---|---|
+| A: one round store, a union by role | Role held twice; every action needs a wrong-role check |
+| C: rounds in the session store | Facilitator-only state in the store every client uses |

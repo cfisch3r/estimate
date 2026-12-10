@@ -11,6 +11,7 @@ import {
 } from '../../domain/estimate'
 import { createDisplayName } from '../../domain/displayName'
 import { createParticipantId } from '../../domain/participantId'
+import { createRoundNumber, type RoundNumber } from '../../domain/roundNumber'
 import type { ParticipantAnnounce } from '../../domain/types'
 
 /** The wire layer's anti-corruption boundary for estimates: every estimate that
@@ -43,6 +44,13 @@ export function parseWireEstimate(input: unknown): Result<Estimate> {
  *  whole snapshot. */
 export function parseWireUnit(input: unknown, fallback: EstimationUnit): EstimationUnit {
   return isEstimationUnit(input) ? input : fallback
+}
+
+/** A peer's round number; it becomes a `RoundNumber` only through
+ *  `createRoundNumber()`. */
+export function parseWireRound(input: unknown): Result<RoundNumber> {
+  const round = typeof input === 'number' ? createRoundNumber(input) : null
+  return round?.ok ? round : { ok: false, error: 'no whole-number round' }
 }
 
 /** A snapshot's final result, or null when it is missing (an older facilitator

@@ -9,7 +9,7 @@ export type RoundNumber = number & { readonly [RoundNumberBrand]: true }
 export function createRoundNumber(
   raw: number,
 ): Result<RoundNumber, 'not-non-negative-integer'> {
-  if (!Number.isInteger(raw) || raw < 0)
+  if (!Number.isSafeInteger(raw) || raw < 0)
     return { ok: false, error: 'not-non-negative-integer' }
   return { ok: true, value: raw as RoundNumber }
 }

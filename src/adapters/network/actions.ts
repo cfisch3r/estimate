@@ -5,15 +5,12 @@ import { createParticipantId } from '../../domain/participantId'
 import type { Estimate, Result } from '../../domain/estimate'
 import type { ParticipantAnnounce } from '../../domain/types'
 import { roundReveal } from '../../domain/round'
-import {
-  createRoundNumber,
-  FIRST_ROUND,
-  type RoundNumber,
-} from '../../domain/roundNumber'
+import { FIRST_ROUND, type RoundNumber } from '../../domain/roundNumber'
 import {
   parseWireAnnounce,
   parseWireEstimate,
   parseWireFinalResult,
+  parseWireRound,
   parseWireUnit,
 } from './wireParse'
 import type { RosterEntry, SessionSnapshot, SnapshotItem } from '../../domain/types'
@@ -191,9 +188,8 @@ function parseEstimateMessage(data: unknown): Result<Omit<IncomingEstimate, 'pee
   const message = data as Record<string, unknown>
   const itemId = typeof message.itemId === 'string' ? createItemId(message.itemId) : null
   if (!itemId?.ok) return { ok: false, error: 'blank item id' }
-  const round =
-    typeof message.round === 'number' ? createRoundNumber(message.round) : null
-  if (!round?.ok) return { ok: false, error: 'no whole-number round' }
+  const round = parseWireRound(message.round)
+  if (!round.ok) return round
   const estimate = parseWireEstimate(message.estimate)
   if (!estimate.ok) return { ok: false, error: estimate.error }
   return {
@@ -204,11 +200,6 @@ function parseEstimateMessage(data: unknown): Result<Omit<IncomingEstimate, 'pee
       estimate: estimate.value,
     },
   }
-}
-
-function parseSnapshotRound(raw: unknown): RoundNumber {
-  const round = typeof raw === 'number' ? createRoundNumber(raw) : null
-  return round?.ok ? round.value : FIRST_ROUND
 }
 
 /** An older facilitator build may send no name, or a blank one. */
@@ -226,6 +217,7 @@ function parseSnapshot(data: unknown): SessionSnapshot | null {
   const currentItem =
     data.currentItem === null ? null : parseSnapshotItem(data.currentItem)
   if (data.currentItem !== null && currentItem === null) return null
+  const round = parseWireRound(data.round)
   return {
     currentItem,
     sessionName: parseSessionName(data.sessionName),
@@ -237,7 +229,7 @@ function parseSnapshot(data: unknown): SessionSnapshot | null {
     ...roundReveal(data.revealed === true, sanitizeSubmissions(data.submissions)),
     // Same tolerance for `round` (older builds omit it): an invalid or missing
     // one reads as the first round.
-    round: parseSnapshotRound(data.round),
+    round: round.ok ? round.value : FIRST_ROUND,
     roster: sanitizeRoster(data.roster),
     finalizedItemIds: sanitizeItemIds(data.finalizedItemIds),
     // Tolerate a missing or invalid final result (older builds omit it): none,

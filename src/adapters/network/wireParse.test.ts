@@ -4,6 +4,7 @@ import {
   parseWireAnnounce,
   parseWireEstimate,
   parseWireFinalResult,
+  parseWireRound,
   parseWireUnit,
 } from './wireParse'
 
@@ -109,5 +110,15 @@ describe('parseWireAnnounce', () => {
     ['a blank participant id', { participantId: '   ', name: 'Sam' }],
   ])('refuses %s', (_case, input) => {
     expect(parseWireAnnounce(input)).toBeNull()
+  })
+})
+
+describe('parseWireRound', () => {
+  it.each([0, 2])('keeps the round %d', (raw) => {
+    expect(parseWireRound(raw)).toEqual({ ok: true, value: raw })
+  })
+
+  it.each([undefined, '2', -1, 1.5, Number.NaN])('refuses %s', (raw) => {
+    expect(parseWireRound(raw)).toEqual({ ok: false, error: 'no whole-number round' })
   })
 })

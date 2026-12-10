@@ -6,7 +6,7 @@ describe('createRoundNumber', () => {
     expect(createRoundNumber(raw)).toEqual({ ok: true, value: raw })
   })
 
-  it.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])('refuses %d', (raw) => {
+  it.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 1e300])('refuses %d', (raw) => {
     expect(createRoundNumber(raw)).toEqual({
       ok: false,
       error: 'not-non-negative-integer',

@@ -276,7 +276,7 @@ scope entirely — see ADR-006, which must land first.
   same as any other in-slice cohesion call.
 
 **Follow-ups / revisit triggers**
-- Implemented in issue #111: `entities/session/model/session.ts`,
+- Implemented: `entities/session/model/session.ts`,
   `connection.ts`, and `round.ts` replace the monolithic `store.ts`, with
   cross-store writes (`round.ts` → `session.ts`'s `patchItem`; since
   refined, `connection.ts` no longer touches `session.ts` — the item-selection

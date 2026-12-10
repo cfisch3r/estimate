@@ -76,7 +76,7 @@ export type SessionSnapshot = RoundReveal & {
   /** The unit the facilitator is estimating in, so participant forms and bars
    *  label values with the session's unit rather than their local default. */
   unit: EstimationUnit
-  /** The active item's round number, bumped by Retry. Lets a participant that
+  /** The active item's round number, bumped by Retry and Reopen. Lets a participant that
    *  reconnects after missing both a Reveal and a Retry tell the rounds apart
    *  from the snapshot alone (ADR-003, "Versioned rounds"). */
   round: RoundNumber
